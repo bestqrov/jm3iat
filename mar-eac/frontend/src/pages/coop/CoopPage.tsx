@@ -91,7 +91,7 @@ const StatusBadge: React.FC<{ status: string; t: any }> = ({ status, t }) => {
   };
   return (
     <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${map[status] || map.DRAFT}`}>
-      {(t('coop.invoices') as any)[status] || status}
+      {t(`coop.invoices.${status}`) || status}
     </span>
   );
 };
@@ -1252,7 +1252,7 @@ export const CoopPage: React.FC = () => {
                         <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
                           m.type === 'IN'  ? 'bg-emerald-100 text-emerald-700' :
                           m.type === 'OUT' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'
-                        }`}>{(t('coop.movements') as any)[m.type]}</span>
+                        }`}>{m.type === 'IN' ? (ar ? 'دخول' : 'Entrée') : m.type === 'OUT' ? (ar ? 'خروج' : 'Sortie') : (ar ? 'تسوية' : 'Ajustement')}</span>
                       </td>
                       <td className="p-3 text-center font-semibold text-gray-900 dark:text-white">{fmt(m.quantity)} {m.product?.unit}</td>
                       <td className="p-3 text-center text-gray-500">{m.reference || '—'}</td>
@@ -1276,7 +1276,7 @@ export const CoopPage: React.FC = () => {
               {['', 'DEVIS', 'FACTURE', 'BL'].map(type => (
                 <button key={type} onClick={() => setInvoiceTypeFilter(type)}
                   className={`px-3 py-1.5 rounded-xl text-sm font-medium transition-colors ${invoiceTypeFilter === type ? 'bg-indigo-600 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200'}`}>
-                  {type ? (t('coop.invoices') as any)[type] : (ar ? 'الكل' : 'Tout')}
+                  {type ? t(`coop.invoices.${type}`) : (ar ? 'الكل' : 'Tout')}
                 </button>
               ))}
             </div>
@@ -1312,7 +1312,7 @@ export const CoopPage: React.FC = () => {
                         <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
                           inv.type === 'DEVIS' ? 'bg-purple-100 text-purple-700' :
                           inv.type === 'BL'    ? 'bg-cyan-100 text-cyan-700' : 'bg-indigo-100 text-indigo-700'
-                        }`}>{(t('coop.invoices') as any)[inv.type]}</span>
+                        }`}>{t(`coop.invoices.${inv.type}`)}</span>
                       </td>
                       <td className="p-3 text-gray-900 dark:text-white">{inv.clientName}</td>
                       <td className="p-3 text-center text-gray-500">{fmtDate(inv.date)}</td>
@@ -1325,7 +1325,7 @@ export const CoopPage: React.FC = () => {
                             className="appearance-none text-xs px-2 py-0.5 rounded-full font-medium bg-transparent border border-gray-200 dark:border-gray-600 cursor-pointer"
                           >
                             {['DRAFT','SENT','PAID','CANCELLED'].map(s => (
-                              <option key={s} value={s}>{(t('coop.invoices') as any)[s]}</option>
+                              <option key={s} value={s}>{t(`coop.invoices.${s}`)}</option>
                             ))}
                           </select>
                         </div>

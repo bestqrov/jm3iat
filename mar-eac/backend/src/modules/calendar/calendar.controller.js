@@ -17,8 +17,8 @@ const getEvents = async (req, res) => {
         select: { id: true, title: true, date: true, location: true, status: true },
       }),
       prisma.reminder.findMany({
-        where: { organizationId: id, ...(from || to ? { dueDate: dateFilter } : {}) },
-        select: { id: true, title: true, dueDate: true, status: true, priority: true },
+        where: { organizationId: id, ...(from || to ? { scheduledFor: dateFilter } : {}) },
+        select: { id: true, title: true, scheduledFor: true, isRead: true, type: true },
       }),
       prisma.transportAttendance.findMany({
         where: { organizationId: id, ...(from || to ? { date: dateFilter } : {}) },
@@ -35,8 +35,8 @@ const getEvents = async (req, res) => {
       })),
       ...reminders.map(r => ({
         id: r.id, type: 'reminder', title: r.title,
-        date: r.dueDate, color: r.priority === 'HIGH' ? '#dc2626' : '#f59e0b', link: '/reminders',
-        meta: { status: r.status, priority: r.priority },
+        date: r.scheduledFor, color: '#f59e0b', link: '/reminders',
+        meta: { type: r.type, isRead: r.isRead },
       })),
     ];
 

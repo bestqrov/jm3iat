@@ -697,7 +697,6 @@ const getReaders = async (req, res) => {
       where: { organizationId: req.organization.id, role: 'WATER_READER' },
       select: {
         id: true, name: true, email: true, isActive: true, createdAt: true,
-        _count: { select: { organization: false } },
       },
     });
 

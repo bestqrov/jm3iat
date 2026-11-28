@@ -445,7 +445,7 @@ export const CoopVentesPage: React.FC = () => {
                   <input type="number" placeholder={ar ? 'كمية' : 'Qté'} value={newItem.quantity} onChange={e => setNewItem(f => ({ ...f, quantity: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1.5 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-xs" />
                 </div>
                 <div className="col-span-2 flex gap-1">
-                  <input type="number" placeholder={ar ? 'سعر' : 'Prix'} value={newItem.unitPrice} onChange={e => setNewItem(f => ({ ...f, unitPrice: e.target.value }))} className="flex-1 border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1.5 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-xs" />
+                  <input type="number" placeholder={ar ? 'سعر' : 'Prix'} value={newItem.unitPrice} onChange={e => setNewItem(f => ({ ...f, unitPrice: e.target.value }))} className="flex-1 min-w-0 border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1.5 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-xs" />
                   <button onClick={addItem} className="p-1.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700"><Plus size={14} /></button>
                 </div>
               </div>

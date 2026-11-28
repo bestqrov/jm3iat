@@ -34,6 +34,8 @@ const getStatus = async (req, res) => {
     res.json({ instance: name, state, connected: state === 'open' });
   } catch (err) {
     if (err.response?.status === 404) return res.json({ instance: null, state: 'not_created', connected: false });
+    // Not configured on this platform: a normal state, not a server error
+    if (err.message === 'Evolution API not configured') return res.json({ instance: null, state: 'not_configured', connected: false, configured: false });
     console.error('[WA status]', err.message);
     res.status(500).json({ message: err.message });
   }
