@@ -1,5 +1,5 @@
-import React, { useState, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useRef, useEffect } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Eye, EyeOff, CheckCircle, Building2, FolderKanban,
   Droplets, ShoppingBag, ChevronRight, ChevronLeft,
@@ -195,6 +195,14 @@ export const RegisterPage: React.FC = () => {
       }
     }, 600);
   };
+
+  // Partner links (/register?promo=CODE) pre-fill and validate the code
+  const [searchParams] = useSearchParams();
+  useEffect(() => {
+    const fromLink = searchParams.get('promo');
+    if (fromLink) handlePromoChange(fromLink);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -60,6 +60,10 @@ router.put('/promo-sellers/:sellerId',                ctrl.updatePromoSeller);
 router.delete('/promo-sellers/:sellerId',             ctrl.deletePromoSeller);
 router.get('/promo-sellers/:sellerId/usages',         ctrl.getPromoSellerUsages);
 router.post('/promo-sellers/:sellerId/mark-paid',     ctrl.markSellerPaid);
+router.post('/promo-sellers/:sellerId/invite',        ctrl.invitePartner);
+router.get('/promo-sellers/:sellerId/commissions',    ctrl.getPartnerCommissions);
+router.get('/promo-sellers/:sellerId/payouts',        ctrl.getPartnerPayouts);
+router.post('/promo-sellers/:sellerId/payouts',       ctrl.createPartnerPayout);
 
 // ── Promo Codes ────────────────────────────────────────────────────────────────
 router.get('/promo-codes',                            ctrl.getPromoCodes);

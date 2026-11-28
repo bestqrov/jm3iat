@@ -799,7 +799,12 @@ const createPayment = async (req, res) => {
       include: { organization: { select: { id: true, name: true } } },
     });
 
-    res.status(201).json(payment);
+    // Partner programme: a referred organization's payment earns its partner a commission
+    let commission = null;
+    try { commission = await recordCommissionForPayment(payment); }
+    catch (e) { console.error('[partner commission]', e.message); }
+
+    res.status(201).json({ ...payment, partnerCommission: commission });
   } catch (err) {
     serverError(res, err);
   }
@@ -822,6 +827,7 @@ const uploadPaymentReceipt = async (req, res) => {
 
 const deletePayment = async (req, res) => {
   try {
+    await removeCommissionForPayment(req.params.paymentId);
     await prisma.payment.delete({ where: { id: req.params.paymentId } });
     res.json({ message: 'Payment deleted' });
   } catch (err) {
@@ -934,6 +940,11 @@ const createUser = async (req, res) => {
 // ─── Packs ────────────────────────────────────────────────────────────────────
 
 const DEFAULT_PACKS = require('../../config/defaultPacks');
+const { recordCommissionForPayment, removeCommissionForPayment } = require('../../utils/partnerCommission');
+const partnerCtrl = require('../partner/partner.controller');
+
+// Never send password hashes or reset tokens to the browser
+const safeSeller = ({ passwordHash, resetTokenHash, resetTokenExpires, ...s }) => ({ ...s, hasAccount: !!passwordHash });
 
 const seedDefaultPacks = async (req, res) => {
   try {
@@ -1044,11 +1055,20 @@ const getPromoSellers = async (req, res) => {
         where: { sellerId: s.id, isPaid: false },
         _sum: { commissionAmount: true },
       });
+      const [earned, paid] = await Promise.all([
+        prisma.partnerCommission.aggregate({ where: { sellerId: s.id, status: 'EARNED' }, _sum: { amount: true } }),
+        prisma.partnerCommission.aggregate({ where: { sellerId: s.id, status: 'PAID' }, _sum: { amount: true } }),
+      ]);
+      // Legacy per-signup amounts + new %-of-payment commissions
+      const legacyTotal = agg._sum.commissionAmount || 0;
+      const legacyUnpaid = unpaid._sum.commissionAmount || 0;
       return {
-        ...s,
+        ...safeSeller(s),
         totalUses: s._count.usages,
-        totalBenefice: agg._sum.commissionAmount || 0,
-        unpaidBenefice: unpaid._sum.commissionAmount || 0,
+        totalBenefice: legacyTotal + (earned._sum.amount || 0) + (paid._sum.amount || 0),
+        unpaidBenefice: legacyUnpaid + (earned._sum.amount || 0),
+        commissionsEarned: earned._sum.amount || 0,
+        commissionsPaid: paid._sum.amount || 0,
       };
     }));
     res.json(result);
@@ -1059,11 +1079,15 @@ const getPromoSellers = async (req, res) => {
 
 const createPromoSeller = async (req, res) => {
   try {
-    const { name, email, phone, bankName, bankAccount, bankHolder, commissionPerUse, notes } = req.body;
+    const { name, email, phone, bankName, bankAccount, bankHolder, commissionPerUse, notes, firstRate, renewalRate } = req.body;
     if (!name || !email || !phone) return res.status(400).json({ message: 'name, email and phone are required' });
+    const rateErr = [firstRate, renewalRate].some((r) => r !== undefined && r !== '' && !(Number(r) >= 0 && Number(r) <= 100));
+    if (rateErr) return res.status(400).json({ message: 'Rates must be between 0 and 100', messageAr: 'النسبة يجب أن تكون بين 0 و 100' });
     const seller = await prisma.promoSeller.create({
       data: {
         name, email, phone,
+        ...(firstRate !== undefined && firstRate !== '' && { firstRate: Number(firstRate) }),
+        ...(renewalRate !== undefined && renewalRate !== '' && { renewalRate: Number(renewalRate) }),
         bankName: bankName || null,
         bankAccount: bankAccount || null,
         bankHolder: bankHolder || null,
@@ -1071,7 +1095,7 @@ const createPromoSeller = async (req, res) => {
         notes: notes || null,
       },
     });
-    res.status(201).json(seller);
+    res.status(201).json(safeSeller(seller));
   } catch (err) {
     if (err.code === 'P2002') return res.status(400).json({ message: 'Email already exists' });
     res.status(500).json({ message: 'Server error' });
@@ -1080,7 +1104,9 @@ const createPromoSeller = async (req, res) => {
 
 const updatePromoSeller = async (req, res) => {
   try {
-    const { name, email, phone, bankName, bankAccount, bankHolder, commissionPerUse, notes, isActive } = req.body;
+    const { name, email, phone, bankName, bankAccount, bankHolder, commissionPerUse, notes, isActive, firstRate, renewalRate } = req.body;
+    const rateErr = [firstRate, renewalRate].some((r) => r !== undefined && r !== '' && !(Number(r) >= 0 && Number(r) <= 100));
+    if (rateErr) return res.status(400).json({ message: 'Rates must be between 0 and 100', messageAr: 'النسبة يجب أن تكون بين 0 و 100' });
     const seller = await prisma.promoSeller.update({
       where: { id: req.params.sellerId },
       data: {
@@ -1093,9 +1119,11 @@ const updatePromoSeller = async (req, res) => {
         ...(commissionPerUse !== undefined && { commissionPerUse: parseFloat(commissionPerUse) }),
         ...(notes !== undefined && { notes }),
         ...(isActive !== undefined && { isActive }),
+        ...(firstRate !== undefined && firstRate !== '' && { firstRate: Number(firstRate) }),
+        ...(renewalRate !== undefined && renewalRate !== '' && { renewalRate: Number(renewalRate) }),
       },
     });
-    res.json(seller);
+    res.json(safeSeller(seller));
   } catch (err) {
     if (err.code === 'P2002') return res.status(400).json({ message: 'Email already exists' });
     res.status(500).json({ message: 'Server error' });
@@ -1104,6 +1132,11 @@ const updatePromoSeller = async (req, res) => {
 
 const deletePromoSeller = async (req, res) => {
   try {
+    // A partner with commission history is deactivated, not deleted, to keep the accounting trail
+    if (await prisma.partnerCommission.count({ where: { sellerId: req.params.sellerId } })) {
+      await prisma.promoSeller.update({ where: { id: req.params.sellerId }, data: { isActive: false } });
+      return res.json({ message: 'Partner has commissions: deactivated instead of deleted', deactivated: true });
+    }
     await prisma.promoSeller.delete({ where: { id: req.params.sellerId } });
     res.json({ message: 'Seller deleted' });
   } catch (err) {
@@ -1122,6 +1155,67 @@ const getPromoSellerUsages = async (req, res) => {
   } catch (err) {
     serverError(res, err);
   }
+};
+
+// ─── Partner programme (super admin side) ─────────────────────────────────────
+
+// Emails the partner a link to set their password and open their dashboard
+const invitePartner = async (req, res) => {
+  try {
+    const partner = await prisma.promoSeller.findUnique({ where: { id: req.params.sellerId } });
+    if (!partner) return res.status(404).json({ message: 'Partner not found' });
+    let emailed = true;
+    let link = null;
+    try { link = await partnerCtrl.sendPasswordLink(partner, { invitation: true }); }
+    catch (e) { emailed = false; console.error('[partner invite] email not sent:', e.message); }
+    // If email is not configured, the super admin gets the link to pass on by hand
+    if (!emailed) {
+      const crypto = require('crypto');
+      const token = crypto.randomBytes(32).toString('hex');
+      await prisma.promoSeller.update({
+        where: { id: partner.id },
+        data: { resetTokenHash: crypto.createHash('sha256').update(token).digest('hex'), resetTokenExpires: new Date(Date.now() + 48 * 3600 * 1000) },
+      });
+      link = `${(process.env.FRONTEND_URL || 'https://mareac.digima.cloud').split(',')[0].replace(/\/$/, '')}/partner/set-password?token=${token}`;
+    }
+    res.json({ emailed, link: emailed ? null : link });
+  } catch (err) { serverError(res, err); }
+};
+
+const getPartnerCommissions = async (req, res) => {
+  try {
+    const rows = await prisma.partnerCommission.findMany({
+      where: { sellerId: req.params.sellerId },
+      orderBy: { createdAt: 'desc' },
+    });
+    res.json(rows);
+  } catch (err) { serverError(res, err); }
+};
+
+// Pays the partner: settles the listed (or all) EARNED commissions in one transfer
+const createPartnerPayout = async (req, res) => {
+  try {
+    const { commissionIds, method, reference, note, paidAt } = req.body;
+    const where = { sellerId: req.params.sellerId, status: 'EARNED', ...(Array.isArray(commissionIds) && commissionIds.length && { id: { in: commissionIds } }) };
+    const due = await prisma.partnerCommission.findMany({ where });
+    if (!due.length) return res.status(400).json({ message: 'Nothing to pay', messageAr: 'لا توجد عمولات مستحقة' });
+    const amount = Math.round(due.reduce((a, c) => a + c.amount, 0) * 100) / 100;
+    const payout = await prisma.partnerPayout.create({
+      data: {
+        sellerId: req.params.sellerId, amount,
+        method: method || 'BANK_TRANSFER', reference: reference || null, note: note || null,
+        paidAt: paidAt ? new Date(paidAt) : new Date(),
+      },
+    });
+    await prisma.partnerCommission.updateMany({ where: { id: { in: due.map((c) => c.id) } }, data: { status: 'PAID', payoutId: payout.id } });
+    res.status(201).json({ ...payout, commissionsCount: due.length });
+  } catch (err) { serverError(res, err); }
+};
+
+const getPartnerPayouts = async (req, res) => {
+  try {
+    res.json(await prisma.partnerPayout.findMany({ where: { sellerId: req.params.sellerId }, orderBy: { paidAt: 'desc' } }));
+  } catch (err) { serverError(res, err); }
 };
 
 const markSellerPaid = async (req, res) => {
@@ -2150,6 +2244,7 @@ module.exports = {
   getStats, getAnalytics, getFeatureUsage, getAIInsights,
   getOrganizations, getOrganization, updateSubscription, deleteOrganization,
   getPayments, createPayment, uploadPaymentReceipt, deletePayment,
+  invitePartner, getPartnerCommissions, createPartnerPayout, getPartnerPayouts,
   getUsers, createUser, toggleUser, resetUserPassword,
   seedDefaultPacks, getPacks, createPack, updatePack, deletePack,
   getPromoSellers, createPromoSeller, updatePromoSeller, deletePromoSeller, getPromoSellerUsages, markSellerPaid,

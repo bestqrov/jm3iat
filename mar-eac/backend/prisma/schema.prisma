@@ -643,13 +643,58 @@ model PromoSeller {
   bankName          String?
   bankAccount       String?
   bankHolder        String?
-  commissionPerUse  Float            @default(0)
+  commissionPerUse  Float            @default(0)   // legacy fixed amount per signup
+  // Partner programme: % of each subscription payment made by a referred organization
+  firstRate         Float            @default(20)  // % of the organization's first payment
+  renewalRate       Float            @default(10)  // % of every later payment (renewals)
+  passwordHash      String?
+  resetTokenHash    String?
+  resetTokenExpires DateTime?
+  lastLoginAt       DateTime?
   isActive          Boolean          @default(true)
   notes             String?
   createdAt         DateTime         @default(now())
   updatedAt         DateTime         @updatedAt
   promoCodes        PromoCode[]
   usages            PromoCodeUsage[]
+  commissions       PartnerCommission[]
+  payouts           PartnerPayout[]
+}
+
+// One commission per subscription payment of a referred organization
+model PartnerCommission {
+  id             String         @id @default(auto()) @map("_id") @db.ObjectId
+  sellerId       String         @db.ObjectId
+  organizationId String         @db.ObjectId
+  orgName        String
+  paymentId      String         @unique @db.ObjectId
+  paymentAmount  Float
+  type           String         // FIRST | RENEWAL
+  rate           Float          // % applied
+  amount         Float
+  status         String         @default("EARNED") // EARNED | PAID
+  payoutId       String?        @db.ObjectId
+  createdAt      DateTime       @default(now())
+
+  seller PromoSeller    @relation(fields: [sellerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  payout PartnerPayout? @relation(fields: [payoutId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([sellerId, status])
+}
+
+// A transfer made to a partner, settling one or more commissions
+model PartnerPayout {
+  id          String              @id @default(auto()) @map("_id") @db.ObjectId
+  sellerId    String              @db.ObjectId
+  amount      Float
+  method      String              @default("BANK_TRANSFER")
+  reference   String?
+  note        String?
+  paidAt      DateTime            @default(now())
+  createdAt   DateTime            @default(now())
+
+  seller      PromoSeller         @relation(fields: [sellerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  commissions PartnerCommission[]
 }
 
 model PromoCode {

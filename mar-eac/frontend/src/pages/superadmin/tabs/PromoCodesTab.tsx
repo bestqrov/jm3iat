@@ -28,6 +28,11 @@ interface PromoSeller {
   totalUses: number;
   totalBenefice: number;
   unpaidBenefice: number;
+  firstRate: number;
+  renewalRate: number;
+  hasAccount: boolean;
+  commissionsEarned: number;
+  commissionsPaid: number;
 }
 
 interface PromoCode {
@@ -72,7 +77,8 @@ const SellerCard: React.FC<{
   onDelete: () => void;
   onMarkPaid: () => void;
   onViewUsages: () => void;
-}> = ({ seller, isAr, onEdit, onDelete, onMarkPaid, onViewUsages }) => {
+  onInvite: () => void;
+}> = ({ seller, isAr, onEdit, onDelete, onMarkPaid, onViewUsages, onInvite }) => {
   const [expanded, setExpanded] = useState(false);
 
   return (
@@ -130,8 +136,12 @@ const SellerCard: React.FC<{
         <div className="p-4 border-t border-gray-100 dark:border-gray-700 space-y-3">
           {/* Commission */}
           <div className="flex items-center justify-between text-xs">
-            <span className="text-gray-500 flex items-center gap-1"><TrendingUp size={11} /> {isAr ? 'العمولة لكل استخدام' : 'Commission par usage'}</span>
-            <span className="font-semibold text-indigo-600 dark:text-indigo-400">{seller.commissionPerUse.toFixed(2)} MAD</span>
+            <span className="text-gray-500 flex items-center gap-1"><TrendingUp size={11} /> {isAr ? 'العمولة: أول دفع / تجديد' : 'Commission : 1er paiement / renouv.'}</span>
+            <span className="font-semibold text-indigo-600 dark:text-indigo-400">{seller.firstRate}% / {seller.renewalRate}%</span>
+          </div>
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-gray-500">{isAr ? 'فضاء الشريك' : 'Espace partenaire'}</span>
+            <span className={seller.hasAccount ? 'text-emerald-600 font-semibold' : 'text-amber-600'}>{seller.hasAccount ? (isAr ? 'مفعّل' : 'Activé') : (isAr ? 'لم يُفعَّل بعد' : 'Pas encore activé')}</span>
           </div>
 
           {/* Bank info */}
@@ -172,6 +182,12 @@ const SellerCard: React.FC<{
               className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
             >
               <Eye size={11} /> {isAr ? 'سجل الاستخدام' : 'Historique'}
+            </button>
+            <button
+              onClick={onInvite}
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs bg-indigo-600 hover:bg-indigo-700 text-white transition-colors"
+            >
+              <Mail size={11} /> {seller.hasAccount ? (isAr ? 'رابط كلمة مرور جديدة' : 'Nouveau lien') : (isAr ? 'إرسال دعوة الفضاء' : "Inviter à l'espace")}
             </button>
             {seller.unpaidBenefice > 0 && (
               <button
@@ -227,8 +243,9 @@ export const PromoCodesTab: React.FC = () => {
   const emptySellerForm = {
     name: '', email: '', phone: '',
     bankName: '', bankAccount: '', bankHolder: '',
-    commissionPerUse: '0', notes: '', isActive: true,
+    commissionPerUse: '0', notes: '', isActive: true, firstRate: '20', renewalRate: '10',
   };
+  const [inviteResult, setInviteResult] = useState<{ name: string; emailed: boolean; link: string | null } | null>(null);
   const [sellerForm, setSellerForm] = useState<any>(emptySellerForm);
 
   // ── Load ──
@@ -310,6 +327,7 @@ export const PromoCodesTab: React.FC = () => {
       name: s.name, email: s.email, phone: s.phone,
       bankName: s.bankName || '', bankAccount: s.bankAccount || '', bankHolder: s.bankHolder || '',
       commissionPerUse: String(s.commissionPerUse), notes: s.notes || '', isActive: s.isActive,
+      firstRate: String(s.firstRate ?? 20), renewalRate: String(s.renewalRate ?? 10),
     });
     setShowSellerForm(true);
   };
@@ -337,9 +355,17 @@ export const PromoCodesTab: React.FC = () => {
 
   const handleMarkPaid = async () => {
     if (!markPaidData) return;
-    await superadminApi.markSellerPaid(markPaidData.id);
+    const seller = sellers.find((x) => x.id === markPaidData.id);
+    // New %-of-payment commissions are settled as one payout the partner sees in their space
+    if (seller && seller.commissionsEarned > 0) await superadminApi.createPartnerPayout(markPaidData.id, {});
+    await superadminApi.markSellerPaid(markPaidData.id); // legacy per-signup amounts
     setMarkPaidData(null);
     await loadSellers();
+  };
+
+  const handleInvite = async (seller: PromoSeller) => {
+    const r = await superadminApi.invitePartner(seller.id);
+    setInviteResult({ name: seller.name, emailed: r.data.emailed, link: r.data.link });
   };
 
   const handleViewUsages = async (seller: PromoSeller) => {
@@ -529,6 +555,7 @@ export const PromoCodesTab: React.FC = () => {
                   onDelete={() => setDeleteSellerData({ id: seller.id, name: seller.name })}
                   onMarkPaid={() => setMarkPaidData({ id: seller.id, name: seller.name, amount: seller.unpaidBenefice })}
                   onViewUsages={() => handleViewUsages(seller)}
+                  onInvite={() => handleInvite(seller)}
                 />
               ))}
             </div>
@@ -645,8 +672,24 @@ export const PromoCodesTab: React.FC = () => {
             </div>
           </div>
 
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={lbl}>{isAr ? 'نسبة أول دفع (%)' : '% du 1er paiement'}</label>
+              <input type="number" min="0" max="100" step="0.5" className={inp} value={sellerForm.firstRate}
+                onChange={e => setSellerForm((f: any) => ({ ...f, firstRate: e.target.value }))} />
+            </div>
+            <div>
+              <label className={lbl}>{isAr ? 'نسبة كل تجديد (%)' : '% des renouvellements'}</label>
+              <input type="number" min="0" max="100" step="0.5" className={inp} value={sellerForm.renewalRate}
+                onChange={e => setSellerForm((f: any) => ({ ...f, renewalRate: e.target.value }))} />
+            </div>
+            <p className="col-span-2 text-xs text-gray-400">
+              {isAr ? 'تُحتسب العمولة عند تسجيل دفع اشتراك لجمعية سجلت بكود هذا الشريك.' : "Calculée à chaque paiement d'abonnement d'une association inscrite avec un code de ce partenaire."}
+            </p>
+          </div>
+
           <div>
-            <label className={lbl}>{isAr ? 'العمولة لكل استخدام (MAD)' : 'Commission par utilisation (MAD)'}</label>
+            <label className={lbl}>{isAr ? 'العمولة لكل استخدام (MAD) — النظام القديم' : 'Commission par utilisation (MAD) — ancien système'}</label>
             <div className="relative">
               <input type="number" min="0" step="0.01" className={inp} value={sellerForm.commissionPerUse}
                 onChange={e => setSellerForm((f: any) => ({ ...f, commissionPerUse: e.target.value }))} />
@@ -778,6 +821,23 @@ export const PromoCodesTab: React.FC = () => {
           : `Confirmer le paiement de ${markPaidData?.amount.toFixed(2)} MAD à "${markPaidData?.name}" ?`}
         variant="warning"
       />
+
+      <Modal isOpen={!!inviteResult} onClose={() => setInviteResult(null)} title={isAr ? 'دعوة الشريك' : 'Invitation partenaire'}>
+        {inviteResult && (
+          <div className="space-y-3 text-sm">
+            {inviteResult.emailed ? (
+              <p className="text-emerald-700">{isAr ? `أُرسل إلى ${inviteResult.name} بريد فيه رابط اختيار كلمة المرور (صالح 48 ساعة).` : `Un email avec le lien pour choisir son mot de passe a été envoyé à ${inviteResult.name} (valable 48 h).`}</p>
+            ) : (
+              <>
+                <p className="text-amber-700">{isAr ? 'البريد غير مضبوط: أرسل هذا الرابط للشريك يدوياً (صالح 48 ساعة):' : "L'email n'est pas configuré : transmettez ce lien au partenaire (valable 48 h) :"}</p>
+                <code dir="ltr" className="block p-2 bg-gray-50 dark:bg-gray-700 rounded break-all text-xs">{inviteResult.link}</code>
+                <button onClick={() => inviteResult.link && navigator.clipboard.writeText(inviteResult.link)} className="px-3 py-1.5 rounded-lg text-xs bg-indigo-600 text-white">{isAr ? 'نسخ الرابط' : 'Copier le lien'}</button>
+              </>
+            )}
+            <p className="text-xs text-gray-500">{isAr ? 'فضاء الشريك:' : 'Espace partenaire :'} <span dir="ltr">/partner/login</span></p>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 };

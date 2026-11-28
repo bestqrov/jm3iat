@@ -337,6 +337,10 @@ export const superadminApi = {
   deletePromoSeller:        (sellerId: string)                   => api.delete(`/superadmin/promo-sellers/${sellerId}`),
   getPromoSellerUsages:     (sellerId: string)                   => api.get(`/superadmin/promo-sellers/${sellerId}/usages`),
   markSellerPaid:           (sellerId: string)                   => api.post(`/superadmin/promo-sellers/${sellerId}/mark-paid`),
+  invitePartner:            (sellerId: string)                   => api.post(`/superadmin/promo-sellers/${sellerId}/invite`),
+  getPartnerCommissions:    (sellerId: string)                   => api.get(`/superadmin/promo-sellers/${sellerId}/commissions`),
+  getPartnerPayouts:        (sellerId: string)                   => api.get(`/superadmin/promo-sellers/${sellerId}/payouts`),
+  createPartnerPayout:      (sellerId: string, data: any)        => api.post(`/superadmin/promo-sellers/${sellerId}/payouts`, data),
 
   // ── Promo Codes ─────────────────────────────────────────────────────────────
   getPromoCodes:        ()                               => api.get('/superadmin/promo-codes'),

@@ -93,10 +93,9 @@ const register = async (req, res) => {
       });
 
       if (validPromo) {
-        const commissionAmount =
-          validPromo.commissionOverride != null
-            ? validPromo.commissionOverride
-            : validPromo.seller?.commissionPerUse || 0;
+        // Signing up earns nothing yet: partners are paid a % of each subscription
+        // payment (see utils/partnerCommission), so a trial that never pays costs nothing.
+        const commissionAmount = 0;
 
         await tx.promoCodeUsage.create({
           data: {

@@ -10,6 +10,7 @@ import { LoginPage } from './pages/auth/LoginPage';
 import { RegisterPage } from './pages/auth/RegisterPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
+import { PartnerLoginPage, PartnerSetPasswordPage, PartnerDashboardPage } from './pages/partner/PartnerPages';
 import { DashboardPage } from './pages/dashboard/DashboardPage';
 import { MembersPage } from './pages/members/MembersPage';
 import { AdministratifsPage } from './pages/members/AdministratifsPage';
@@ -71,6 +72,9 @@ const App: React.FC = () => {
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
+              <Route path="/partner/login" element={<PartnerLoginPage />} />
+              <Route path="/partner/set-password" element={<PartnerSetPasswordPage />} />
+              <Route path="/partner" element={<PartnerDashboardPage />} />
               <Route path="/p/:slug" element={<PublicProfilePage />} />
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/terms" element={<TermsPage />} />

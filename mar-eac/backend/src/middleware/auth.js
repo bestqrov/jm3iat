@@ -10,6 +10,7 @@ const auth = async (req, res, next) => {
 
     const token = authHeader.split(' ')[1];
     const decoded = verifyToken(token);
+    if (decoded.kind === 'partner') return res.status(401).json({ message: 'Invalid token' }); // partner tokens never open the org app
 
     const user = await prisma.user.findUnique({
       where: { id: decoded.id },
