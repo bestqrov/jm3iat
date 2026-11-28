@@ -435,7 +435,7 @@ export const CoopVentesPage: React.FC = () => {
                 <div className="col-span-5">
                   <select value={newItem.productId} onChange={e => { const p = products.find(x => x.id === e.target.value); setNewItem(f => ({ ...f, productId: e.target.value, description: p?.name || f.description, unitPrice: '' })); }} className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1.5 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-xs">
                     <option value="">{ar ? 'منتج من المخزون' : 'Produit du stock'}</option>
-                    {products.map(p => <option key={p.id} value={p.id}>{p.name} ({p.unit})</option>)}
+                    {products.map(p => <option key={p.id} value={p.id} disabled={p.currentStock <= 0}>{p.name} — {ar ? 'المتوفر' : 'dispo'}: {p.currentStock} {p.unit}</option>)}
                   </select>
                 </div>
                 <div className="col-span-3">

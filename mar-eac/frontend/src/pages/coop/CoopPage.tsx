@@ -15,7 +15,7 @@ import { QuantityDialog } from '../../components/ui/QuantityDialog';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-interface Product { id: string; name: string; nameAr?: string; unit: string; category?: string; currentStock: number; isActive: boolean; }
+interface Product { id: string; name: string; nameAr?: string; unit: string; category?: string; description?: string; currentStock: number; isActive: boolean; }
 interface Movement { id: string; productId: string; type: 'IN'|'OUT'|'ADJUST'; quantity: number; unitPrice?: number; date: string; reference?: string; notes?: string; product?: { name: string; unit: string }; }
 interface Share { id: string; memberId: string; memberName: string; sharesCount: number; sharesPaid: number; paidAt?: string; notes?: string; }
 interface InvoiceItem { id?: string; productId?: string; description: string; quantity: number; unitPrice: number; subtotal: number; }
@@ -165,7 +165,7 @@ export const CoopPage: React.FC = () => {
   const [editSale, setEditSale]                 = useState<CoopSale | null>(null);
 
   // Form states
-  const [productForm, setProductForm] = useState({ name: '', nameAr: '', unit: 'unité', category: '' });
+  const [productForm, setProductForm] = useState({ name: '', nameAr: '', unit: 'unité', category: '', description: '' });
   const [movementForm, setMovementForm] = useState({ productId: '', type: 'IN', quantity: '', unitPrice: '', date: '', reference: '', notes: '' });
   const [shareForm, setShareForm] = useState({ memberId: '', memberName: '', sharesCount: '', sharesPaid: '', paidAt: '', notes: '' });
   const [invoiceForm, setInvoiceForm] = useState({ type: 'FACTURE', clientName: '', clientPhone: '', clientAddress: '', date: '', dueDate: '', notes: '', items: [] as InvoiceItem[] });
@@ -246,8 +246,8 @@ export const CoopPage: React.FC = () => {
   // ── Product handlers ─────────────────────────────────────────────────────
 
   const openProductModal = (p?: Product) => {
-    if (p) { setEditProduct(p); setProductForm({ name: p.name, nameAr: p.nameAr || '', unit: p.unit, category: p.category || '' }); }
-    else   { setEditProduct(null); setProductForm({ name: '', nameAr: '', unit: 'unité', category: '' }); }
+    if (p) { setEditProduct(p); setProductForm({ name: p.name, nameAr: p.nameAr || '', unit: p.unit, category: p.category || '', description: p.description || '' }); }
+    else   { setEditProduct(null); setProductForm({ name: '', nameAr: '', unit: 'unité', category: '', description: '' }); }
     setProductModal(true);
   };
 
@@ -1226,7 +1226,7 @@ export const CoopPage: React.FC = () => {
               <h3 className="font-semibold text-gray-900 dark:text-white">{t('coop.movements.title')}</h3>
               <select value={stockFilter} onChange={e => setStockFilter(e.target.value)} className="text-xs border border-gray-200 dark:border-gray-600 rounded-lg px-2 py-1 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300">
                 <option value="">{ar ? 'كل المنتجات' : 'Tous les produits'}</option>
-                {products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                {products.map(p => <option key={p.id} value={p.id}>{p.name} — {ar ? 'المتوفر' : 'dispo'}: {p.currentStock} {p.unit}</option>)}
               </select>
             </div>
             {movements.filter(m => !stockFilter || m.productId === stockFilter).length === 0 ? (
@@ -1909,6 +1909,10 @@ export const CoopPage: React.FC = () => {
                 <input value={productForm.category} onChange={e => setProductForm(f => ({ ...f, category: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
               </div>
             </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{ar ? 'الوصف' : 'Description'}</label>
+              <textarea rows={2} value={productForm.description} onChange={e => setProductForm(f => ({ ...f, description: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
+            </div>
             <button onClick={saveProduct} className="w-full py-2 bg-indigo-600 text-white rounded-xl font-medium text-sm hover:bg-indigo-700">{ar ? 'حفظ' : 'Enregistrer'}</button>
           </div>
         </Modal>
@@ -1922,7 +1926,7 @@ export const CoopPage: React.FC = () => {
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{ar ? 'المنتج' : 'Produit'} *</label>
               <select value={movementForm.productId} onChange={e => setMovementForm(f => ({ ...f, productId: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm">
                 <option value="">{ar ? 'اختر منتج' : 'Choisir un produit'}</option>
-                {products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                {products.map(p => <option key={p.id} value={p.id}>{p.name} — {ar ? 'المتوفر' : 'dispo'}: {p.currentStock} {p.unit}</option>)}
               </select>
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -2071,7 +2075,7 @@ export const CoopPage: React.FC = () => {
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{ar ? 'اسم المنتج *' : 'Produit *'}</label>
                 <select value={productionForm.productId} onChange={e => { const p = products.find(x => x.id === e.target.value); setProductionForm(f => ({ ...f, productId: e.target.value, productName: p?.name || f.productName })); }} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm">
                   <option value="">{ar ? '-- اختر أو أدخل اسماً --' : '-- Choisir ou saisir --'}</option>
-                  {products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  {products.map(p => <option key={p.id} value={p.id}>{p.name} — {ar ? 'المتوفر' : 'dispo'}: {p.currentStock} {p.unit}</option>)}
                 </select>
               </div>
               <div>
@@ -2205,7 +2209,7 @@ export const CoopPage: React.FC = () => {
               <div className="grid grid-cols-4 gap-2">
                 <select value={newSaleItem.productId} onChange={e => { const p = products.find(x => x.id === e.target.value); setNewSaleItem(f => ({ ...f, productId: e.target.value, description: p?.name || f.description })); }} className="col-span-2 border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1.5 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-xs">
                   <option value="">{ar ? '-- منتج أو وصف --' : '-- Produit ou description --'}</option>
-                  {products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  {products.map(p => <option key={p.id} value={p.id}>{p.name} — {ar ? 'المتوفر' : 'dispo'}: {p.currentStock} {p.unit}</option>)}
                 </select>
                 <input placeholder={ar ? 'وصف' : 'Description'} value={newSaleItem.description} onChange={e => setNewSaleItem(f => ({ ...f, description: e.target.value }))} className="border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1.5 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-xs" style={{ display: newSaleItem.productId ? 'none' : undefined }} />
                 <input type="number" placeholder={ar ? 'الكمية' : 'Qté'} value={newSaleItem.quantity} onChange={e => setNewSaleItem(f => ({ ...f, quantity: e.target.value }))} className="border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1.5 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-xs" />

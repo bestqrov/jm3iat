@@ -443,7 +443,7 @@ const forgotPassword = async (req, res) => {
       data: { resetTokenHash: hashToken(token), resetTokenExpires: new Date(Date.now() + RESET_TTL_MS) },
     });
 
-    const base = (process.env.FRONTEND_URL || 'http://localhost:3000').split(',')[0].replace(/\/$/, '');
+    const base = (process.env.FRONTEND_URL || 'https://mareac.digima.cloud').split(',')[0].replace(/\/$/, '');
     const link = `${base}/reset-password?token=${token}`;
     try {
       const { sendEmail } = require('../../utils/mailer');
