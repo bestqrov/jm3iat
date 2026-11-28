@@ -259,7 +259,6 @@ async function main() {
         city: 'Tiznit',
         cityAr: 'تيزنيت',
         region: 'Souss-Massa',
-        status: 'ACTIVE',
         modules: ['COMMERCE', 'COOP'],
         conversionStatus: 'CONVERTED',
         conversionApprovedAt: new Date(),
@@ -281,6 +280,15 @@ async function main() {
     } else {
       console.log('ℹ️  Demo coop already exists and configured');
     }
+  }
+
+  // Without a subscription the demo coop cannot open any module
+  const demoSub = await prisma.subscription.findUnique({ where: { organizationId: demoCoop.id } });
+  if (!demoSub) {
+    await prisma.subscription.create({
+      data: { organizationId: demoCoop.id, plan: 'PREMIUM', status: 'ACTIVE', expiresAt: new Date('2030-01-01') },
+    });
+    console.log('✅ Demo coop subscription created');
   }
 
   const existingProducts = await prisma.commerceProduct.count({ where: { organizationId: demoCoop.id } });
