@@ -208,7 +208,7 @@ export const CoopLandingPage: React.FC = () => {
           {/* Stats row */}
           <div className="mt-8 max-w-4xl mx-auto grid grid-cols-3 gap-4">
             {[
-              { icon: '🤝', value: '+120', label: isAr ? 'تعاونية شريكة' : 'coopératives partenaires' },
+              { icon: '🧾', value: isAr ? 'فواتير' : 'Factures', label: isAr ? 'مرقمة سنوياً' : 'numérotées par année' },
               { icon: '📋', value: isAr ? 'محاضر' : 'PV', label: isAr ? 'اجتماعات موثقة' : 'réunions documentées' },
               { icon: '💰', value: isAr ? 'مالية' : 'Finances', label: isAr ? 'متابعة كاملة' : 'suivi complet' },
             ].map((s, i) => (

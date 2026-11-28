@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   Users, DollarSign, BarChart2, Droplets, Bus, Factory,
   CheckCircle, ChevronDown, Globe, Menu, X, ArrowRight,
-  Star, Zap, Shield, TrendingUp, AlertCircle, LucideIcon,
+  Zap, Shield, TrendingUp, AlertCircle, LucideIcon,
   Layers, FileText, MapPin, Network, Scale, ClipboardList,
   CreditCard, Package, UserPlus, Sparkles, Trophy, Crown,
 } from 'lucide-react';
@@ -44,7 +44,7 @@ export const LandingPage: React.FC = () => {
         { icon: 'Factory',      title: 'الإنتاج والمبيعات',             desc: 'إدارة الإنتاج والمبيعات والمخزون للجمعيات الإنتاجية',                        soon: false, isNew: false },
         { icon: 'Network',      title: 'الشراكات والاتفاقيات',          desc: 'تدبير عقود الشراكة والاتفاقيات مع الجهات الخارجية',                           soon: true,  isNew: false },
         { icon: 'MapPin',       title: 'الخرائط الميدانية (GIS)',       desc: 'تتبع العمليات الميدانية وشبكة الماء على الخريطة',                             soon: true,  isNew: false },
-        { icon: 'Scale',        title: 'نصاب الجمع العام',              desc: 'احتساب النصاب القانوني وإدارة تصويتات الجمع العام',                           soon: true,  isNew: false },
+        { icon: 'Scale',        title: 'النصاب والتصويت',               desc: 'احتساب النصاب القانوني وتسجيل التصويت ونتائجه في الاجتماعات',                 soon: false, isNew: true },
       ]
     : [
         { icon: 'Users',        title: 'Gestion des membres',           desc: 'Enregistrez et suivez vos membres, cotisations et adhésions facilement',       soon: false, isNew: false },
@@ -58,7 +58,7 @@ export const LandingPage: React.FC = () => {
         { icon: 'Factory',      title: 'Production & Ventes',           desc: 'Gérez production, ventes et stocks pour les associations productives',             soon: false, isNew: false },
         { icon: 'Network',      title: 'Partenariats & conventions',    desc: 'Gérez contrats de partenariat et conventions avec organismes externes',             soon: true,  isNew: false },
         { icon: 'MapPin',       title: 'Cartographie terrain (GIS)',    desc: "Suivez opérations terrain et réseau d'eau sur carte interactive",                  soon: true,  isNew: false },
-        { icon: 'Scale',        title: "Quorum — Assemblée Générale",   desc: 'Calcul du quorum légal et gestion des votes en assemblée générale',                soon: true,  isNew: false },
+        { icon: 'Scale',        title: 'Quorum & votes',                desc: 'Calcul du quorum légal, enregistrement des votes et des résultats en réunion',     soon: false, isNew: true },
       ];
 
   const pricingPacks = isAr
@@ -159,7 +159,7 @@ export const LandingPage: React.FC = () => {
             'إدارة الإنتاج والمبيعات',
             'الفعاليات والتذاكر',
             'النقل المدرسي مجاناً',
-            'دعم أولوي 24/7',
+            'دعم تقني أولوي',
           ],
           popular: true,
           color: 'gold',
@@ -262,7 +262,7 @@ export const LandingPage: React.FC = () => {
             'Production & ventes',
             'Événements & billetterie',
             'Transport scolaire offert',
-            'Support prioritaire 24/7',
+            'Support prioritaire',
           ],
           popular: true,
           color: 'gold',
@@ -283,34 +283,35 @@ export const LandingPage: React.FC = () => {
         { num: '4', title: 'Activation', desc: 'Vérification et activation sous 24 heures' },
       ];
 
-  const testimonials = isAr
+  // Who the platform is for — concrete use cases, no invented customers or ratings
+  const audiences = isAr
     ? [
-        { name: 'محمد الإدريسي', role: 'رئيس جمعية التنمية — مراكش', text: 'جمعيتي غيّر طريقة عملنا بالكامل. كنا نضيع ساعات في الأوراق، الآن كل شيء في مكان واحد.', stars: 5 },
-        { name: 'فاطمة بنعلي', role: 'مسؤولة مالية — جمعية الأمل، أكادير', text: 'التقارير المالية أصبحت تأخذ دقائق بدلاً من أيام. ممتاز جداً!', stars: 5 },
-        { name: 'يوسف الحسني', role: 'مدير جمعية الماء — تيزنيت', text: 'وحدة إدارة وتدبير الماء رائعة، تتبع الفواتير والقراءات أصبح سهلاً جداً.', stars: 5 },
+        { icon: 'Users',    title: 'رئيس الجمعية وأعضاء المكتب', text: 'الأعضاء والانخراطات والاجتماعات والمحاضر والتصويت في مكان واحد، مع تقارير أدبية جاهزة للجمع العام.' },
+        { icon: 'DollarSign', title: 'أمين المال',                  text: 'تسجيل المداخيل والمصاريف مع الوصولات، رصيد افتتاحي وختامي لكل سنة، واشتراكات الأعضاء تُسجَّل تلقائياً.' },
+        { icon: 'Droplets', title: 'جمعيات الماء والتعاونيات',     text: 'قراءات العدادات والفواتير، أو الإنتاج والمخزون والمبيعات والفواتير المرقمة سنوياً — حسب نشاطك.' },
       ]
     : [
-        { name: 'Mohammed El Idrissi', role: 'Président — Association Développement, Marrakech', text: "Minassatona a transformé notre façon de travailler. On perdait des heures en paperasse, maintenant tout est centralisé.", stars: 5 },
-        { name: 'Fatima Benali', role: 'Responsable financière — Association Espoir, Agadir', text: 'Les rapports financiers prennent maintenant des minutes au lieu de journées. Excellent !', stars: 5 },
-        { name: 'Youssef El Hassani', role: "Directeur — Association de l'eau, Tiznit", text: "Le module de gestion d'eau est remarquable, le suivi est devenu très simple.", stars: 5 },
+        { icon: 'Users',    title: 'Président et membres du bureau', text: 'Membres, adhésions, réunions, PV et votes au même endroit, avec un rapport moral prêt pour l\'assemblée générale.' },
+        { icon: 'DollarSign', title: 'Trésorier',                    text: 'Recettes et dépenses avec justificatifs, solde d\'ouverture et de clôture par année, cotisations enregistrées automatiquement.' },
+        { icon: 'Droplets', title: 'Associations de l\'eau et coopératives', text: 'Relevés de compteurs et factures, ou production, stock, ventes et factures numérotées par année — selon votre activité.' },
       ];
 
   const faqItems = isAr
     ? [
         { q: 'هل هناك تجربة مجانية؟', a: 'نعم! تحصل على 15 يوماً مجانية كاملة بدون التزام وبدون بطاقة ائتمانية.' },
-        { q: 'كيف يتم الدفع؟', a: 'الدفع يتم عبر تحويل بنكي أو CashPlus. بعد الدفع ترسل الوصل ويتم التفعيل في اقل من 4 ساعات.' },
-        { q: 'ما هي مدة الاشتراك؟', a: 'مدة الاشتراك 3 سنوات. ستتلقى تنبيهاً قبل شهر من انتهاء صلاحية اشتراكك لتجديده في الوقت المناسب.' },
+        { q: 'كيف يتم الدفع؟', a: 'الدفع يتم عبر تحويل بنكي أو CashPlus. بعد الدفع ترسل صورة الوصل من المنصة ويتم التحقق والتفعيل خلال 24 ساعة.' },
+        { q: 'ما هي مدة الاشتراك؟', a: 'يمكنك الاشتراك شهرياً، أو لمدة 3 سنوات (مدة ولاية المكتب) بتوفير 35%. تتلقى تنبيهاً قبل انتهاء الاشتراك لتجديده في الوقت المناسب.' },
         { q: 'هل النظام سهل الاستخدام؟', a: 'نعم، تم تصميمه خصيصاً ليكون بسيطاً ومريحاً. معظم المستخدمين يبدأون بدون تدريب.' },
         { q: 'هل يمكنني تغيير الباقة لاحقاً؟', a: 'بالتأكيد! يمكنك الترقية أو تغيير الباقة في أي وقت.' },
-        { q: 'هل بياناتي آمنة؟', a: 'نعم، بياناتك مشفرة ومحمية. نسخ احتياطية تلقائية يومية.' },
+        { q: 'هل بياناتي آمنة؟', a: 'نعم. الاتصال مشفر، وبيانات كل جمعية معزولة لا يراها غيرها، وصلاحيات كل عضو في المكتب محددة حسب دوره. ويمكن تفعيل النسخ الاحتياطي التلقائي كخيار إضافي.' },
       ]
     : [
         { q: 'Y a-t-il un essai gratuit ?', a: 'Oui ! Vous bénéficiez de 15 jours gratuits complets, sans engagement et sans carte bancaire.' },
-        { q: 'Comment payer ?', a: "Le paiement s'effectue par virement bancaire ou CashPlus. Après paiement, envoyez le reçu et votre compte est activé en moins de 4 heures." },
-        { q: "Quelle est la durée de l'abonnement ?", a: "L'abonnement est valable 3 ans. Vous recevrez une notification un mois avant l'expiration pour renouveler en temps voulu." },
+        { q: 'Comment payer ?', a: "Le paiement s'effectue par virement bancaire ou CashPlus. Après paiement, envoyez la photo du reçu depuis la plateforme : vérification et activation sous 24 heures." },
+        { q: "Quelle est la durée de l'abonnement ?", a: "Abonnement mensuel, ou sur 3 ans (durée du mandat du bureau) avec 35% d'économie. Un rappel vous est envoyé avant l'expiration." },
         { q: 'Est-ce facile à utiliser ?', a: 'Oui, conçu pour être simple et intuitif. La plupart des utilisateurs commencent sans formation.' },
         { q: 'Puis-je changer de pack plus tard ?', a: 'Absolument ! Vous pouvez mettre à niveau ou changer de pack à tout moment.' },
-        { q: 'Mes données sont-elles sécurisées ?', a: 'Oui, vos données sont chiffrées et protégées. Sauvegardes automatiques quotidiennes.' },
+        { q: 'Mes données sont-elles sécurisées ?', a: 'Oui. La connexion est chiffrée, les données de chaque association sont isolées, et chaque membre du bureau a des droits selon son rôle. La sauvegarde automatique est disponible en option.' },
       ];
 
   const problemItems = isAr
@@ -429,7 +430,7 @@ export const LandingPage: React.FC = () => {
           </div>
 
           {/* Badge */}
-          <div className={`inline-flex items-center gap-2 bg-primary-50 dark:bg-primary-900/30 border border-primary-200 dark:border-primary-700 text-primary-700 dark:text-primary-300 text-sm font-medium px-4 py-2 rounded-full mb-6 ${isAr ? 'flex-row-reverse' : ''}`}>
+          <div className={`inline-flex items-center gap-2 bg-primary-50 dark:bg-primary-900/30 border border-primary-200 dark:border-primary-700 text-primary-700 dark:text-primary-300 text-sm font-medium px-4 py-2 rounded-full mb-6`}>
             <Zap size={14} className="text-primary-500" />
             {isAr ? 'تجربة مجانية 15 يوم — بدون بطاقة ائتمانية' : 'Essai gratuit 15 jours — sans carte bancaire'}
           </div>
@@ -439,7 +440,7 @@ export const LandingPage: React.FC = () => {
             {isAr ? (
               <>
                 سيّر جمعيتك بسهولة مع{' '}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary-600 to-blue-600">جمعيتي</span>
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary-600 to-blue-600">منصتنا</span>
               </>
             ) : (
               <>
@@ -457,12 +458,12 @@ export const LandingPage: React.FC = () => {
           </p>
 
           {/* CTA Buttons */}
-          <div className={`flex flex-col sm:flex-row items-center justify-center gap-4 mb-12 ${isAr ? 'sm:flex-row-reverse' : ''}`}>
+          <div className={`flex flex-col sm:flex-row items-center justify-center gap-4 mb-12`}>
             <Link
               to="/register"
               className="group flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white px-7 py-3.5 rounded-xl font-semibold text-base shadow-lg shadow-primary-200 dark:shadow-primary-900/30 hover:shadow-xl transition-all duration-200"
             >
-              {!isAr && <ArrowRight size={18} className="transition-transform group-hover:translate-x-1 -order-1" />}
+              {!isAr && <ArrowRight size={18} className="transition-transform group-hover:translate-x-1 order-last" />}
               {isAr ? 'ابدأ تجربة مجانية (15 يوم)' : 'Essai gratuit (15 jours)'}
               {isAr && <ArrowRight size={18} className="rotate-180" />}
             </Link>
@@ -470,16 +471,16 @@ export const LandingPage: React.FC = () => {
               href="#features"
               className="flex items-center gap-2 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 px-7 py-3.5 rounded-xl font-semibold text-base border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-all duration-200"
             >
-              {isAr ? 'شاهد العرض' : 'Voir la démo'}
+              {isAr ? 'اكتشف المميزات' : 'Découvrir les fonctionnalités'}
             </a>
           </div>
 
           {/* Stats */}
           <div className="grid grid-cols-3 gap-4 max-w-lg mx-auto pb-16">
             {[
-              { value: '+200', label: isAr ? 'جمعية نشطة' : 'Associations actives' },
-              { value: '15', label: isAr ? 'يوم مجاناً' : 'Jours gratuits' },
-              { value: '100%', label: isAr ? 'دعم تقني' : 'Support technique' },
+              { value: '15', label: isAr ? 'يوم تجربة مجانية' : 'jours d\'essai gratuit' },
+              { value: isAr ? 'ع / Fr' : 'AR / FR', label: isAr ? 'واجهة وتقارير بلغتين' : 'interface et rapports bilingues' },
+              { value: '+10', label: isAr ? 'وحدات تسيير' : 'modules de gestion' },
             ].map((s, i) => (
               <div key={i} className="bg-white/70 dark:bg-gray-800/70 backdrop-blur-sm rounded-2xl p-4 border border-gray-100 dark:border-gray-700 shadow-sm">
                 <div className="text-2xl font-bold text-primary-600 dark:text-primary-400">{s.value}</div>
@@ -523,27 +524,16 @@ export const LandingPage: React.FC = () => {
 
             {/* Visual */}
             <div className="relative">
-              <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-xl border border-gray-100 dark:border-gray-700">
-                <div className="space-y-3">
-                  {[
-                    { label: isAr ? 'وثائق مفقودة' : 'Documents perdus', pct: 78 },
-                    { label: isAr ? 'أخطاء مالية' : 'Erreurs financières', pct: 64 },
-                    { label: isAr ? 'وقت ضائع' : 'Temps perdu', pct: 85 },
-                  ].map((bar, i) => (
-                    <div key={i}>
-                      <div className="flex justify-between text-sm mb-1">
-                        <span className="text-gray-600 dark:text-gray-400">{bar.label}</span>
-                        <span className="text-red-500 font-medium">{bar.pct}%</span>
-                      </div>
-                      <div className="h-2 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
-                        <div className="h-full bg-gradient-to-r from-red-400 to-red-600 rounded-full" style={{ width: `${bar.pct}%` }} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <p className="mt-4 text-xs text-center text-gray-400">
-                  {isAr ? 'مشاكل الإدارة الورقية' : 'Problèmes de gestion papier'}
-                </p>
+              <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-xl border border-gray-100 dark:border-gray-700 space-y-4">
+                {(isAr
+                  ? [['📂', 'سجلات ورقية يصعب البحث فيها'], ['🧮', 'حسابات يدوية وأرصدة غير مؤكدة'], ['⏳', 'ساعات لإعداد تقرير الجمع العام']]
+                  : [['📂', 'Registres papier difficiles à consulter'], ['🧮', 'Calculs manuels et soldes incertains'], ['⏳', 'Des heures pour préparer le rapport de l\'AG']]
+                ).map(([icon, label], i) => (
+                  <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-red-50/60 dark:bg-red-900/10">
+                    <span className="text-2xl">{icon}</span>
+                    <span className="text-sm text-gray-700 dark:text-gray-300">{label}</span>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -557,7 +547,7 @@ export const LandingPage: React.FC = () => {
             {isAr ? 'الحل' : 'La solution'}
           </span>
           <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white mb-4">
-            {isAr ? 'جمعيتي يحول التسيير لنظام رقمي' : 'Minassatona transforme votre gestion en système digital'}
+            {isAr ? 'منصتنا تحوّل التسيير إلى نظام رقمي' : 'Minassatona transforme votre gestion en système digital'}
           </h2>
           <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto mb-16">
             {isAr ? 'نظام شامل يجمع كل احتياجات جمعيتك في مكان واحد' : 'Un système complet qui regroupe tous vos besoins en un seul endroit'}
@@ -567,7 +557,7 @@ export const LandingPage: React.FC = () => {
           <div className="grid md:grid-cols-2 gap-6 max-w-3xl mx-auto">
             <div className="bg-red-50 dark:bg-red-950/30 border border-red-100 dark:border-red-900 rounded-2xl p-6 text-start">
               <div className="text-red-500 font-bold text-sm mb-4 flex items-center gap-2">
-                <X size={16} /> {isAr ? 'قبل جمعيتي' : 'Avant Minassatona'}
+                <X size={16} /> {isAr ? 'قبل منصتنا' : 'Avant Minassatona'}
               </div>
               <ul className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
                 {(isAr
@@ -583,7 +573,7 @@ export const LandingPage: React.FC = () => {
             </div>
             <div className="bg-green-50 dark:bg-green-950/30 border border-green-100 dark:border-green-900 rounded-2xl p-6 text-start">
               <div className="text-green-600 font-bold text-sm mb-4 flex items-center gap-2">
-                <CheckCircle size={16} /> {isAr ? 'مع جمعيتي' : 'Avec Minassatona'}
+                <CheckCircle size={16} /> {isAr ? 'مع منصتنا' : 'Avec Minassatona'}
               </div>
               <ul className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
                 {(isAr
@@ -718,7 +708,7 @@ export const LandingPage: React.FC = () => {
             to="/register"
             className="inline-flex items-center gap-2 bg-white text-primary-700 hover:bg-primary-50 px-8 py-3.5 rounded-xl font-bold text-base shadow-lg hover:shadow-xl transition-all duration-200"
           >
-            {!isAr && <ArrowRight size={18} className="-order-1" />}
+            {!isAr && <ArrowRight size={18} className="order-last" />}
             {isAr ? 'ابدأ الآن' : 'Commencer'}
             {isAr && <ArrowRight size={18} className="rotate-180" />}
           </Link>
@@ -795,13 +785,13 @@ export const LandingPage: React.FC = () => {
                 >
                   {pack.popular && (
                     <div className={`${c.badge} text-white text-xs font-bold text-center py-1.5 tracking-wide`}>
-                      {isAr ? '⭐ الأكثر طلباً' : '⭐ Le plus populaire'}
+                      {isAr ? '⭐ الباقة الأشمل' : '⭐ Le plus complet'}
                     </div>
                   )}
 
                   <div className="p-6 flex flex-col flex-1">
                     {/* Header */}
-                    <div className={`flex items-center justify-between mb-4 ${isAr ? 'flex-row-reverse' : ''}`}>
+                    <div className={`flex items-center justify-between mb-4`}>
                       <div>
                         <h3 className="font-bold text-gray-900 dark:text-white text-base">{pack.name}</h3>
                         <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{pack.desc}</p>
@@ -818,7 +808,7 @@ export const LandingPage: React.FC = () => {
                       const perMonth3Y = Math.round(base * 0.65);
                       return (
                         <div className="mb-5">
-                          <div className={`flex items-baseline gap-1 ${isAr ? 'flex-row-reverse justify-end' : ''}`}>
+                          <div className={`flex items-baseline gap-1 `}>
                             <span className="text-3xl font-extrabold text-gray-900 dark:text-white">
                               {plan3Y ? perMonth3Y : base}
                             </span>
@@ -827,7 +817,7 @@ export const LandingPage: React.FC = () => {
                             </span>
                           </div>
                           {plan3Y && (
-                            <div className={`flex items-center gap-2 mt-1 ${isAr ? 'flex-row-reverse' : ''}`}>
+                            <div className={`flex items-center gap-2 mt-1`}>
                               <span className="text-xs text-gray-400 line-through">{base} {isAr ? 'د.م' : 'MAD'}</span>
                               <span className="text-xs text-green-600 dark:text-green-400 font-semibold">
                                 {isAr ? `إجمالي 3 سنوات: ${total3Y} د.م` : `Total 3 ans : ${total3Y} MAD`}
@@ -841,7 +831,7 @@ export const LandingPage: React.FC = () => {
                     {/* Features */}
                     <ul className="space-y-2 mb-6 flex-1">
                       {pack.features.map((f, j) => (
-                        <li key={j} className={`flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 ${isAr ? 'flex-row-reverse' : ''}`}>
+                        <li key={j} className={`flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300`}>
                           <CheckCircle size={14} className="text-green-500 flex-shrink-0" />
                           {f}
                         </li>
@@ -867,7 +857,7 @@ export const LandingPage: React.FC = () => {
 
           {/* Transport add-on */}
           <div className="mt-8 max-w-2xl mx-auto bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded-2xl p-5">
-            <div className={`flex items-start gap-3 ${isAr ? 'flex-row-reverse text-end' : ''}`}>
+            <div className={`flex items-start gap-3`}>
               <div className="w-9 h-9 bg-orange-100 dark:bg-orange-900/40 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5">
                 <Bus size={18} className="text-orange-600 dark:text-orange-400" />
               </div>
@@ -886,7 +876,7 @@ export const LandingPage: React.FC = () => {
 
           {/* After-trial note */}
           <div className="mt-4 max-w-2xl mx-auto bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 rounded-2xl p-5">
-            <div className={`flex items-start gap-3 ${isAr ? 'flex-row-reverse text-end' : ''}`}>
+            <div className={`flex items-start gap-3`}>
               <div className="w-8 h-8 bg-primary-100 dark:bg-primary-900/30 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
                 <Shield size={15} className="text-primary-600 dark:text-primary-400" />
               </div>
@@ -959,15 +949,6 @@ export const LandingPage: React.FC = () => {
                 ? 'المشكلة الكبرى لكل تعاونية: التسيير الإداري والمالي مبعثر وصعب التتبع. نحن حللنا هذه المعادلة.'
                 : 'Le vrai défi de chaque coopérative : une gestion administrative et financière éparpillée, difficile à suivre. Nous avons résolu cette équation.'}
             </p>
-          </div>
-
-          {/* Banner image */}
-          <div className="w-full rounded-2xl overflow-hidden shadow-xl shadow-emerald-100/50 dark:shadow-emerald-900/20 border border-emerald-100 dark:border-emerald-900 mb-16">
-            <img
-              src={isAr ? '/nbnr.png' : '/nbffr.png'}
-              alt={isAr ? 'منصتنا — للتعاونيات' : 'Minassatona — Coopératives'}
-              className="w-full h-auto object-cover block"
-            />
           </div>
 
           {/* Problem vs Solution */}
@@ -1065,12 +1046,12 @@ export const LandingPage: React.FC = () => {
           {/* Key stats / proof */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-14">
             {(isAr ? [
-              { value: '+120', label: 'تعاونية شريكة', icon: '🤝' },
+              { value: 'FA-2026-001', label: 'فواتير مرقمة سنوياً', icon: '🧾' },
               { value: '0 درهم', label: 'لا رسوم تقنية للإعداد', icon: '🆓' },
               { value: '∞', label: 'أعضاء بدون حد أقصى', icon: '👥' },
               { value: '24/7', label: 'لوحة التحكم متاحة دائماً', icon: '🟢' },
             ] : [
-              { value: '+120', label: 'coopératives partenaires', icon: '🤝' },
+              { value: 'FA-2026-001', label: 'Factures numérotées par année', icon: '🧾' },
               { value: '0 MAD', label: 'Zéro frais technique', icon: '🆓' },
               { value: '∞', label: 'Membres sans limite', icon: '👥' },
               { value: '24/7', label: 'Tableau de bord toujours accessible', icon: '🟢' },
@@ -1117,38 +1098,30 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* ── TESTIMONIALS ── */}
+      {/* ── WHO IS IT FOR ── */}
       <section className="py-24 bg-white dark:bg-gray-950">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
-            <span className="inline-block bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 text-xs font-semibold px-3 py-1 rounded-full mb-4">
-              {isAr ? 'شهادات العملاء' : 'Témoignages'}
+            <span className="inline-block bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400 text-xs font-semibold px-3 py-1 rounded-full mb-4">
+              {isAr ? 'لمن هذه المنصة؟' : 'Pour qui ?'}
             </span>
             <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white">
-              {isAr ? 'ماذا يقول مستخدمونا' : 'Ce que disent nos utilisateurs'}
+              {isAr ? 'مصممة لكل من يسيّر الجمعية' : 'Pensée pour chaque personne qui gère l\'association'}
             </h2>
           </div>
-
           <div className="grid md:grid-cols-3 gap-6">
-            {testimonials.map((t, i) => (
-              <div key={i} className="bg-gray-50 dark:bg-gray-800 rounded-2xl p-6 border border-gray-100 dark:border-gray-700">
-                <div className="flex gap-1 mb-4">
-                  {Array.from({ length: t.stars }).map((_, j) => (
-                    <Star key={j} size={14} className="text-yellow-400 fill-yellow-400" />
-                  ))}
-                </div>
-                <p className="text-gray-700 dark:text-gray-300 text-sm leading-relaxed mb-6">"{t.text}"</p>
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-gradient-to-br from-primary-400 to-blue-500 rounded-full flex items-center justify-center text-white font-bold text-sm">
-                    {t.name.charAt(0)}
+            {audiences.map((a, i) => {
+              const Icon = iconMap[a.icon] || Users;
+              return (
+                <div key={i} className="bg-gray-50 dark:bg-gray-800 rounded-2xl p-6 border border-gray-100 dark:border-gray-700">
+                  <div className="w-11 h-11 rounded-xl bg-primary-100 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 flex items-center justify-center mb-4">
+                    <Icon size={20} />
                   </div>
-                  <div>
-                    <div className="font-semibold text-sm text-gray-900 dark:text-white">{t.name}</div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400">{t.role}</div>
-                  </div>
+                  <h3 className="font-semibold text-gray-900 dark:text-white mb-2">{a.title}</h3>
+                  <p className="text-gray-600 dark:text-gray-300 text-sm leading-relaxed">{a.text}</p>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
@@ -1196,21 +1169,21 @@ export const LandingPage: React.FC = () => {
           <div className="flex items-center justify-center gap-2 mb-6">
             <TrendingUp size={20} className="text-primary-400" />
             <span className="text-primary-400 text-sm font-medium">
-              {isAr ? 'انضم إلى مئات الجمعيات' : "Rejoignez des centaines d'associations"}
+              {isAr ? 'جاهز في 5 دقائق' : 'Prêt en 5 minutes'}
             </span>
           </div>
           <h2 className="text-3xl sm:text-5xl font-extrabold text-white mb-4 leading-tight">
             {isAr ? 'ابدأ اليوم وخلي جمعيتك تتطور' : "Commencez aujourd'hui et développez votre association"}
           </h2>
           <p className="text-primary-200 text-lg mb-10">
-            {isAr ? 'انضم إلى مئات الجمعيات التي تثق في جمعيتي' : "Rejoignez des centaines d'associations qui font confiance à Minassatona"}
+            {isAr ? 'سجّل جمعيتك أو تعاونيتك وجرّب كل المميزات مجاناً لمدة 15 يوماً' : 'Inscrivez votre association ou coopérative et testez tout gratuitement pendant 15 jours'}
           </p>
-          <div className={`flex flex-col sm:flex-row items-center justify-center gap-4 ${isAr ? 'sm:flex-row-reverse' : ''}`}>
+          <div className={`flex flex-col sm:flex-row items-center justify-center gap-4`}>
             <Link
               to="/register"
               className="group flex items-center gap-2 bg-primary-500 hover:bg-primary-400 text-white px-8 py-4 rounded-xl font-bold text-base shadow-xl hover:shadow-2xl transition-all duration-200"
             >
-              {!isAr && <ArrowRight size={18} className="transition-transform group-hover:translate-x-1 -order-1" />}
+              {!isAr && <ArrowRight size={18} className="transition-transform group-hover:translate-x-1 order-last" />}
               {isAr ? 'ابدأ تجربة مجانية' : "Démarrer l'essai gratuit"}
               {isAr && <ArrowRight size={18} className="transition-transform group-hover:-translate-x-1 rotate-180" />}
             </Link>
