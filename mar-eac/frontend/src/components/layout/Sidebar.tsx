@@ -325,14 +325,12 @@ export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ is
           <div
             className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm overflow-hidden bg-white"
           >
-            <img
-              src={organization?.logo || '/logo-saas.png'}
-              alt="logo"
-              className="w-full h-full object-contain p-0.5"
-              onError={(e) => {
-                (e.currentTarget as HTMLImageElement).src = '/logo-saas.png';
-              }}
-            />
+            {organization?.logo ? (
+              <img src={organization.logo} alt="logo" className="w-full h-full object-contain p-0.5"
+                onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} />
+            ) : (
+              <span className="text-primary-600 font-extrabold text-lg">{(organization?.name || 'M').trim().charAt(0)}</span>
+            )}
           </div>
           <div className="min-w-0">
             <div className="font-bold text-gray-900 dark:text-white text-sm">Minassatona</div>

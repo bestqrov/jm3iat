@@ -62,7 +62,7 @@ export const LoginPage: React.FC = () => {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">
-          <img src="/logo-saas.png" alt="Minassatona" className="h-28 w-auto mx-auto mb-2 drop-shadow-md" />
+          <div className="text-3xl font-extrabold text-primary-600 dark:text-primary-400 mb-2">Minassatona</div>
           <p className="text-gray-500 dark:text-gray-400 mt-1 text-sm">{t('appTagline')}</p>
         </div>
 

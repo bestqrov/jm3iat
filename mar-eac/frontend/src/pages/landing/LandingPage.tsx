@@ -343,7 +343,6 @@ export const LandingPage: React.FC = () => {
           <div className="flex items-center justify-between h-16">
             {/* Logo */}
             <div className="flex items-center gap-2">
-              <img src="/logo-saas.png" alt="Minassatona" className="h-9 w-9 object-contain" />
               <span className="font-bold text-xl text-gray-900 dark:text-white">Minassatona</span>
             </div>
 
@@ -584,6 +583,7 @@ export const LandingPage: React.FC = () => {
                       'طلب انضمام إلكتروني مع إشعار فوري',
                       'بطاقة منخرط رقمية تلقائية',
                       'شفافية كاملة وتوفير الوقت',
+                      'المزيد لتكتشفه…',
                     ]
                   : [
                       'Tout est numérique et organisé',
@@ -592,6 +592,7 @@ export const LandingPage: React.FC = () => {
                       'Adhésion en ligne avec notification instantanée',
                       'Carte d\'adhérent numérique automatique',
                       'Transparence totale et gain de temps',
+                      'Et bien plus à découvrir…',
                     ]
                 ).map((item, i) => (
                   <li key={i} className="flex items-center gap-2">
@@ -998,12 +999,14 @@ export const LandingPage: React.FC = () => {
                   'تتبع المالية والانخراطات والمدفوعات في الوقت الفعلي',
                   'تتبع الإنتاج والمخزون والمبيعات بدقة',
                   'تقارير جاهزة بصيغة PDF في أي وقت',
+                  'المزيد لتكتشفه…',
                 ] : [
                   'Tous les membres et le bureau administratif au même endroit',
                   'Les PV de réunions sont générés et archivés automatiquement',
                   'Suivi des finances, adhésions et paiements en temps réel',
                   'Suivi précis de la production, du stock et des ventes',
                   'Rapports PDF prêts à tout moment',
+                  'Et bien plus à découvrir…',
                 ]).map((item, i) => (
                   <li key={i} className="flex items-start gap-3 text-sm text-emerald-700 dark:text-emerald-300">
                     <CheckCircle size={15} className="text-emerald-500 mt-0.5 flex-shrink-0" />
@@ -1202,7 +1205,6 @@ export const LandingPage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="flex items-center gap-2.5">
-              <img src="/logo-saas.png" alt="Minassatona" className="h-8 w-8 object-contain" />
               <div>
                 <div className="font-bold text-white">Minassatona</div>
                 <div className="text-xs text-gray-500">
