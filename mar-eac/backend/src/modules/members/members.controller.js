@@ -59,7 +59,9 @@ const create = async (req, res) => {
     const { name, phone, email, role, joinDate } = req.body;
     const orgId = req.organization.id;
 
-    if (!name) return res.status(400).json({ message: 'Name is required' });
+    if (!name || !String(name).trim()) return res.status(400).json({ message: 'Name is required', messageAr: 'الاسم مطلوب' });
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ message: 'Invalid email', messageAr: 'البريد الإلكتروني غير صالح' });
+    if (phone && !/^[+\d][\d\s.-]{7,}$/.test(String(phone))) return res.status(400).json({ message: 'Invalid phone', messageAr: 'رقم الهاتف غير صالح' });
 
     // Enforce unique roles
     if (role && UNIQUE_ROLES.includes(role)) {
@@ -131,6 +133,22 @@ const update = async (req, res) => {
   }
 };
 
+// Records the yearly membership fee in finance so dues show in balances and reports.
+async function recordMembershipFee(orgId, member, year, fee) {
+  if (!(fee > 0)) return;
+  await prisma.transaction.create({
+    data: {
+      organizationId: orgId,
+      type: 'INCOME',
+      amount: fee,
+      category: 'Cotisations',
+      description: `اشتراك سنوي ${year} — ${member.name}`,
+      date: new Date(),
+      reference: `MEMBER-${member.id}-${year}`,
+    },
+  });
+}
+
 const remove = async (req, res) => {
   try {
     const member = await prisma.member.findFirst({
@@ -138,6 +156,15 @@ const remove = async (req, res) => {
     });
     if (!member) return res.status(404).json({ message: 'Member not found' });
 
+    // Votes are part of official results: keep them, and refuse to delete the member
+    if (await prisma.vote.count({ where: { memberId: member.id } })) {
+      return res.status(409).json({
+        message: 'This member has voted in a meeting and cannot be deleted',
+        messageAr: 'هذا العضو شارك في تصويت ولا يمكن حذفه حفاظاً على نتائج الاجتماعات',
+      });
+    }
+    await prisma.meetingAttendance.deleteMany({ where: { memberId: member.id } });
+    await prisma.coopMemberShare.deleteMany({ where: { organizationId: req.organization.id, memberId: member.id } });
     await prisma.member.delete({ where: { id: req.params.id } });
     res.json({ message: 'Member deleted' });
   } catch (err) {
@@ -187,17 +214,19 @@ const approve = async (req, res) => {
     if (!member) return res.status(404).json({ message: 'Member not found' });
     if (member.isActive) return res.status(400).json({ message: 'Already active' });
 
-    // Activate the member
-    const updated = await prisma.member.update({
-      where: { id: memberId },
-      data: { isActive: true, joinDate: new Date() },
-    });
-
     // Fetch org for name + fee + whatsapp instance
     const org = await prisma.organization.findUnique({
       where: { id: orgId },
       select: { name: true, nameAr: true, membershipFee: true, evolutionInstance: true, email: true },
     });
+
+    // Activate the member: approval includes this year's fee
+    const year = new Date().getFullYear();
+    const updated = await prisma.member.update({
+      where: { id: memberId },
+      data: { isActive: true, joinDate: new Date(), lastRenewalYear: year, lastRenewalDate: new Date() },
+    });
+    await recordMembershipFee(orgId, member, year, org?.membershipFee);
 
     const feeText = org?.membershipFee
       ? `\n💰 الاشتراك السنوي المدفوع: ${org.membershipFee} درهم`
@@ -285,6 +314,9 @@ const renewMember = async (req, res) => {
 
     const member = await prisma.member.findFirst({ where: { id: memberId, organizationId: orgId } });
     if (!member) return res.status(404).json({ message: 'Member not found' });
+    if (member.lastRenewalYear === currentYear) {
+      return res.status(400).json({ message: 'Already renewed this year', messageAr: 'تم تجديد الانخراط لهذه السنة مسبقاً' });
+    }
 
     const updated = await prisma.member.update({
       where: { id: memberId },
@@ -296,6 +328,7 @@ const renewMember = async (req, res) => {
       where: { id: orgId },
       select: { name: true, nameAr: true, membershipFee: true, evolutionInstance: true, email: true },
     });
+    await recordMembershipFee(orgId, member, currentYear, org?.membershipFee);
 
     const feeAr = org?.membershipFee ? `\n💰 الاشتراك: ${org.membershipFee} درهم` : '';
     const msgAr =

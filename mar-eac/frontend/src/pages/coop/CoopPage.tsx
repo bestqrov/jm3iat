@@ -173,7 +173,7 @@ export const CoopPage: React.FC = () => {
   const [boardForm, setBoardForm] = useState({ title: '', sessionType: 'ORDINARY', date: '', location: '', agenda: '', pvContent: '' });
   const [projectForm, setProjectForm] = useState({ title: '', type: 'INTERNE', description: '', partnerName: '', budget: '', startDate: '', endDate: '', status: 'PLANNED' });
   const [decisionForm, setDecisionForm] = useState({ description: '', assignedTo: '', dueDate: '' });
-  const [productionForm, setProductionForm] = useState({ productId: '', productName: '', plannedQty: '', productionCost: '', startDate: '', endDate: '', notes: '', inputs: [] as {description:string;productId:string;quantity:string;unit:string}[] });
+  const [productionForm, setProductionForm] = useState({ productId: '', productName: '', plannedQty: '', productionCost: '', startDate: '', endDate: '', notes: '', inputs: [] as {description:string;productId:string;quantity:string;unit:string;unitPrice:string}[] });
   const [clientForm, setClientForm] = useState({ name: '', phone: '', email: '', address: '', city: '', notes: '' });
   const [saleForm, setSaleForm] = useState({ clientId: '', clientName: '', date: '', paymentMethod: 'CASH', discount: '0', paidAmount: '0', notes: '', items: [] as SaleItem[] });
   const [newSaleItem, setNewSaleItem] = useState({ productId: '', description: '', quantity: '1', unitPrice: '' });
@@ -298,7 +298,7 @@ export const CoopPage: React.FC = () => {
   // ── Invoice handlers ─────────────────────────────────────────────────────
 
   const openInvoiceModal = (inv?: Invoice) => {
-    if (inv) { setEditInvoice(inv); setInvoiceForm({ type: inv.type, clientName: inv.clientName, clientPhone: inv.clientPhone || '', clientAddress: '', date: inv.date?.slice(0,10) || '', dueDate: inv.dueDate?.slice(0,10) || '', notes: inv.notes || '', items: inv.items.map(i => ({ ...i })) }); }
+    if (inv) { setEditInvoice(inv); setInvoiceForm({ type: inv.type, clientName: inv.clientName, clientPhone: inv.clientPhone || '', clientAddress: inv.clientAddress || '', date: inv.date?.slice(0,10) || '', dueDate: inv.dueDate?.slice(0,10) || '', notes: inv.notes || '', items: inv.items.map(i => ({ ...i })) }); }
     else     { setEditInvoice(null); setInvoiceForm({ type: 'FACTURE', clientName: '', clientPhone: '', clientAddress: '', date: '', dueDate: '', notes: '', items: [] }); }
     setNewItem({ productId: '', description: '', quantity: '1', unitPrice: '' });
     setInvoiceModal(true);
@@ -316,7 +316,10 @@ export const CoopPage: React.FC = () => {
 
   const saveInvoice = async () => {
     try {
-      const payload = { ...invoiceForm, items: invoiceForm.items };
+      // Lines of a paid or cancelled invoice are locked server-side
+      const locked = editInvoice && ['PAID', 'CANCELLED'].includes(editInvoice.status);
+      const { items, ...rest } = invoiceForm;
+      const payload = locked ? rest : { ...rest, items };
       if (editInvoice) await coopApi.updateInvoice(editInvoice.id, payload);
       else await coopApi.createInvoice(payload);
       setInvoiceModal(false); reload();
@@ -427,7 +430,7 @@ export const CoopPage: React.FC = () => {
   // ── Production handlers ───────────────────────────────────────────────────
 
   const openProductionModal = (p?: CoopProduction) => {
-    if (p) { setEditProduction(p); setProductionForm({ productId: p.productId || '', productName: p.productName, plannedQty: String(p.plannedQty), productionCost: String(p.productionCost), startDate: p.startDate?.slice(0,10) || '', endDate: p.endDate?.slice(0,10) || '', notes: p.notes || '', inputs: p.inputs.map(i => ({ description: i.description, productId: i.productId || '', quantity: String(i.quantity), unit: i.unit })) }); }
+    if (p) { setEditProduction(p); setProductionForm({ productId: p.productId || '', productName: p.productName, plannedQty: String(p.plannedQty), productionCost: String(p.productionCost), startDate: p.startDate?.slice(0,10) || '', endDate: p.endDate?.slice(0,10) || '', notes: p.notes || '', inputs: p.inputs.map(i => ({ description: i.description, productId: i.productId || '', quantity: String(i.quantity), unit: i.unit, unitPrice: String((i as any).unitPrice ?? '') })) }); }
     else   { setEditProduction(null); setProductionForm({ productId: '', productName: '', plannedQty: '', productionCost: '0', startDate: '', endDate: '', notes: '', inputs: [] }); }
     setProductionModal(true);
   };
@@ -492,7 +495,9 @@ export const CoopPage: React.FC = () => {
 
   const saveSale = async () => {
     try {
-      const payload = { ...saleForm };
+      // Lines can only change while the sale is a draft
+      const { items, ...rest } = saleForm as any;
+      const payload = editSale && editSale.status !== 'DRAFT' ? rest : { ...rest, items };
       if (editSale) await coopApi.updateSale(editSale.id, payload);
       else await coopApi.createSale(payload);
       setSaleModal(false); loadVentes();
@@ -941,7 +946,7 @@ export const CoopPage: React.FC = () => {
                           <button onClick={() => updateProductionStatus(prod.id, 'IN_PROGRESS')} className="px-2 py-1 text-xs bg-amber-500 text-white rounded-lg hover:bg-amber-600">{ar ? 'بدء' : 'Démarrer'}</button>
                         )}
                         {prod.status === 'IN_PROGRESS' && (
-                          <button onClick={() => { const q = prompt(ar ? 'الكمية المنتجة الفعلية:' : 'Quantité réelle produite:', String(prod.plannedQty)); if (q) updateProductionStatus(prod.id, 'COMPLETED', q); }} className="px-2 py-1 text-xs bg-emerald-500 text-white rounded-lg hover:bg-emerald-600">{ar ? 'إنهاء' : 'Terminer'}</button>
+                          <button onClick={() => { const q = prompt(ar ? 'الكمية المنتجة الفعلية:' : 'Quantité réelle produite:', String(prod.plannedQty)); if (q === null) return; if (!(Number(q) >= 0) || q.trim() === '') { setError(ar ? 'أدخل كمية صحيحة' : 'Quantité invalide'); return; } updateProductionStatus(prod.id, 'COMPLETED', q); }} className="px-2 py-1 text-xs bg-emerald-500 text-white rounded-lg hover:bg-emerald-600">{ar ? 'إنهاء' : 'Terminer'}</button>
                         )}
                         <button onClick={() => openProductionModal(prod)} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500"><Edit2 size={14} /></button>
                         <button onClick={() => deleteProduction(prod.id)} className="p-1.5 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/20 text-red-500"><Trash2 size={14} /></button>
@@ -2089,7 +2094,7 @@ export const CoopPage: React.FC = () => {
             <div className="border border-gray-200 dark:border-gray-700 rounded-xl p-3 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="font-medium text-sm text-gray-700 dark:text-gray-300">{ar ? 'المواد المستخدمة' : 'Matières premières'}</span>
-                <button onClick={() => setProductionForm(f => ({ ...f, inputs: [...f.inputs, { description: '', productId: '', quantity: '1', unit: 'unité' }] }))} className="p-1 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 text-gray-600"><Plus size={14} /></button>
+                <button onClick={() => setProductionForm(f => ({ ...f, inputs: [...f.inputs, { description: '', productId: '', quantity: '1', unit: 'unité', unitPrice: '' }] }))} className="p-1 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 text-gray-600"><Plus size={14} /></button>
               </div>
               {productionForm.inputs.map((inp, i) => (
                 <div key={i} className="grid grid-cols-4 gap-2 items-end">

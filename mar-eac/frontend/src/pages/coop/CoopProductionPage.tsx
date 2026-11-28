@@ -115,16 +115,12 @@ export const CoopProductionPage: React.FC = () => {
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [load]);
 
-  // Compute stock per product from movements
+  // Stock per product as computed by the server (chronological, ADJUST included)
   const stockByProduct = useMemo(() => {
     const map: Record<string, number> = {};
-    for (const m of movements) {
-      if (!map[m.productId]) map[m.productId] = 0;
-      if (m.type === 'IN') map[m.productId] += m.quantity;
-      else if (m.type === 'OUT') map[m.productId] -= m.quantity;
-    }
+    for (const p of products as any[]) map[p.id] = p.currentStock ?? 0;
     return map;
-  }, [movements]);
+  }, [products]);
 
   const openModal = (p?: CoopProduction) => {
     if (p) {
@@ -166,7 +162,12 @@ export const CoopProductionPage: React.FC = () => {
   };
 
   const addMovement = async () => {
-    if (!movForm.productId || !movForm.quantity || parseFloat(movForm.quantity) <= 0) return;
+    const q = parseFloat(movForm.quantity);
+    // ADJUST (inventory count) may set stock to 0; IN/OUT need a positive quantity
+    if (!movForm.productId || movForm.quantity === '' || isNaN(q) || (movForm.type === 'ADJUST' ? q < 0 : q <= 0)) {
+      setError(ar ? 'اختر المنتوج وأدخل كمية صحيحة' : 'Choisissez un produit et une quantité valide');
+      return;
+    }
     try {
       await coopApi.createMovement({
         productId: movForm.productId,

@@ -153,25 +153,47 @@ const addReading = async (req, res) => {
     const { currentReading, readingDate, month, year, notes, meterPhotoUrl } = req.body;
     const installationId = req.params.id;
 
-    if (!currentReading || !month || !year) {
-      return res.status(400).json({ message: 'currentReading, month, and year required' });
+    const cur = Number(currentReading);
+    const m = parseInt(month, 10), y = parseInt(year, 10);
+    if (currentReading === undefined || currentReading === '' || !Number.isFinite(cur) || cur < 0 || !m || !y) {
+      return res.status(400).json({ message: 'currentReading (≥ 0), month and year required', messageAr: 'القراءة الحالية والشهر والسنة مطلوبة' });
     }
+    if (m < 1 || m > 12) return res.status(400).json({ message: 'Invalid month', messageAr: 'الشهر غير صالح' });
 
     const installation = await prisma.waterInstallation.findFirst({
       where: { id: installationId, organizationId: req.organization.id, ...readerInstFilter(req) },
     });
     if (!installation) return res.status(404).json({ message: 'Installation not found' });
 
+    // Previous = the closest period BEFORE the one being entered (not simply the latest)
     const lastReading = await prisma.meterReading.findFirst({
-      where: { installationId },
+      where: { installationId, OR: [{ year: { lt: y } }, { year: y, month: { lt: m } }] },
       orderBy: [{ year: 'desc' }, { month: 'desc' }],
+    });
+    const nextReading = await prisma.meterReading.findFirst({
+      where: { installationId, OR: [{ year: { gt: y } }, { year: y, month: { gt: m } }] },
+      orderBy: [{ year: 'asc' }, { month: 'asc' }],
     });
 
     const previousReading = lastReading ? lastReading.currentReading : 0;
-    const consumption = Math.max(0, parseFloat(currentReading) - previousReading);
+    if (cur < previousReading) {
+      return res.status(400).json({
+        code: 'READING_BELOW_PREVIOUS',
+        message: `Reading ${cur} is lower than the previous one (${previousReading})`,
+        messageAr: `القراءة ${cur} أقل من القراءة السابقة (${previousReading}) — تحقق من العداد`,
+      });
+    }
+    if (nextReading && cur > nextReading.currentReading) {
+      return res.status(400).json({
+        code: 'READING_ABOVE_NEXT',
+        message: `Reading ${cur} is higher than the following month's (${nextReading.currentReading})`,
+        messageAr: `القراءة ${cur} أعلى من قراءة الشهر الموالي (${nextReading.currentReading})`,
+      });
+    }
+    const consumption = cur - previousReading;
     const tariff = await prisma.waterTariff.findUnique({ where: { organizationId: req.organization.id } });
     const amount = calcAmount(consumption, tariff, installation.pricePerUnit);
-    const dueDate = new Date(parseInt(year), parseInt(month), 15);
+    const dueDate = new Date(y, m, 15);
 
     const reading = await prisma.$transaction(async (tx) => {
       const r = await tx.meterReading.create({
@@ -179,10 +201,10 @@ const addReading = async (req, res) => {
           installationId,
           readingDate: readingDate ? new Date(readingDate) : new Date(),
           previousReading,
-          currentReading: parseFloat(currentReading),
+          currentReading: cur,
           consumption,
-          month: parseInt(month),
-          year: parseInt(year),
+          month: m,
+          year: y,
           notes,
           meterPhotoUrl: meterPhotoUrl || null,
         },
@@ -191,6 +213,20 @@ const addReading = async (req, res) => {
       await tx.waterInvoice.create({
         data: { readingId: r.id, installationId, amount, dueDate },
       });
+
+      // A missed month inserted before an existing reading: that reading's
+      // consumption (and its unpaid invoice) must now start from this one
+      if (nextReading) {
+        const nextConsumption = nextReading.currentReading - cur;
+        await tx.meterReading.update({
+          where: { id: nextReading.id },
+          data: { previousReading: cur, consumption: nextConsumption },
+        });
+        await tx.waterInvoice.updateMany({
+          where: { readingId: nextReading.id, isPaid: false },
+          data: { amount: calcAmount(nextConsumption, tariff, installation.pricePerUnit) },
+        });
+      }
 
       return tx.meterReading.findUnique({
         where: { id: r.id },

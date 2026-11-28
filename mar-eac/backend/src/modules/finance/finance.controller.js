@@ -45,16 +45,23 @@ const getById = async (req, res) => {
   }
 };
 
+// Year boundaries in UTC, matching how ISO date strings ("2026-12-31") are stored
+const yearRange = (year) => ({ gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) });
+const validAmount = (v) => { const n = Number(v); return v !== '' && v !== null && Number.isFinite(n) && n > 0; };
+const validDate = (v) => !v || !isNaN(new Date(v));
+
 const create = async (req, res) => {
   try {
     const { type, amount, category, description, date, reference, docRef } = req.body;
 
-    if (!type || !amount || !category) {
-      return res.status(400).json({ message: 'type, amount, and category are required' });
+    if (!type || amount === undefined || !category) {
+      return res.status(400).json({ message: 'type, amount, and category are required', messageAr: 'النوع والمبلغ والفئة مطلوبة' });
     }
     if (!['INCOME', 'EXPENSE'].includes(type)) {
       return res.status(400).json({ message: 'type must be INCOME or EXPENSE' });
     }
+    if (!validAmount(amount)) return res.status(400).json({ message: 'Amount must be a number greater than 0', messageAr: 'المبلغ يجب أن يكون رقماً أكبر من 0' });
+    if (!validDate(date)) return res.status(400).json({ message: 'Invalid date', messageAr: 'التاريخ غير صالح' });
 
     const tx = await prisma.transaction.create({
       data: {
@@ -82,12 +89,15 @@ const update = async (req, res) => {
       where: { id: req.params.id, organizationId: req.organization.id },
     });
     if (!existing) return res.status(404).json({ message: 'Transaction not found' });
+    if (type !== undefined && !['INCOME', 'EXPENSE'].includes(type)) return res.status(400).json({ message: 'type must be INCOME or EXPENSE' });
+    if (amount !== undefined && !validAmount(amount)) return res.status(400).json({ message: 'Amount must be a number greater than 0', messageAr: 'المبلغ يجب أن يكون رقماً أكبر من 0' });
+    if (!validDate(date)) return res.status(400).json({ message: 'Invalid date', messageAr: 'التاريخ غير صالح' });
 
     const tx = await prisma.transaction.update({
       where: { id: req.params.id },
       data: {
         type: type ?? existing.type,
-        amount: amount ? parseFloat(amount) : existing.amount,
+        amount: amount !== undefined ? Number(amount) : existing.amount,
         category: category ?? existing.category,
         description: description ?? existing.description,
         date: date ? new Date(date) : existing.date,
@@ -145,7 +155,7 @@ const getSummary = async (req, res) => {
   try {
     const orgId = req.organization.id;
     const year = parseInt(req.query.year) || null;
-    const dateFilter = year ? { gte: new Date(year, 0, 1), lte: new Date(year, 11, 31, 23, 59, 59) } : undefined;
+    const dateFilter = year ? yearRange(year) : undefined;
 
     const [incomeResult, expenseResult] = await Promise.all([
       prisma.transaction.aggregate({
@@ -163,10 +173,23 @@ const getSummary = async (req, res) => {
     const totalIncome = incomeResult._sum.amount || 0;
     const totalExpenses = expenseResult._sum.amount || 0;
 
+    // Carry-over from earlier years, so the closing balance is the real cash position
+    let openingBalance = 0;
+    if (year) {
+      const before = { lt: new Date(Date.UTC(year, 0, 1)) };
+      const [inc, exp] = await Promise.all([
+        prisma.transaction.aggregate({ where: { organizationId: orgId, type: 'INCOME', date: before }, _sum: { amount: true } }),
+        prisma.transaction.aggregate({ where: { organizationId: orgId, type: 'EXPENSE', date: before }, _sum: { amount: true } }),
+      ]);
+      openingBalance = (inc._sum.amount || 0) - (exp._sum.amount || 0);
+    }
+
     res.json({
       totalIncome,
       totalExpenses,
-      balance: totalIncome - totalExpenses,
+      balance: totalIncome - totalExpenses,       // result of the period
+      openingBalance,
+      closingBalance: openingBalance + totalIncome - totalExpenses,
       incomeCount: incomeResult._count,
       expenseCount: expenseResult._count,
     });
@@ -179,11 +202,8 @@ const getMonthlySummary = async (req, res) => {
   try {
     const orgId = req.organization.id;
     const year = parseInt(req.query.year) || new Date().getFullYear();
-    const startDate = new Date(year, 0, 1);
-    const endDate = new Date(year, 11, 31, 23, 59, 59);
-
     const transactions = await prisma.transaction.findMany({
-      where: { organizationId: orgId, date: { gte: startDate, lte: endDate } },
+      where: { organizationId: orgId, date: yearRange(year) },
       select: { type: true, amount: true, date: true },
     });
 
@@ -195,7 +215,7 @@ const getMonthlySummary = async (req, res) => {
     }));
 
     transactions.forEach((tx) => {
-      const month = new Date(tx.date).getMonth();
+      const month = new Date(tx.date).getUTCMonth();
       if (tx.type === 'INCOME') monthly[month].income += tx.amount;
       else monthly[month].expenses += tx.amount;
     });

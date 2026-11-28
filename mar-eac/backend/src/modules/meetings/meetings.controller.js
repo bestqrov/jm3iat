@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { deleteMeetingCascade } = require('../../utils/meetingCleanup');
 const PDFDocument = require('pdfkit');
 const path = require('path');
 
@@ -138,7 +139,7 @@ const remove = async (req, res) => {
     });
     if (!meeting) return res.status(404).json({ message: 'Meeting not found' });
 
-    await prisma.meeting.delete({ where: { id: req.params.id } });
+    await deleteMeetingCascade(req.params.id);
     res.json({ message: 'Meeting deleted' });
   } catch (err) {
     res.status(500).json({ message: 'Server error' });

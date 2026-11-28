@@ -177,6 +177,7 @@ model Meeting {
   agenda         String?
   status         String   @default("SCHEDULED")
   meetingType    String?  @default("GA")
+  sessionType    String?  // CA board sessions: ORDINARY | EXTRAORDINARY
   pvUrl          String?
   pvContent      String?
   createdAt      DateTime @default(now())
@@ -1368,4 +1369,16 @@ model CoopSaleItem {
 
   sale    CoopSale          @relation(fields: [saleId], references: [id], onDelete: Cascade)
   product CoopStockProduct? @relation(fields: [productId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+
+// Atomic per-organization sequence (invoice / sale / batch numbers).
+// key example: "FA-2026", "VTE-2026", "PROD-2026"
+model Counter {
+  id             String @id @default(auto()) @map("_id") @db.ObjectId
+  organizationId String @db.ObjectId
+  key            String
+  seq            Int    @default(0)
+
+  @@unique([organizationId, key])
 }

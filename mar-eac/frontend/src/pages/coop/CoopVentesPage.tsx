@@ -114,7 +114,9 @@ export const CoopVentesPage: React.FC = () => {
 
   const saveSale = async () => {
     try {
-      if (editSale) await coopApi.updateSale(editSale.id, saleForm);
+      // Lines can only change while the sale is a draft
+      const { items, ...rest } = saleForm as any;
+      if (editSale) await coopApi.updateSale(editSale.id, editSale.status === 'DRAFT' ? { ...rest, items } : rest);
       else await coopApi.createSale(saleForm);
       setSaleModal(false); load();
     } catch (e: any) { setError(e.response?.data?.message || 'Erreur'); }

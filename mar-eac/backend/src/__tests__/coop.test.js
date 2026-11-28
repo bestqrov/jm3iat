@@ -33,7 +33,7 @@ describe('Coop tenant isolation', () => {
 
   it('org B cannot delete org A client or sale', async () => {
     const { body: c } = await request(app).post('/api/coop/clients').set(A.h).send({ name: 'زبون' });
-    const { body: s } = await request(app).post('/api/coop/sales').set(A.h).send({ clientName: 'x', items: [] });
+    const { body: s } = await request(app).post('/api/coop/sales').set(A.h).send({ clientName: 'x', items: [{ description: 'a', quantity: 1, unitPrice: 10 }] });
     expect((await request(app).delete(`/api/coop/clients/${c.id}`).set(B.h)).status).toBe(404);
     expect((await request(app).delete(`/api/coop/sales/${s.id}`).set(B.h)).status).toBe(404);
   });

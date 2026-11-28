@@ -139,13 +139,22 @@ const update = async (req, res) => {
       where: { id: req.params.id, organizationId: req.organization.id },
     });
     if (!existing) return res.status(404).json({ message: 'Request not found' });
+    if (status !== undefined && !['PENDING', 'APPROVED', 'REJECTED'].includes(status)) {
+      return res.status(400).json({ message: 'Invalid status' });
+    }
+    if (amount !== undefined && amount !== '' && amount !== null && !(Number(amount) >= 0)) {
+      return res.status(400).json({ message: 'Invalid amount', messageAr: 'المبلغ غير صالح' });
+    }
+    if (projectId && !(await prisma.project.findFirst({ where: { id: projectId, organizationId: req.organization.id }, select: { id: true } }))) {
+      return res.status(400).json({ message: 'Invalid project' });
+    }
 
     const data = {
       title: title ?? existing.title,
       type: type ?? existing.type,
       description: description ?? existing.description,
       recipient: recipient ?? existing.recipient,
-      amount: amount ? parseFloat(amount) : existing.amount,
+      amount: amount !== undefined ? (amount === '' || amount === null ? null : Number(amount)) : existing.amount,
       status: status ?? existing.status,
       notes: notes ?? existing.notes,
       projectId: projectId !== undefined ? (projectId || null) : existing.projectId,
