@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 
 const orgId = (req) => req.organization.id;
 
@@ -22,7 +23,7 @@ const getAll = async (req, res) => {
     ]);
     res.json({ notifications, unread });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -36,7 +37,7 @@ const markRead = async (req, res) => {
     }
     res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -45,7 +46,7 @@ const remove = async (req, res) => {
     await prisma.notification.deleteMany({ where: { id: req.params.id, organizationId: orgId(req) } });
     res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 

@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 const ExcelJS = require('exceljs');
 const { log } = require('../activity/activity.controller');
 
@@ -230,7 +231,7 @@ const exportMembers = async (req, res) => {
 
     log({ organizationId: orgId(req), userId: req.user?.id, userName: req.user?.name, userRole: req.user?.role, action: 'EXPORT', entity: 'member', description: `Export Excel membres (${members.length})` });
     await sendXlsx(res, workbook, `membres_${org?.name?.replace(/\s+/g, '_') || 'export'}_${Date.now()}.xlsx`);
-  } catch (err) { console.error(err); res.status(500).json({ message: err.message }); }
+  } catch (err) { console.error(err); serverError(res, err); }
 };
 
 // ── FINANCE ───────────────────────────────────────────────────────────────────
@@ -312,7 +313,7 @@ const exportFinance = async (req, res) => {
 
     log({ organizationId: orgId(req), userId: req.user?.id, userName: req.user?.name, userRole: req.user?.role, action: 'EXPORT', entity: 'transaction', description: `Export Excel finance (${txs.length})` });
     await sendXlsx(res, workbook, `finance_${org?.name?.replace(/\s+/g, '_') || 'export'}_${Date.now()}.xlsx`);
-  } catch (err) { console.error(err); res.status(500).json({ message: err.message }); }
+  } catch (err) { console.error(err); serverError(res, err); }
 };
 
 // ── TRANSPORT STUDENTS ────────────────────────────────────────────────────────
@@ -370,7 +371,7 @@ const exportTransportStudents = async (req, res) => {
       `الإجمالي / Total : ${students.length} تلميذ`, [], HEADERS.length);
 
     await sendXlsx(res, workbook, `transport_eleves_${org?.name?.replace(/\s+/g, '_') || 'export'}_${Date.now()}.xlsx`);
-  } catch (err) { console.error(err); res.status(500).json({ message: err.message }); }
+  } catch (err) { console.error(err); serverError(res, err); }
 };
 
 module.exports = { exportMembers, exportFinance, exportTransportStudents };

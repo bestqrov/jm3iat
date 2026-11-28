@@ -15,14 +15,14 @@ const requireOrgRole = (...allowedRoles) => (req, res, next) => {
   if (!role) return res.status(401).json({ message: 'Unauthenticated' });
   if (FULL_ACCESS_ROLES.includes(role)) return next();
   if (allowedRoles.includes(role)) return next();
-  return res.status(403).json({ message: 'Accès refusé — permissions insuffisantes' });
+  return res.status(403).json({ message: 'Accès refusé — permissions insuffisantes', messageAr: 'ليست لديك صلاحية للقيام بهذه العملية' });
 };
 
 // Shorthand: only org ADMIN (and SUPER_ADMIN) — used for staff management
 const requireAdmin = (req, res, next) => {
   const role = req.user?.role;
   if (role === 'SUPER_ADMIN' || role === 'ADMIN') return next();
-  return res.status(403).json({ message: 'Réservé à l\'administrateur' });
+  return res.status(403).json({ message: 'Réservé à l\'administrateur', messageAr: 'هذه العملية خاصة بالمسؤول' });
 };
 
 // Reads stay open to every staff role of the organization; writes

@@ -1,4 +1,5 @@
 /**
+const { serverError } = require('../../utils/httpError');
  * marketing.controller.js
  *
  * HTTP layer only — validate input, delegate to service, shape response.
@@ -97,7 +98,7 @@ const send = async (req, res) => {
 
   } catch (err) {
     console.error('[marketing/send]', err);
-    return res.status(500).json({ message: 'Internal server error', error: err.message });
+    return serverError(res, err);
   }
 };
 
@@ -121,7 +122,7 @@ const getCampaigns = async (req, res) => {
 
     return res.json({ data, total, page: parseInt(page), pages: Math.ceil(total / parseInt(limit)) });
   } catch (err) {
-    return res.status(500).json({ message: 'Server error' });
+    return serverError(res, err);
   }
 };
 
@@ -180,7 +181,7 @@ const previewSegment = async (req, res) => {
       sample: recipients.slice(0, 5).map(r => ({ name: r.name, phone: r.phone || null })),
     });
   } catch (err) {
-    return res.status(500).json({ message: 'Server error' });
+    return serverError(res, err);
   }
 };
 
@@ -216,7 +217,7 @@ const getOrganizations = async (req, res) => {
 
     return res.json(orgs);
   } catch (err) {
-    return res.status(500).json({ message: 'Server error' });
+    return serverError(res, err);
   }
 };
 

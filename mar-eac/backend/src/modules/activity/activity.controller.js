@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 
 const orgId = (req) => req.organization.id;
 
@@ -45,7 +46,7 @@ const getLogs = async (req, res) => {
     ]);
     res.json({ logs, total, page: parseInt(page), pages: Math.ceil(total / parseInt(limit)) });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 

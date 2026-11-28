@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -143,7 +144,7 @@ exports.getStats = async (req, res) => {
       stockSummary: products.map(p => ({ id: p.id, name: p.name, stock: stockMap[p.id] || 0, unit: p.unit })),
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -158,7 +159,7 @@ exports.getProducts = async (req, res) => {
     const stockMap = await computeStock(orgId(req));
     res.json(products.map(p => ({ ...p, currentStock: stockMap[p.id] || 0 })));
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -171,7 +172,7 @@ exports.createProduct = async (req, res) => {
     });
     res.status(201).json(product);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -185,7 +186,7 @@ exports.updateProduct = async (req, res) => {
     });
     res.json(product);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -206,7 +207,7 @@ exports.deleteProduct = async (req, res) => {
     await prisma.coopStockProduct.delete({ where: { id: pid } });
     res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -224,7 +225,7 @@ exports.getMovements = async (req, res) => {
     });
     res.json(movements);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -257,7 +258,7 @@ exports.createMovement = async (req, res) => {
     });
     res.status(201).json(movement);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -267,7 +268,7 @@ exports.deleteMovement = async (req, res) => {
     await prisma.coopStockMovement.delete({ where: { id: req.params.id } });
     res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -281,7 +282,7 @@ exports.getMemberShares = async (req, res) => {
     });
     res.json(shares);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -314,7 +315,7 @@ exports.upsertMemberShare = async (req, res) => {
     });
     res.json(share);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -324,7 +325,7 @@ exports.deleteMemberShare = async (req, res) => {
     await prisma.coopMemberShare.delete({ where: { id: req.params.id } });
     res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -343,7 +344,7 @@ exports.getInvoices = async (req, res) => {
     });
     res.json(invoices);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -384,7 +385,7 @@ exports.createInvoice = async (req, res) => {
     });
     res.status(201).json(invoice);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -426,7 +427,7 @@ exports.updateInvoice = async (req, res) => {
     });
     res.json(invoice);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -440,7 +441,7 @@ exports.deleteInvoice = async (req, res) => {
     await prisma.coopInvoice.delete({ where: { id: req.params.id } });
     res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -510,7 +511,7 @@ exports.getReports = async (req, res) => {
       totalShares: shares.reduce((s, x) => s + x.sharesCount, 0),
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -524,7 +525,7 @@ exports.getBoardMeetings = async (req, res) => {
       orderBy: { date: 'desc' },
     });
     res.json(meetings);
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 exports.createBoardMeeting = async (req, res) => {
@@ -546,7 +547,7 @@ exports.createBoardMeeting = async (req, res) => {
       },
     });
     res.json(meeting);
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 exports.updateBoardMeeting = async (req, res) => {
@@ -570,7 +571,7 @@ exports.updateBoardMeeting = async (req, res) => {
       include: { decisions: true },
     });
     res.json(meeting);
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 exports.deleteBoardMeeting = async (req, res) => {
@@ -578,7 +579,7 @@ exports.deleteBoardMeeting = async (req, res) => {
     if (!(await ownedBoard(req, res))) return;
     await deleteMeetingCascade(req.params.id);
     res.json({ ok: true });
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 exports.addBoardDecision = async (req, res) => {
@@ -596,7 +597,7 @@ exports.addBoardDecision = async (req, res) => {
       },
     });
     res.json(decision);
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 exports.updateBoardDecision = async (req, res) => {
@@ -611,7 +612,7 @@ exports.updateBoardDecision = async (req, res) => {
       data: { ...(status && { status }), ...(description && { description }) },
     });
     res.json(d);
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 // ── Cooperative projects & partnerships ───────────────────────────────────────
@@ -622,7 +623,7 @@ exports.getCoopProjects = async (req, res) => {
     if (req.query.status) where.status = req.query.status;
     const projects = await prisma.project.findMany({ where, orderBy: { createdAt: 'desc' } });
     res.json(projects);
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 exports.getCoopProject = async (req, res) => {
@@ -632,7 +633,7 @@ exports.getCoopProject = async (req, res) => {
     });
     if (!project) return res.status(404).json({ message: 'Not found' });
     res.json(project);
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 exports.createCoopProject = async (req, res) => {
@@ -668,7 +669,7 @@ exports.createCoopProject = async (req, res) => {
       },
     });
     res.json(project);
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 exports.updateCoopProject = async (req, res) => {
@@ -695,7 +696,7 @@ exports.updateCoopProject = async (req, res) => {
       },
     });
     res.json(project);
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 exports.deleteCoopProject = async (req, res) => {
@@ -703,7 +704,7 @@ exports.deleteCoopProject = async (req, res) => {
     if (!(await owned('project', req, res))) return;
     await prisma.project.delete({ where: { id: req.params.id } });
     res.json({ ok: true });
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -768,7 +769,7 @@ exports.getProductions = async (req, res) => {
       orderBy: { createdAt: 'desc' },
     });
     res.json(prods);
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 exports.createProduction = async (req, res) => {
@@ -806,7 +807,7 @@ exports.createProduction = async (req, res) => {
       include: { product: true, inputs: { include: { product: true } } },
     });
     res.json(prod);
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 exports.updateProduction = async (req, res) => {
@@ -870,7 +871,7 @@ exports.updateProduction = async (req, res) => {
     if (nowCompleted) await postProductionStock(req, prod);
 
     res.json(prod);
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 exports.deleteProduction = async (req, res) => {
@@ -880,7 +881,7 @@ exports.deleteProduction = async (req, res) => {
     if (prodToDelete.status === 'COMPLETED') await reverseProductionStock(req, prodToDelete.batchNumber);
     await prisma.coopProduction.delete({ where: { id: req.params.id } });
     res.json({ ok: true });
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -894,7 +895,7 @@ exports.getClients = async (req, res) => {
       orderBy: { name: 'asc' },
     });
     res.json(clients);
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 exports.createClient = async (req, res) => {
@@ -905,7 +906,7 @@ exports.createClient = async (req, res) => {
       data: { organizationId: orgId(req), name, phone: phone || null, email: email || null, address: address || null, city: city || null, notes: notes || null },
     });
     res.json(client);
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 exports.updateClient = async (req, res) => {
@@ -917,7 +918,7 @@ exports.updateClient = async (req, res) => {
       data: { name, phone: phone || null, email: email || null, address: address || null, city: city || null, notes: notes || null },
     });
     res.json(client);
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 exports.deleteClient = async (req, res) => {
@@ -928,7 +929,7 @@ exports.deleteClient = async (req, res) => {
     }
     await prisma.coopClient.delete({ where: { id: req.params.id } });
     res.json({ ok: true });
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -943,7 +944,7 @@ exports.getSales = async (req, res) => {
       orderBy: { createdAt: 'desc' },
     });
     res.json(sales);
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 exports.getSalesStats = async (req, res) => {
@@ -956,7 +957,7 @@ exports.getSalesStats = async (req, res) => {
     const totalSales     = sales.length;
     // Sales-only figures (the dashboard total also adds paid invoices)
     res.json({ totalRevenue, revenueFromSales: totalRevenue, pendingRevenue, totalClients, totalSales });
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 // Validates a sale payload; returns an error message or null.
@@ -1023,7 +1024,7 @@ exports.createSale = async (req, res) => {
       include: { client: true, items: { include: { product: true } } },
     });
     res.json(sale);
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 exports.updateSale = async (req, res) => {
@@ -1079,7 +1080,7 @@ exports.updateSale = async (req, res) => {
     if (!wasCompleted && nowCompleted) await postSaleStock(req, sale);
 
     res.json(sale);
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 exports.deleteSale = async (req, res) => {
@@ -1089,5 +1090,5 @@ exports.deleteSale = async (req, res) => {
     if (saleToDelete.status === 'COMPLETED') await reverseSaleStock(req, saleToDelete.saleNumber);
     await prisma.coopSale.delete({ where: { id: req.params.id } });
     res.json({ ok: true });
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };

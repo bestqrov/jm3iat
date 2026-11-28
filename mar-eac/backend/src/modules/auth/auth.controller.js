@@ -1,4 +1,5 @@
 const bcrypt = require('bcryptjs');
+const { serverError } = require('../../utils/httpError');
 const path = require('path');
 const fs = require('fs');
 const prisma = require('../../config/database');
@@ -142,7 +143,7 @@ const register = async (req, res) => {
     });
   } catch (err) {
     console.error('Register error:', err);
-    res.status(500).json({ message: 'Server error during registration' });
+    serverError(res, err);
   }
 };
 
@@ -170,7 +171,7 @@ const validatePromoCode = async (req, res) => {
       discountValue: promo.discountValue,
     });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -213,7 +214,7 @@ const login = async (req, res) => {
     });
   } catch (err) {
     console.error('Login error:', err);
-    res.status(500).json({ message: 'Server error during login' });
+    serverError(res, err);
   }
 };
 
@@ -243,7 +244,7 @@ const getMe = async (req, res) => {
     });
     res.json(user);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -277,7 +278,7 @@ const updateProfile = async (req, res) => {
 
     res.json(updated);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -319,7 +320,7 @@ const updateOrganization = async (req, res) => {
 
     res.json(updated);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -344,7 +345,7 @@ const uploadLogo = async (req, res) => {
     const updated = await prisma.organization.update({ where: { id: orgId }, data: { logo: logoDataUrl } });
     res.json({ logo: updated.logo });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -400,7 +401,7 @@ const upgradeSubscription = async (req, res) => {
     const sub = await applyPlanChange(orgId, plan);
     res.json({ pending: false, sub });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -413,7 +414,7 @@ const cancelDowngrade = async (req, res) => {
     });
     res.json(sub);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -465,7 +466,7 @@ const forgotPassword = async (req, res) => {
     res.json(generic);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -489,7 +490,7 @@ const resetPassword = async (req, res) => {
     res.json({ message: 'Mot de passe modifié', messageAr: 'تم تغيير كلمة المرور' });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -518,7 +519,7 @@ const toggleAddon = async (req, res) => {
 
     res.json({ enabled: !enabled, modules: updated });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -538,7 +539,7 @@ const requestConversion = async (req, res) => {
     });
     res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 

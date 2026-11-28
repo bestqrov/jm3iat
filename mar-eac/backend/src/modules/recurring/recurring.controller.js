@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 const { push } = require('../notifications/notifications.controller');
 const { log } = require('../activity/activity.controller');
 
@@ -10,12 +11,17 @@ const getAll = async (req, res) => {
       where: { organizationId: orgId(req) }, orderBy: { nextDueDate: 'asc' },
     });
     res.json(items);
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
+const positive = (v) => v !== '' && v !== null && v !== undefined && Number.isFinite(Number(v)) && Number(v) > 0;
 const create = async (req, res) => {
   try {
     const { description, amount, category, type, frequency, startDate, autoCreate, notes } = req.body;
+    if (!description || !String(description).trim()) return res.status(400).json({ message: 'description required', messageAr: 'الوصف مطلوب' });
+    if (!positive(amount)) return res.status(400).json({ message: 'Amount must be greater than 0', messageAr: 'المبلغ يجب أن يكون أكبر من 0' });
+    if (type && !['INCOME', 'EXPENSE'].includes(type)) return res.status(400).json({ message: 'Invalid type' });
+    if (startDate && isNaN(new Date(startDate))) return res.status(400).json({ message: 'Invalid date', messageAr: 'التاريخ غير صالح' });
     const item = await prisma.recurringPayment.create({
       data: {
         organizationId: orgId(req), description, amount: parseFloat(amount),
@@ -26,7 +32,7 @@ const create = async (req, res) => {
     });
     log({ organizationId: orgId(req), userId: req.user?.id, userName: req.user?.name, userRole: req.user?.role, action: 'CREATE', entity: 'recurring', entityId: item.id, description: `Paiement récurrent créé: ${description}` });
     res.status(201).json(item);
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 const update = async (req, res) => {
@@ -35,14 +41,14 @@ const update = async (req, res) => {
       where: { id: req.params.id, organizationId: orgId(req) }, data: req.body,
     });
     res.json(item);
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 const remove = async (req, res) => {
   try {
     await prisma.recurringPayment.deleteMany({ where: { id: req.params.id, organizationId: orgId(req) } });
     res.json({ ok: true });
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 // Called by cron daily — process all due recurring payments

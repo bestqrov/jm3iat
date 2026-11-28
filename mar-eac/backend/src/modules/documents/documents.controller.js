@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 const fs = require('fs');
 const path = require('path');
 
@@ -18,7 +19,7 @@ const getAll = async (req, res) => {
 
     res.json(docs);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -30,7 +31,7 @@ const getById = async (req, res) => {
     if (!doc) return res.status(404).json({ message: 'Document not found' });
     res.json(doc);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -56,7 +57,7 @@ const upload = async (req, res) => {
 
     res.status(201).json(doc);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -78,7 +79,7 @@ const remove = async (req, res) => {
     await prisma.document.delete({ where: { id: req.params.id } });
     res.json({ message: 'Document deleted' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -99,7 +100,7 @@ const download = async (req, res) => {
 
     res.download(filePath, doc.filename || filename);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 

@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 const path = require('path');
 const fs = require('fs');
 const { generateFinancialPDF } = require('../../utils/financePdf');
@@ -29,7 +30,7 @@ const getTransactions = async (req, res) => {
 
     res.json(transactions);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -41,7 +42,7 @@ const getById = async (req, res) => {
     if (!tx) return res.status(404).json({ message: 'Transaction not found' });
     res.json(tx);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -78,7 +79,7 @@ const create = async (req, res) => {
 
     res.status(201).json(tx);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -108,7 +109,7 @@ const update = async (req, res) => {
 
     res.json(tx);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -133,7 +134,7 @@ const uploadReceipt = async (req, res) => {
     });
     res.json({ receiptUrl: tx.receiptUrl });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -147,7 +148,7 @@ const remove = async (req, res) => {
     await prisma.transaction.delete({ where: { id: req.params.id } });
     res.json({ message: 'Transaction deleted' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -194,7 +195,7 @@ const getSummary = async (req, res) => {
       expenseCount: expenseResult._count,
     });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -224,7 +225,7 @@ const getMonthlySummary = async (req, res) => {
 
     res.json(monthly);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -237,7 +238,7 @@ const getCategories = async (req, res) => {
     });
     res.json(categories.map((c) => c.category));
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -259,7 +260,7 @@ const exportInvoice = async (req, res) => {
     res.setHeader('Content-Disposition', `attachment; filename="recu_${tx.id.slice(-6)}.pdf"`);
     res.send(buf);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 

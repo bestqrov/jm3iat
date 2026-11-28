@@ -1,4 +1,5 @@
 const prisma      = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 const axios       = require('axios');
 const cron        = require('node-cron');
 const { sendEmail } = require('../../utils/mailer');
@@ -38,7 +39,7 @@ const getAll = async (req, res) => {
 
     res.json(members);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -50,7 +51,7 @@ const getById = async (req, res) => {
     if (!member) return res.status(404).json({ message: 'Member not found' });
     res.json(member);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -88,7 +89,7 @@ const create = async (req, res) => {
 
     res.status(201).json(member);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -129,7 +130,7 @@ const update = async (req, res) => {
 
     res.json(member);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -168,7 +169,7 @@ const remove = async (req, res) => {
     await prisma.member.delete({ where: { id: req.params.id } });
     res.json({ message: 'Member deleted' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -184,7 +185,7 @@ const getBoardMembers = async (req, res) => {
     });
     res.json(members);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -198,7 +199,7 @@ const getStats = async (req, res) => {
     ]);
     res.json({ total, active, inactive: total - active, board });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -298,7 +299,7 @@ const approve = async (req, res) => {
 
     res.json(updated);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -359,7 +360,7 @@ const renewMember = async (req, res) => {
 
     res.json(updated);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 

@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 
 const orgId = (req) => req.organization.id;
 
@@ -37,7 +38,7 @@ const getStats = async (req, res) => {
     });
   } catch (err) {
     console.error('[transport/stats]', err);
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -52,7 +53,7 @@ const getDrivers = async (req, res) => {
     });
     res.json(drivers);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -70,7 +71,7 @@ const createDriver = async (req, res) => {
     });
     res.status(201).json(driver);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -89,7 +90,7 @@ const updateDriver = async (req, res) => {
     const updated = await prisma.transportDriver.findUnique({ where: { id: req.params.id } });
     res.json(updated);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -105,7 +106,7 @@ const deleteDriver = async (req, res) => {
     });
     res.json({ success: true });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -122,7 +123,7 @@ const getVehicles = async (req, res) => {
     });
     res.json(vehicles);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -141,7 +142,7 @@ const createVehicle = async (req, res) => {
     });
     res.status(201).json(vehicle);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -156,7 +157,7 @@ const updateVehicle = async (req, res) => {
     const updated = await prisma.transportVehicle.findUnique({ where: { id: req.params.id } });
     res.json(updated);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -167,7 +168,7 @@ const deleteVehicle = async (req, res) => {
     });
     res.json({ success: true });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -192,7 +193,7 @@ const getStudents = async (req, res) => {
     });
     res.json(students);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -215,7 +216,7 @@ const createStudent = async (req, res) => {
     });
     res.status(201).json(student);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -241,7 +242,7 @@ const updateStudent = async (req, res) => {
     });
     res.json(updated);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -252,7 +253,7 @@ const deleteStudent = async (req, res) => {
     });
     res.json({ success: true });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -270,7 +271,7 @@ const getRoutes = async (req, res) => {
     });
     res.json(routes);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -294,7 +295,7 @@ const createRoute = async (req, res) => {
     });
     res.status(201).json(route);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -317,7 +318,7 @@ const updateRoute = async (req, res) => {
     });
     res.json(updated);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -326,7 +327,7 @@ const deleteRoute = async (req, res) => {
     await prisma.transportRoute.deleteMany({ where: { id: req.params.id, organizationId: orgId(req) } });
     res.json({ success: true });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -351,7 +352,7 @@ const getSubscriptions = async (req, res) => {
     });
     res.json(subs);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -375,7 +376,7 @@ const bulkCreateSubscriptions = async (req, res) => {
     }
     res.json({ created: created.length });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -398,7 +399,7 @@ const updateSubscription = async (req, res) => {
     });
     res.json(updated);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -420,15 +421,20 @@ const getPayments = async (req, res) => {
     });
     res.json(payments);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
+const positive = (v) => v !== '' && v !== null && v !== undefined && Number.isFinite(Number(v)) && Number(v) > 0;
 const createPayment = async (req, res) => {
   try {
     const { studentId, amount, date, method, notes } = req.body;
     if (!studentId || !amount) return res.status(400).json({ message: 'studentId and amount required' });
+    if (!positive(amount)) return res.status(400).json({ message: 'Amount must be greater than 0', messageAr: 'المبلغ يجب أن يكون أكبر من 0' });
     const id = orgId(req);
+    if (!(await prisma.transportStudent.findFirst({ where: { id: studentId, organizationId: id }, select: { id: true } }))) {
+      return res.status(400).json({ message: 'Invalid student', messageAr: 'التلميذ غير موجود' });
+    }
 
     // Create payment record
     const payment = await prisma.transportPayment.create({
@@ -466,7 +472,7 @@ const createPayment = async (req, res) => {
 
     res.status(201).json(payment);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -482,7 +488,7 @@ const deletePayment = async (req, res) => {
     await prisma.transportPayment.delete({ where: { id: req.params.id } });
     res.json({ success: true });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -517,7 +523,7 @@ const getAttendance = async (req, res) => {
     }));
     res.json({ date: dayStart, students: result });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -536,7 +542,7 @@ const markAttendance = async (req, res) => {
     });
     res.json(record);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -558,7 +564,7 @@ const bulkMarkAttendance = async (req, res) => {
     }
     res.json({ success: true });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -572,7 +578,7 @@ const getExpenses = async (req, res) => {
     });
     res.json(expenses);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -580,7 +586,11 @@ const createExpense = async (req, res) => {
   try {
     const { vehicleId, category, amount, date, description } = req.body;
     if (!category || !amount) return res.status(400).json({ message: 'category and amount required' });
+    if (!positive(amount)) return res.status(400).json({ message: 'Amount must be greater than 0', messageAr: 'المبلغ يجب أن يكون أكبر من 0' });
     const id = orgId(req);
+    if (vehicleId && !(await prisma.transportVehicle.findFirst({ where: { id: vehicleId, organizationId: id }, select: { id: true } }))) {
+      return res.status(400).json({ message: 'Invalid vehicle', messageAr: 'المركبة غير موجودة' });
+    }
 
     const expense = await prisma.transportExpense.create({
       data: {
@@ -611,7 +621,7 @@ const createExpense = async (req, res) => {
 
     res.status(201).json(expense);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -627,7 +637,7 @@ const deleteExpense = async (req, res) => {
     await prisma.transportExpense.delete({ where: { id: req.params.id } });
     res.json({ success: true });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 

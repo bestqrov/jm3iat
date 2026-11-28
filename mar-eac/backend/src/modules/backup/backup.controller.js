@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 
 const orgId = (req) => req.organization.id;
 
@@ -17,7 +18,7 @@ const toggleBackup = async (req, res) => {
     await prisma.organization.update({ where: { id }, data: { modules: updated } });
     res.json({ enabled: !hasBackup, modules: updated });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -94,7 +95,7 @@ const createBackup = async (req, res) => {
     res.send(json);
   } catch (err) {
     console.error('[backup/create]', err);
-    res.status(500).json({ message: 'Erreur lors de la création de la sauvegarde' });
+    serverError(res, err);
   }
 };
 
@@ -109,7 +110,7 @@ const listBackups = async (req, res) => {
     });
     res.json(records);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 

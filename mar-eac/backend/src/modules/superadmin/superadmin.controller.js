@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 const bcrypt = require('bcryptjs');
 const axios  = require('axios');
 
@@ -170,7 +171,7 @@ const getStats = async (req, res) => {
     });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -293,7 +294,7 @@ const getAnalytics = async (req, res) => {
     });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -359,7 +360,7 @@ const getFeatureUsage = async (req, res) => {
     });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -504,7 +505,7 @@ const getAIInsights = async (req, res) => {
     });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -547,7 +548,7 @@ const getOrganizations = async (req, res) => {
 
     res.json({ data: filtered, total, page: parseInt(page), pages: Math.ceil(total / parseInt(limit)) });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -565,7 +566,7 @@ const getOrganization = async (req, res) => {
     if (!org) return res.status(404).json({ message: 'Organization not found' });
     res.json(org);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -644,7 +645,7 @@ const updateSubscription = async (req, res) => {
 
     res.json(sub);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -747,7 +748,7 @@ const deleteOrganization = async (req, res) => {
     res.json({ message: 'Organization and all related data deleted' });
   } catch (err) {
     console.error('deleteOrganization error:', err);
-    res.status(500).json({ message: err.message || 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -772,7 +773,7 @@ const getPayments = async (req, res) => {
 
     res.json({ data: payments, total, page: parseInt(page) });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -800,7 +801,7 @@ const createPayment = async (req, res) => {
 
     res.status(201).json(payment);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -815,7 +816,7 @@ const uploadPaymentReceipt = async (req, res) => {
     });
     res.json(payment);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -824,7 +825,7 @@ const deletePayment = async (req, res) => {
     await prisma.payment.delete({ where: { id: req.params.paymentId } });
     res.json({ message: 'Payment deleted' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -868,7 +869,7 @@ const getUsers = async (req, res) => {
 
     res.json({ data: users, total });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -885,7 +886,7 @@ const toggleUser = async (req, res) => {
     });
     res.json(updated);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -901,7 +902,7 @@ const resetUserPassword = async (req, res) => {
     await prisma.user.update({ where: { id: user.id }, data: { password: hashed } });
     res.json({ tempPassword, name: user.name, email: user.email });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -926,7 +927,7 @@ const createUser = async (req, res) => {
     res.status(201).json(user);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -1019,7 +1020,7 @@ const seedDefaultPacks = async (req, res) => {
     }
     res.status(201).json({ message: `${created.length} default packs created`, packs: created });
   } catch (err) {
-    res.status(500).json({ message: 'Server error', error: err.message });
+    serverError(res, err);
   }
 };
 
@@ -1028,7 +1029,7 @@ const getPacks = async (req, res) => {
     const packs = await prisma.pack.findMany({ orderBy: { price: 'asc' } });
     res.json(packs);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -1053,7 +1054,7 @@ const createPack = async (req, res) => {
     });
     res.status(201).json(pack);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -1083,7 +1084,7 @@ const updatePack = async (req, res) => {
     });
     res.json(pack);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -1092,7 +1093,7 @@ const deletePack = async (req, res) => {
     await prisma.pack.delete({ where: { id: req.params.packId } });
     res.json({ message: 'Pack deleted' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -1125,7 +1126,7 @@ const getPromoSellers = async (req, res) => {
     }));
     res.json(result);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -1179,7 +1180,7 @@ const deletePromoSeller = async (req, res) => {
     await prisma.promoSeller.delete({ where: { id: req.params.sellerId } });
     res.json({ message: 'Seller deleted' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -1192,7 +1193,7 @@ const getPromoSellerUsages = async (req, res) => {
     });
     res.json(usages);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -1204,7 +1205,7 @@ const markSellerPaid = async (req, res) => {
     });
     res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -1218,7 +1219,7 @@ const getPromoCodes = async (req, res) => {
     });
     res.json(codes);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -1262,7 +1263,7 @@ const updatePromoCode = async (req, res) => {
     });
     res.json(promo);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -1271,7 +1272,7 @@ const deletePromoCode = async (req, res) => {
     await prisma.promoCode.delete({ where: { id: req.params.promoId } });
     res.json({ message: 'Promo code deleted' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -1282,7 +1283,7 @@ const getEmailCampaigns = async (req, res) => {
     const campaigns = await prisma.emailCampaign.findMany({ orderBy: { createdAt: 'desc' } });
     res.json(campaigns);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -1301,7 +1302,7 @@ const createEmailCampaign = async (req, res) => {
     });
     res.status(201).json(campaign);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -1322,7 +1323,7 @@ const sendEmailCampaign = async (req, res) => {
 
     res.json({ ...updated, message: `Campaign sent to ${recipientCount} organizations` });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -1331,7 +1332,7 @@ const deleteEmailCampaign = async (req, res) => {
     await prisma.emailCampaign.delete({ where: { id: req.params.campaignId } });
     res.json({ message: 'Campaign deleted' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -1345,7 +1346,7 @@ const getWhatsAppMessages = async (req, res) => {
     });
     res.json(messages);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -1383,7 +1384,7 @@ const sendWhatsAppMessage = async (req, res) => {
 
     res.status(201).json(msg);
   } catch (err) {
-    res.status(500).json({ message: 'Server error', error: err.message });
+    serverError(res, err);
   }
 };
 
@@ -1431,7 +1432,7 @@ const sendBulkWhatsApp = async (req, res) => {
 
     res.json({ sent, failed, total: targets.length, message: `${sent}/${targets.length} messages sent` });
   } catch (err) {
-    res.status(500).json({ message: 'Server error', error: err.message });
+    serverError(res, err);
   }
 };
 
@@ -1442,7 +1443,7 @@ const getAutomationRules = async (req, res) => {
     const rules = await prisma.automationRule.findMany({ orderBy: { createdAt: 'desc' } });
     res.json(rules);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -1460,7 +1461,7 @@ const createAutomationRule = async (req, res) => {
     });
     res.status(201).json(rule);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -1478,7 +1479,7 @@ const updateAutomationRule = async (req, res) => {
     });
     res.json(rule);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -1487,7 +1488,7 @@ const deleteAutomationRule = async (req, res) => {
     await prisma.automationRule.delete({ where: { id: req.params.ruleId } });
     res.json({ message: 'Rule deleted' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -1672,7 +1673,7 @@ const runAutomationRule = async (req, res) => {
     });
   } catch (err) {
     console.error('[runAutomationRule]', err);
-    res.status(500).json({ message: 'Server error', detail: err.message });
+    serverError(res, err);
   }
 };
 
@@ -1796,7 +1797,7 @@ const getPlatformSettings = async (req, res) => {
 
     res.json({ ...defaults, ...obj });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -1814,7 +1815,7 @@ const updatePlatformSettings = async (req, res) => {
 
     res.json({ message: 'Settings updated' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -1856,7 +1857,7 @@ const getSubscriptions = async (req, res) => {
 
     res.json({ data: filtered, total, page: parseInt(page), pages: Math.ceil(total / parseInt(limit)) });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -1905,7 +1906,7 @@ const getMarketingCampaigns = async (req, res) => {
     });
     res.json(campaigns);
   } catch (err) {
-    res.status(500).json({ message: 'Server error', error: err.message });
+    serverError(res, err);
   }
 };
 
@@ -1996,7 +1997,7 @@ const createMarketingCampaign = async (req, res) => {
 
     res.status(201).json(campaign);
   } catch (err) {
-    res.status(500).json({ message: 'Server error', error: err.message });
+    serverError(res, err);
   }
 };
 
@@ -2005,7 +2006,7 @@ const deleteMarketingCampaign = async (req, res) => {
     await prisma.marketingCampaign.delete({ where: { id: req.params.campaignId } });
     res.json({ message: 'Campaign deleted' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -2028,7 +2029,7 @@ const getDowngradeRequests = async (req, res) => {
     });
     res.json(subs);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -2041,7 +2042,7 @@ const approveDowngrade = async (req, res) => {
     const updated = await applyPlanChange(orgId, sub.pendingPlan);
     res.json(updated);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -2054,7 +2055,7 @@ const rejectDowngrade = async (req, res) => {
     });
     res.json(sub);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -2069,7 +2070,7 @@ const getConversionRequests = async (req, res) => {
     });
     res.json(orgs);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -2090,7 +2091,7 @@ const approveConversion = async (req, res) => {
     }
     res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -2104,7 +2105,7 @@ const activateAsCooperative = async (req, res) => {
       data: { conversionStatus: 'CONVERTED', conversionApprovedAt: new Date(), modules },
     });
     res.json({ ok: true });
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 const deactivateCooperative = async (req, res) => {
@@ -2117,7 +2118,7 @@ const deactivateCooperative = async (req, res) => {
       data: { conversionStatus: 'NONE', conversionApprovedAt: null, modules },
     });
     res.json({ ok: true });
-  } catch (err) { res.status(500).json({ message: err.message }); }
+  } catch (err) { serverError(res, err); }
 };
 
 const rejectConversion = async (req, res) => {
@@ -2128,7 +2129,7 @@ const rejectConversion = async (req, res) => {
     });
     res.json({ ok: true });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -2214,7 +2215,7 @@ const getOrgPerformance = async (req, res) => {
     res.json({ orgs: paged, total, needsAttention });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 

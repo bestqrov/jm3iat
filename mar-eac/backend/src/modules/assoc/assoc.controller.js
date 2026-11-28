@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 
 // ─── Helper: compute stock for a product ──────────────────────────────────────
 
@@ -25,7 +26,7 @@ const getProducts = async (req, res) => {
     res.json(withStock);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -48,7 +49,7 @@ const createProduct = async (req, res) => {
     res.status(201).json({ ...product, stock: 0 });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -74,7 +75,7 @@ const updateProduct = async (req, res) => {
     });
     res.json(product);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -87,7 +88,7 @@ const deleteProduct = async (req, res) => {
     await prisma.assocProduct.delete({ where: { id: req.params.id } });
     res.json({ message: 'Deleted' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -105,7 +106,7 @@ const getProductions = async (req, res) => {
     });
     res.json(productions);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -153,7 +154,7 @@ const createProduction = async (req, res) => {
     res.status(201).json(production);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -170,7 +171,7 @@ const deleteProduction = async (req, res) => {
     await prisma.assocProduction.delete({ where: { id: req.params.id } });
     res.json({ message: 'Deleted' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -197,7 +198,7 @@ const getClients = async (req, res) => {
     }));
     res.json(withStats);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -217,7 +218,7 @@ const createClient = async (req, res) => {
     });
     res.status(201).json({ ...client, totalPurchases: 0, totalSpent: 0 });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -240,7 +241,7 @@ const updateClient = async (req, res) => {
     });
     res.json(client);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -253,7 +254,7 @@ const deleteClient = async (req, res) => {
     await prisma.assocClient.delete({ where: { id: req.params.id } });
     res.json({ message: 'Deleted' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -270,7 +271,7 @@ const getClientHistory = async (req, res) => {
     });
     res.json({ client, sales });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -288,7 +289,7 @@ const getSales = async (req, res) => {
     });
     res.json(sales);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -306,8 +307,8 @@ const createSale = async (req, res) => {
 
     for (const item of items) {
       const { productId, quantity, unitPrice } = item;
-      if (!productId || !quantity || !unitPrice) {
-        return res.status(400).json({ message: 'Each item needs productId, quantity, unitPrice' });
+      if (!productId || !(Number(quantity) > 0) || !(Number(unitPrice) >= 0) || unitPrice === '' || unitPrice === undefined) {
+        return res.status(400).json({ message: 'Each item needs productId, quantity > 0 and a valid unitPrice', messageAr: 'كل سطر يحتاج منتوجاً وكمية أكبر من 0 وثمناً صالحاً' });
       }
       const product = await prisma.assocProduct.findFirst({
         where: { id: productId, organizationId: req.organization.id },
@@ -357,7 +358,7 @@ const createSale = async (req, res) => {
     res.status(201).json(sale);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -374,7 +375,7 @@ const deleteSale = async (req, res) => {
     await prisma.assocSale.delete({ where: { id: req.params.id } });
     res.json({ message: 'Deleted' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -388,7 +389,7 @@ const getEvents = async (req, res) => {
     });
     res.json(events);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -449,7 +450,7 @@ const createEvent = async (req, res) => {
     res.status(201).json(event);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -474,7 +475,7 @@ const updateEvent = async (req, res) => {
     });
     res.json(event);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -492,7 +493,7 @@ const deleteEvent = async (req, res) => {
     await prisma.assocEvent.delete({ where: { id: req.params.id } });
     res.json({ message: 'Deleted' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -520,7 +521,7 @@ const getStock = async (req, res) => {
     res.json(stock);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -547,7 +548,7 @@ const getStats = async (req, res) => {
       eventCost: eventAgg._sum.cost || 0,
     });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 

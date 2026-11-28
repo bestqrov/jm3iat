@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 
 const getFunding = async (req, res) => {
   try {
@@ -14,7 +15,7 @@ const getFunding = async (req, res) => {
 
     res.json(funding);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -33,22 +34,27 @@ const updateBudget = async (req, res) => {
 
     res.json(funding);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
+const positive = (v) => v !== '' && v !== null && v !== undefined && Number.isFinite(Number(v)) && Number(v) > 0;
 const addEntry = async (req, res) => {
   try {
     const { source, amount, donor, notes, date } = req.body;
     if (!source || !amount) return res.status(400).json({ message: 'source and amount required' });
+    if (!positive(amount)) return res.status(400).json({ message: 'Amount must be greater than 0', messageAr: 'المبلغ يجب أن يكون أكبر من 0' });
 
     const project = await prisma.project.findFirst({
       where: { id: req.params.projectId, organizationId: req.organization.id },
     });
     if (!project) return res.status(404).json({ message: 'Project not found' });
 
-    const funding = await prisma.funding.findUnique({
+    // A project may not have a funding record yet: create it on first entry
+    const funding = await prisma.funding.upsert({
       where: { projectId: req.params.projectId },
+      update: {},
+      create: { projectId: req.params.projectId, totalBudget: project.budget || 0 },
     });
 
     const entry = await prisma.fundingEntry.create({
@@ -74,7 +80,7 @@ const addEntry = async (req, res) => {
 
     res.status(201).json(entry);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -102,7 +108,7 @@ const deleteEntry = async (req, res) => {
 
     res.json({ message: 'Entry deleted' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 

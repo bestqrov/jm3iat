@@ -1,4 +1,5 @@
 const prisma  = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 const path    = require('path');
 const { generateTechnicalCardPdf } = require('../../utils/technicalCardPdf');
 
@@ -24,7 +25,7 @@ const getTechnicalCard = async (req, res) => {
     }
     res.json({ ...project, technicalCard: tc });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -42,7 +43,7 @@ const saveTechnicalCard = async (req, res) => {
     });
     res.json({ technicalCard: project.technicalCard });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -90,7 +91,7 @@ const uploadEtatLogo = async (req, res) => {
     const logoUrl = `/uploads/${req.file.filename}`;
     res.json({ url: logoUrl });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 

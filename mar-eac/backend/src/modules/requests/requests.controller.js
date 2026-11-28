@@ -1,4 +1,5 @@
 const prisma        = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 const axios         = require('axios');
 const { sendEmail } = require('../../utils/mailer');
 const { generateRequestLetterPdf } = require('../../utils/requestLetterPdf');
@@ -92,7 +93,7 @@ const getAll = async (req, res) => {
 
     res.json(requests);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -105,7 +106,7 @@ const getById = async (req, res) => {
     if (!request) return res.status(404).json({ message: 'Request not found' });
     res.json(request);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -128,7 +129,7 @@ const create = async (req, res) => {
 
     res.status(201).json(request);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -167,7 +168,7 @@ const update = async (req, res) => {
     const request = await prisma.request.update({ where: { id: req.params.id }, data });
     res.json(request);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -181,7 +182,7 @@ const remove = async (req, res) => {
     await prisma.request.delete({ where: { id: req.params.id } });
     res.json({ message: 'Request deleted' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -196,7 +197,7 @@ const getStats = async (req, res) => {
     ]);
     res.json({ total, pending, approved, rejected });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -278,7 +279,7 @@ const sendLetter = async (req, res) => {
     res.status(400).json({ message: 'Invalid channel' });
   } catch (err) {
     console.error('[sendLetter]', err);
-    res.status(500).json({ message: err.message || 'Send failed' });
+    serverError(res, err);
   }
 };
 

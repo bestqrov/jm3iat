@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 const { deleteMeetingCascade } = require('../../utils/meetingCleanup');
 const PDFDocument = require('pdfkit');
 const path = require('path');
@@ -46,7 +47,7 @@ const getAll = async (req, res) => {
 
     res.json(meetings);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -64,7 +65,7 @@ const getById = async (req, res) => {
     if (!meeting) return res.status(404).json({ message: 'Meeting not found' });
     res.json(meeting);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -102,7 +103,7 @@ const create = async (req, res) => {
     res.status(201).json(meeting);
   } catch (err) {
     console.error('[create meeting]', err);
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -128,7 +129,7 @@ const update = async (req, res) => {
 
     res.json(updated);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -142,7 +143,7 @@ const remove = async (req, res) => {
     await deleteMeetingCascade(req.params.id);
     res.json({ message: 'Meeting deleted' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -181,7 +182,7 @@ const addAttendees = async (req, res) => {
     res.json(attendances);
   } catch (err) {
     console.error('[addAttendees]', err);
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -205,7 +206,7 @@ const markAttendance = async (req, res) => {
 
     res.json(attendance);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -230,7 +231,7 @@ const addDecision = async (req, res) => {
 
     res.status(201).json(decision);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -249,7 +250,7 @@ const updateDecision = async (req, res) => {
     });
     res.json(decision);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -265,7 +266,7 @@ const uploadPV = async (req, res) => {
 
     res.json(meeting);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -531,7 +532,7 @@ const generatePV = async (req, res) => {
     doc.end();
   } catch (err) {
     console.error('[generatePV]', err);
-    res.status(500).json({ message: 'Error generating PV' });
+    serverError(res, err);
   }
 };
 
@@ -604,7 +605,7 @@ const getStats = async (req, res) => {
 
     res.json({ total, thisMonth, completed, scheduled });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 

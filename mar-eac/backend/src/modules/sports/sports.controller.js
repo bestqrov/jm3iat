@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 
 const oid = (req) => req.organization.id;
 
@@ -62,7 +63,7 @@ const getStats = async (req, res) => {
     });
   } catch (err) {
     console.error('[sports/stats]', err);
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -76,7 +77,7 @@ const getTeams = async (req, res) => {
       orderBy: { name: 'asc' },
     });
     res.json(teams);
-  } catch (err) { res.status(500).json({ message: 'Server error' }); }
+  } catch (err) { serverError(res, err); }
 };
 
 const createTeam = async (req, res) => {
@@ -87,7 +88,7 @@ const createTeam = async (req, res) => {
       data: { organizationId: oid(req), name, category, coachName, coachPhone, color },
     });
     res.status(201).json(team);
-  } catch (err) { res.status(500).json({ message: 'Server error' }); }
+  } catch (err) { serverError(res, err); }
 };
 
 const updateTeam = async (req, res) => {
@@ -99,7 +100,7 @@ const updateTeam = async (req, res) => {
     });
     if (!team.count) return res.status(404).json({ message: 'Team not found' });
     res.json({ success: true });
-  } catch (err) { res.status(500).json({ message: 'Server error' }); }
+  } catch (err) { serverError(res, err); }
 };
 
 const deleteTeam = async (req, res) => {
@@ -107,7 +108,7 @@ const deleteTeam = async (req, res) => {
     const del = await prisma.sportTeam.deleteMany({ where: { id: req.params.id, organizationId: oid(req) } });
     if (!del.count) return res.status(404).json({ message: 'Team not found' });
     res.json({ success: true });
-  } catch (err) { res.status(500).json({ message: 'Server error' }); }
+  } catch (err) { serverError(res, err); }
 };
 
 // ── Players ───────────────────────────────────────────────────────────────────
@@ -124,7 +125,7 @@ const getPlayers = async (req, res) => {
       orderBy: [{ teamId: 'asc' }, { name: 'asc' }],
     });
     res.json(players);
-  } catch (err) { res.status(500).json({ message: 'Server error' }); }
+  } catch (err) { serverError(res, err); }
 };
 
 const createPlayer = async (req, res) => {
@@ -145,7 +146,7 @@ const createPlayer = async (req, res) => {
       include: { team: { select: { id: true, name: true } } },
     });
     res.status(201).json(player);
-  } catch (err) { res.status(500).json({ message: 'Server error' }); }
+  } catch (err) { serverError(res, err); }
 };
 
 const updatePlayer = async (req, res) => {
@@ -168,7 +169,7 @@ const updatePlayer = async (req, res) => {
       include: { team: { select: { id: true, name: true } } },
     });
     res.json(player);
-  } catch (err) { res.status(500).json({ message: 'Server error' }); }
+  } catch (err) { serverError(res, err); }
 };
 
 const deletePlayer = async (req, res) => {
@@ -176,7 +177,7 @@ const deletePlayer = async (req, res) => {
     const del = await prisma.sportPlayer.deleteMany({ where: { id: req.params.id, organizationId: oid(req) } });
     if (!del.count) return res.status(404).json({ message: 'Player not found' });
     res.json({ success: true });
-  } catch (err) { res.status(500).json({ message: 'Server error' }); }
+  } catch (err) { serverError(res, err); }
 };
 
 // ── Trainings ─────────────────────────────────────────────────────────────────
@@ -195,7 +196,7 @@ const getTrainings = async (req, res) => {
       orderBy: { date: 'desc' },
     });
     res.json(trainings);
-  } catch (err) { res.status(500).json({ message: 'Server error' }); }
+  } catch (err) { serverError(res, err); }
 };
 
 const createTraining = async (req, res) => {
@@ -235,7 +236,7 @@ const createTraining = async (req, res) => {
       },
     });
     res.status(201).json(full);
-  } catch (err) { res.status(500).json({ message: 'Server error' }); }
+  } catch (err) { serverError(res, err); }
 };
 
 const updateTraining = async (req, res) => {
@@ -254,7 +255,7 @@ const updateTraining = async (req, res) => {
       },
     });
     res.json(training);
-  } catch (err) { res.status(500).json({ message: 'Server error' }); }
+  } catch (err) { serverError(res, err); }
 };
 
 const deleteTraining = async (req, res) => {
@@ -262,7 +263,7 @@ const deleteTraining = async (req, res) => {
     const del = await prisma.sportTraining.deleteMany({ where: { id: req.params.id, organizationId: oid(req) } });
     if (!del.count) return res.status(404).json({ message: 'Training not found' });
     res.json({ success: true });
-  } catch (err) { res.status(500).json({ message: 'Server error' }); }
+  } catch (err) { serverError(res, err); }
 };
 
 const markAttendance = async (req, res) => {
@@ -279,7 +280,7 @@ const markAttendance = async (req, res) => {
       create: { trainingId, playerId, present },
     });
     res.json(att);
-  } catch (err) { res.status(500).json({ message: 'Server error' }); }
+  } catch (err) { serverError(res, err); }
 };
 
 // ── Matches ───────────────────────────────────────────────────────────────────
@@ -299,7 +300,7 @@ const getMatches = async (req, res) => {
       orderBy: { date: 'desc' },
     });
     res.json(matches);
-  } catch (err) { res.status(500).json({ message: 'Server error' }); }
+  } catch (err) { serverError(res, err); }
 };
 
 const createMatch = async (req, res) => {
@@ -320,7 +321,7 @@ const createMatch = async (req, res) => {
       include: { team: { select: { id: true, name: true } } },
     });
     res.status(201).json(match);
-  } catch (err) { res.status(500).json({ message: 'Server error' }); }
+  } catch (err) { serverError(res, err); }
 };
 
 const updateMatch = async (req, res) => {
@@ -344,7 +345,7 @@ const updateMatch = async (req, res) => {
       include: { team: { select: { id: true, name: true } } },
     });
     res.json(match);
-  } catch (err) { res.status(500).json({ message: 'Server error' }); }
+  } catch (err) { serverError(res, err); }
 };
 
 const deleteMatch = async (req, res) => {
@@ -352,7 +353,7 @@ const deleteMatch = async (req, res) => {
     const del = await prisma.sportMatch.deleteMany({ where: { id: req.params.id, organizationId: oid(req) } });
     if (!del.count) return res.status(404).json({ message: 'Match not found' });
     res.json({ success: true });
-  } catch (err) { res.status(500).json({ message: 'Server error' }); }
+  } catch (err) { serverError(res, err); }
 };
 
 const upsertMatchStat = async (req, res) => {
@@ -381,7 +382,7 @@ const upsertMatchStat = async (req, res) => {
       include: { player: { select: { id: true, name: true, jerseyNumber: true } } },
     });
     res.json(stat);
-  } catch (err) { res.status(500).json({ message: 'Server error' }); }
+  } catch (err) { serverError(res, err); }
 };
 
 module.exports = {

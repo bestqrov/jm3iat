@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 const { generateProjectReportPDF } = require('../../utils/projectReportPdf');
 
 // ─── Templates per project type ───────────────────────────────────────────────
@@ -100,7 +101,7 @@ const getMilestones = async (req, res) => {
     });
     res.json(milestones);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -132,7 +133,7 @@ const createMilestone = async (req, res) => {
     });
     res.status(201).json(milestone);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -157,7 +158,7 @@ const updateMilestone = async (req, res) => {
     });
     res.json(milestone);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -170,7 +171,7 @@ const deleteMilestone = async (req, res) => {
     await prisma.projectMilestone.delete({ where: { id: req.params.milestoneId } });
     res.json({ message: 'Deleted' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -209,7 +210,7 @@ const generatePlan = async (req, res) => {
     res.json(milestones);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 

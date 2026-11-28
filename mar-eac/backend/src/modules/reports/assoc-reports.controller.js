@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 const PDFDocument = require('pdfkit');
 const path = require('path');
 const fs = require('fs');
@@ -102,7 +103,7 @@ const getAssocLiterary = async (req, res) => {
     });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -214,7 +215,7 @@ const getAssocFinancial = async (req, res) => {
     });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -320,7 +321,7 @@ const getAssocAdvanced = async (req, res) => {
     });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 

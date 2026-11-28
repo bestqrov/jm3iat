@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 
 const BOARD_ROLES = ['PRESIDENT', 'VICE_PRESIDENT', 'TREASURER', 'VICE_TREASURER', 'SECRETARY', 'VICE_SECRETARY', 'ADVISOR'];
 
@@ -23,7 +24,7 @@ const getSessions = async (req, res) => {
     });
     res.json(sessions);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -64,7 +65,7 @@ const createSession = async (req, res) => {
 
     res.status(201).json(session);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -104,7 +105,7 @@ const castVote = async (req, res) => {
 
     res.json(vote);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -118,7 +119,7 @@ const closeSession = async (req, res) => {
     });
     res.json(session);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -155,7 +156,7 @@ const getResults = async (req, res) => {
       },
     });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 

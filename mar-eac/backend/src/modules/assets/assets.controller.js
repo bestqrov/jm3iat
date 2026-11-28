@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 
 const getAll = async (req, res) => {
   try {
@@ -17,7 +18,7 @@ const getAll = async (req, res) => {
 
     res.json(assets);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -42,7 +43,7 @@ const getStats = async (req, res) => {
       byType:   Object.fromEntries(byType.map(r => [r.type, r._count])),
     });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -54,7 +55,7 @@ const getById = async (req, res) => {
     if (!asset) return res.status(404).json({ message: 'Asset not found' });
     res.json(asset);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -81,7 +82,7 @@ const create = async (req, res) => {
 
     res.status(201).json(asset);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -111,7 +112,7 @@ const update = async (req, res) => {
 
     res.json(asset);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -123,7 +124,7 @@ const remove = async (req, res) => {
     await prisma.asset.delete({ where: { id: req.params.id } });
     res.json({ message: 'Asset deleted' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 

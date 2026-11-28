@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 
 const orgId = (req) => req.organization.id;
 
@@ -41,7 +42,7 @@ const getEvents = async (req, res) => {
 
     res.json({ events, counts: { meetings: meetings.length, reminders: reminders.length } });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 

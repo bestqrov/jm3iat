@@ -1,4 +1,5 @@
 const Anthropic = require('@anthropic-ai/sdk');
+const { serverError } = require('../../utils/httpError');
 const path = require('path');
 const fs = require('fs');
 const { v4: uuid } = require('uuid');
@@ -77,7 +78,7 @@ Rules:
     res.json({ reading, confidence, imageUrl });
   } catch (err) {
     console.error('[OCR] Error scanning meter:', err.message);
-    res.status(500).json({ message: 'OCR scan failed: ' + err.message });
+    serverError(res, err);
   }
 };
 

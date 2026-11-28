@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 const cron = require('node-cron');
 
 const getAll = async (req, res) => {
@@ -14,7 +15,7 @@ const getAll = async (req, res) => {
 
     res.json(reminders);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -25,7 +26,7 @@ const getUnreadCount = async (req, res) => {
     });
     res.json({ count });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -43,7 +44,7 @@ const markRead = async (req, res) => {
 
     res.json(updated);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -55,7 +56,7 @@ const markAllRead = async (req, res) => {
     });
     res.json({ message: 'All reminders marked as read' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -76,7 +77,7 @@ const create = async (req, res) => {
 
     res.status(201).json(reminder);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -90,7 +91,7 @@ const remove = async (req, res) => {
     await prisma.reminder.delete({ where: { id: req.params.id } });
     res.json({ message: 'Reminder deleted' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 

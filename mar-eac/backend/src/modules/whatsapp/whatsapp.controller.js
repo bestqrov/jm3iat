@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 const axios  = require('axios');
 
 const evoConfig = async () => {
@@ -65,7 +66,7 @@ const getQr = async (req, res) => {
     res.json({ instance: name, base64 });
   } catch (err) {
     console.error('[WA qr]', err.message);
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -88,7 +89,7 @@ const confirmConnected = async (req, res) => {
     res.json({ success: true, instance: name });
   } catch (err) {
     console.error('[WA confirm]', err.message);
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -112,7 +113,7 @@ const disconnect = async (req, res) => {
     res.json({ success: true });
   } catch (err) {
     console.error('[WA disconnect]', err.message);
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 

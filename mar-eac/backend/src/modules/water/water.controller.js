@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 const path = require('path');
 const fs = require('fs');
 const bcrypt = require('bcryptjs');
@@ -53,7 +54,7 @@ const getInstallations = async (req, res) => {
     });
     res.json(installations);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -76,7 +77,7 @@ const getInstallation = async (req, res) => {
     if (!installation) return res.status(404).json({ message: 'Installation not found' });
     res.json(installation);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -129,7 +130,7 @@ const updateInstallation = async (req, res) => {
 
     res.json(installation);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -142,7 +143,7 @@ const deleteInstallation = async (req, res) => {
     await prisma.waterInstallation.delete({ where: { id: req.params.id } });
     res.json({ message: 'Installation deleted' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -256,7 +257,7 @@ const getReadings = async (req, res) => {
 
     res.json(readings);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -279,7 +280,7 @@ const getAllReadings = async (req, res) => {
 
     res.json(readings);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -304,7 +305,7 @@ const getInvoices = async (req, res) => {
 
     res.json(invoices);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -339,7 +340,7 @@ const markPaid = async (req, res) => {
 
     res.json(updated);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -366,7 +367,7 @@ const getRepairs = async (req, res) => {
 
     res.json(repairs);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -410,7 +411,7 @@ const createRepair = async (req, res) => {
 
     res.status(201).json(repair);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -446,7 +447,7 @@ const updateRepair = async (req, res) => {
 
     res.json(repair);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -459,7 +460,7 @@ const deleteRepair = async (req, res) => {
     await prisma.waterRepair.delete({ where: { id: req.params.id } });
     res.json({ message: 'Repair deleted' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -512,7 +513,7 @@ const getSummary = async (req, res) => {
       totalConsumptionThisMonth: monthReadings.reduce((s, r) => s + r.consumption, 0),
     });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -611,7 +612,7 @@ const getReports = async (req, res) => {
     });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -637,7 +638,7 @@ const uploadPaymentReceipt = async (req, res) => {
     });
     res.json({ receiptUrl: payment.receiptUrl });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -684,7 +685,7 @@ const getReaderAnalytics = async (req, res) => {
 
     res.json({ unpaidInvoices, openRepairs, installations });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -712,7 +713,7 @@ const getReaders = async (req, res) => {
 
     res.json(readersWithCount);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -754,7 +755,7 @@ const createReader = async (req, res) => {
 
     res.status(201).json({ ...reader, installationCount: count });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -774,7 +775,7 @@ const deleteReader = async (req, res) => {
     await prisma.user.delete({ where: { id: reader.id } });
     res.json({ message: 'Reader deleted' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -787,7 +788,7 @@ const getTariff = async (req, res) => {
     });
     res.json(tariff || { fixedFee: 0, tranches: [] });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -808,7 +809,7 @@ const updateTariff = async (req, res) => {
     });
     res.json(tariff);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 

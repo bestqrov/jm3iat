@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 const path   = require('path');
 const { push: pushNotification } = require('../notifications/notifications.controller');
 
@@ -27,7 +28,7 @@ const getPublicProfile = async (req, res) => {
     if (!org) return res.status(404).json({ message: 'Association not found' });
     res.json(org);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -71,7 +72,7 @@ const submitJoinRequest = async (req, res) => {
 
     res.json({ ok: true, message: 'Demande envoyée avec succès' });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -81,7 +82,7 @@ const uploadPaymentReceipt = async (req, res) => {
     const url = `/uploads/${req.file.filename}`;
     res.json({ url });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -97,7 +98,7 @@ const getSupportContact = async (req, res) => {
     }
     res.json(obj);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 

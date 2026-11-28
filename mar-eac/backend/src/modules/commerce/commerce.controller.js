@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 
 const orgId = (req) => req.organization.id;
 
@@ -76,7 +77,7 @@ exports.getStats = async (req, res) => {
       totalPayouts: payouts.filter(p => p.status === 'PAID').reduce((s, p) => s + p.amount, 0),
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -93,7 +94,7 @@ exports.getProducts = async (req, res) => {
     const result = products.map(p => ({ ...p, stock: stock[p.id] || 0 }));
     res.json(result);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -113,7 +114,7 @@ exports.createProduct = async (req, res) => {
     });
     res.status(201).json(product);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -132,7 +133,7 @@ exports.updateProduct = async (req, res) => {
     });
     res.json(product);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -144,7 +145,7 @@ exports.deleteProduct = async (req, res) => {
     });
     res.json({ success: true });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -160,7 +161,7 @@ exports.getStockMovements = async (req, res) => {
     });
     res.json(movements);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -193,7 +194,7 @@ exports.addStockMovement = async (req, res) => {
     });
     res.status(201).json(movement);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -215,7 +216,7 @@ exports.getOrders = async (req, res) => {
     });
     res.json(orders);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -313,7 +314,7 @@ exports.createOrder = async (req, res) => {
 
     res.status(201).json(order);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -352,7 +353,7 @@ exports.updateOrderStatus = async (req, res) => {
     await prisma.commerceOrder.update({ where: { id: order.id }, data });
     res.json({ success: true });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -375,7 +376,7 @@ exports.deleteOrder = async (req, res) => {
     await prisma.commerceOrder.deleteMany({ where: { id: req.params.id, organizationId: id } });
     res.json({ success: true });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -393,7 +394,7 @@ exports.getProfits = async (req, res) => {
     });
     res.json(profits);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -407,7 +408,7 @@ exports.getPayouts = async (req, res) => {
     });
     res.json(payouts);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };
 
@@ -451,6 +452,6 @@ exports.createPayout = async (req, res) => {
 
     res.status(201).json(payout);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    serverError(res, err);
   }
 };

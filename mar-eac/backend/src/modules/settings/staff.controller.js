@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 const bcrypt = require('bcryptjs');
 const { generateToken } = require('../../config/jwt');
 
@@ -17,7 +18,7 @@ const getStaff = async (req, res) => {
     });
     res.json(staff);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -59,7 +60,7 @@ const createStaff = async (req, res) => {
     res.status(201).json(user);
   } catch (err) {
     console.error('[staff/create]', err);
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -86,7 +87,7 @@ const updateStaff = async (req, res) => {
     });
     res.json(updated);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -99,7 +100,7 @@ const deleteStaff = async (req, res) => {
     if (!result.count) return res.status(404).json({ message: 'Staff not found' });
     res.json({ success: true });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 

@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 const { generateFinancialPDF } = require('../../utils/financePdf');
 const { generateLiteraryReportPdf } = require('../../utils/literaryReportPdf');
 
@@ -41,7 +42,7 @@ const getLiteraryReport = async (req, res) => {
       generatedAt: new Date(),
     });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -107,7 +108,7 @@ const getFinancialReport = async (req, res) => {
       generatedAt: new Date(),
     });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 

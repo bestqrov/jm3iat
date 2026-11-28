@@ -1,4 +1,5 @@
 const prisma = require('../../config/database');
+const { serverError } = require('../../utils/httpError');
 
 const getAll = async (req, res) => {
   try {
@@ -15,7 +16,7 @@ const getAll = async (req, res) => {
 
     res.json(projects);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -32,7 +33,7 @@ const getById = async (req, res) => {
     if (!project) return res.status(404).json({ message: 'Project not found' });
     res.json(project);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -71,7 +72,7 @@ const create = async (req, res) => {
 
     res.status(201).json(project);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -105,7 +106,7 @@ const update = async (req, res) => {
 
     res.json(project);
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -119,7 +120,7 @@ const remove = async (req, res) => {
     await prisma.project.delete({ where: { id: req.params.id } });
     res.json({ message: 'Project deleted' });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 
@@ -134,7 +135,7 @@ const getStats = async (req, res) => {
     ]);
     res.json({ total, planned, inProgress, completed });
   } catch (err) {
-    res.status(500).json({ message: 'Server error' });
+    serverError(res, err);
   }
 };
 

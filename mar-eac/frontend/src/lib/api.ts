@@ -11,7 +11,13 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401) {
+    const data = err.response?.data;
+    // Server messages come in French with an Arabic twin (messageAr): show the user's language
+    if (data && typeof data === 'object' && data.messageAr && (localStorage.getItem('lang') || 'ar') === 'ar') {
+      data.message = data.messageAr;
+    }
+    const isLoginCall = String(err.config?.url || '').includes('/auth/login');
+    if (err.response?.status === 401 && !isLoginCall) {
       localStorage.removeItem('token');
       window.location.href = '/login';
     }
