@@ -138,6 +138,8 @@ model User {
   role           String   @default("ADMIN")
   isActive       Boolean  @default(true)
   whatsapp       String?
+  resetTokenHash    String?
+  resetTokenExpires DateTime?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 

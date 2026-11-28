@@ -1,10 +1,11 @@
 const router = require('express').Router();
+const { requireOrgRoleForWrites } = require('../../middleware/permission');
 const ctrl = require('./assoc.controller');
 const { auth } = require('../../middleware/auth');
 const { tenant } = require('../../middleware/tenant');
 const { requireModule } = require('../../middleware/module');
 
-router.use(auth, tenant, requireModule('PRODUCTIVE'));
+router.use(auth, tenant, requireModule('PRODUCTIVE'), requireOrgRoleForWrites('TREASURER'));
 
 router.get('/stats', ctrl.getStats);
 router.get('/stock', ctrl.getStock);

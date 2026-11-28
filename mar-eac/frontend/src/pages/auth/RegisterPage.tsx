@@ -526,7 +526,7 @@ export const RegisterPage: React.FC = () => {
                     <div className="relative">
                       <input
                         className="input pe-10" type={showPwd ? 'text' : 'password'}
-                        required minLength={6} value={form.password}
+                        required minLength={8} value={form.password}
                         onChange={(e) => set('password', e.target.value)}
                       />
                       <button type="button" onClick={() => setShowPwd(!showPwd)} className="absolute inset-y-0 end-0 pe-3 flex items-center text-gray-400">

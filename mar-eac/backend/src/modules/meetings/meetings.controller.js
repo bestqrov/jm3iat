@@ -101,7 +101,7 @@ const create = async (req, res) => {
     res.status(201).json(meeting);
   } catch (err) {
     console.error('[create meeting]', err);
-    res.status(500).json({ message: err.message || 'Server error' });
+    res.status(500).json({ message: 'Server error' });
   }
 };
 
@@ -145,6 +145,10 @@ const remove = async (req, res) => {
   }
 };
 
+const ownMeeting = (req, id = req.params.id) =>
+  prisma.meeting.findFirst({ where: { id, organizationId: req.organization.id }, select: { id: true } });
+const DECISION_STATUSES = ['PENDING', 'IN_PROGRESS', 'DONE', 'COMPLETED', 'CANCELLED'];
+
 const addAttendees = async (req, res) => {
   try {
     const { memberIds } = req.body;
@@ -153,6 +157,10 @@ const addAttendees = async (req, res) => {
     if (!Array.isArray(memberIds) || memberIds.length === 0) {
       return res.status(400).json({ message: 'memberIds array required' });
     }
+    if (!(await ownMeeting(req))) return res.status(404).json({ message: 'Meeting not found' });
+    const uniqueIds = [...new Set(memberIds)];
+    const owned = await prisma.member.count({ where: { id: { in: uniqueIds }, organizationId: req.organization.id } });
+    if (owned !== uniqueIds.length) return res.status(400).json({ message: 'Invalid member' });
 
     await Promise.all(
       memberIds.map((memberId) =>
@@ -172,7 +180,7 @@ const addAttendees = async (req, res) => {
     res.json(attendances);
   } catch (err) {
     console.error('[addAttendees]', err);
-    res.status(500).json({ message: err.message || 'Server error' });
+    res.status(500).json({ message: 'Server error' });
   }
 };
 
@@ -180,6 +188,12 @@ const markAttendance = async (req, res) => {
   try {
     const { memberId, present } = req.body;
     const meetingId = req.params.id;
+    if (!memberId || typeof present !== 'boolean') {
+      return res.status(400).json({ message: 'memberId and present (boolean) required' });
+    }
+    if (!(await ownMeeting(req))) return res.status(404).json({ message: 'Meeting not found' });
+    const member = await prisma.member.findFirst({ where: { id: memberId, organizationId: req.organization.id }, select: { id: true } });
+    if (!member) return res.status(400).json({ message: 'Invalid member' });
 
     const attendance = await prisma.meetingAttendance.upsert({
       where: { meetingId_memberId: { meetingId, memberId } },
@@ -222,6 +236,12 @@ const addDecision = async (req, res) => {
 const updateDecision = async (req, res) => {
   try {
     const { description, assignedTo, dueDate, status } = req.body;
+    if (status !== undefined && !DECISION_STATUSES.includes(status)) {
+      return res.status(400).json({ message: 'Invalid status' });
+    }
+    if (!(await ownMeeting(req))) return res.status(404).json({ message: 'Meeting not found' });
+    const existing = await prisma.decision.findFirst({ where: { id: req.params.decisionId, meetingId: req.params.id } });
+    if (!existing) return res.status(404).json({ message: 'Decision not found' });
     const decision = await prisma.decision.update({
       where: { id: req.params.decisionId },
       data: { description, assignedTo, dueDate: dueDate ? new Date(dueDate) : undefined, status },
@@ -235,6 +255,7 @@ const updateDecision = async (req, res) => {
 const uploadPV = async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ message: 'No file uploaded' });
+    if (!(await ownMeeting(req))) return res.status(404).json({ message: 'Meeting not found' });
 
     const meeting = await prisma.meeting.update({
       where: { id: req.params.id },

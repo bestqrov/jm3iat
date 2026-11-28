@@ -37,6 +37,7 @@ export const authApi = {
   upgradeSubscription:  (plan: string) => api.post('/auth/subscription/upgrade', { plan }),
   cancelDowngrade:      ()             => api.post('/auth/subscription/cancel-downgrade'),
   forgotPassword: (email: string) => api.post('/auth/forgot-password', { email }),
+  resetPassword: (token: string, password: string) => api.post('/auth/reset-password', { token, password }),
   toggleAddon: (addon: string) => api.post('/auth/addon/toggle', { addon }),
   requestConversion: () => api.post('/auth/request-conversion'),
 };

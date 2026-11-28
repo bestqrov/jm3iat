@@ -1,10 +1,11 @@
 const router = require('express').Router();
+const { requireOrgRoleForWrites } = require('../../middleware/permission');
 const ctrl   = require('./sports.controller');
 const { auth }          = require('../../middleware/auth');
 const { tenant }        = require('../../middleware/tenant');
 const { requireModule } = require('../../middleware/module');
 
-router.use(auth, tenant, requireModule('SPORTS'));
+router.use(auth, tenant, requireModule('SPORTS'), requireOrgRoleForWrites('SECRETARY'));
 
 // Stats
 router.get('/stats', ctrl.getStats);

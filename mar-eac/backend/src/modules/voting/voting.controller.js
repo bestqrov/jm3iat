@@ -2,9 +2,17 @@ const prisma = require('../../config/database');
 
 const BOARD_ROLES = ['PRESIDENT', 'VICE_PRESIDENT', 'TREASURER', 'VICE_TREASURER', 'SECRETARY', 'VICE_SECRETARY', 'ADVISOR'];
 
+// Loads a voting session only if its meeting belongs to the caller's organization.
+const ownSession = (req, include) => prisma.votingSession.findFirst({
+  where: { id: req.params.sessionId, meeting: { organizationId: req.organization.id } },
+  ...(include && { include }),
+});
+
 const getSessions = async (req, res) => {
   try {
     const { meetingId } = req.params;
+    const meeting = await prisma.meeting.findFirst({ where: { id: meetingId, organizationId: req.organization.id }, select: { id: true } });
+    if (!meeting) return res.status(404).json({ message: 'Meeting not found' });
     const sessions = await prisma.votingSession.findMany({
       where: { meetingId },
       include: {
@@ -70,7 +78,7 @@ const castVote = async (req, res) => {
       return res.status(400).json({ message: 'Choice must be YES, NO, or ABSTAIN' });
     }
 
-    const session = await prisma.votingSession.findUnique({ where: { id: sessionId } });
+    const session = await ownSession(req);
     if (!session) return res.status(404).json({ message: 'Voting session not found' });
     if (!session.isOpen) return res.status(400).json({ message: 'Voting session is closed' });
 
@@ -78,6 +86,14 @@ const castVote = async (req, res) => {
       where: { id: memberId, organizationId: req.organization.id },
     });
     if (!member) return res.status(404).json({ message: 'Member not found' });
+
+    // Only members marked present at the meeting may vote
+    const attendance = await prisma.meetingAttendance.findFirst({
+      where: { meetingId: session.meetingId, memberId, present: true },
+    });
+    if (!attendance) {
+      return res.status(400).json({ code: 'NOT_PRESENT', message: 'Only members present at the meeting can vote', messageAr: 'يمكن فقط للأعضاء الحاضرين التصويت' });
+    }
 
     const vote = await prisma.vote.upsert({
       where: { votingSessionId_memberId: { votingSessionId: sessionId, memberId } },
@@ -94,8 +110,10 @@ const castVote = async (req, res) => {
 
 const closeSession = async (req, res) => {
   try {
+    const existing = await ownSession(req);
+    if (!existing) return res.status(404).json({ message: 'Session not found' });
     const session = await prisma.votingSession.update({
-      where: { id: req.params.sessionId },
+      where: { id: existing.id },
       data: { isOpen: false, closedAt: new Date() },
     });
     res.json(session);
@@ -106,12 +124,9 @@ const closeSession = async (req, res) => {
 
 const getResults = async (req, res) => {
   try {
-    const session = await prisma.votingSession.findUnique({
-      where: { id: req.params.sessionId },
-      include: {
-        votes: { include: { member: true } },
-        meeting: { include: { attendances: { include: { member: true } } } },
-      },
+    const session = await ownSession(req, {
+      votes: { include: { member: true } },
+      meeting: { include: { attendances: { include: { member: true } } } },
     });
     if (!session) return res.status(404).json({ message: 'Session not found' });
 

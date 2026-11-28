@@ -140,7 +140,7 @@ const updateMilestone = async (req, res) => {
   try {
     const { title, description, plannedDate, actualDate, status, order } = req.body;
     const existing = await prisma.projectMilestone.findFirst({
-      where: { id: req.params.milestoneId, projectId: req.params.id },
+      where: { id: req.params.milestoneId, projectId: req.params.id, project: { organizationId: req.organization.id } },
     });
     if (!existing) return res.status(404).json({ message: 'Milestone not found' });
 
@@ -164,7 +164,7 @@ const updateMilestone = async (req, res) => {
 const deleteMilestone = async (req, res) => {
   try {
     const existing = await prisma.projectMilestone.findFirst({
-      where: { id: req.params.milestoneId, projectId: req.params.id },
+      where: { id: req.params.milestoneId, projectId: req.params.id, project: { organizationId: req.organization.id } },
     });
     if (!existing) return res.status(404).json({ message: 'Milestone not found' });
     await prisma.projectMilestone.delete({ where: { id: req.params.milestoneId } });

@@ -19,6 +19,7 @@ router.post('/register', ctrl.register);
 router.get('/validate-promo', ctrl.validatePromoCode);
 router.post('/login', ctrl.login);
 router.post('/forgot-password', ctrl.forgotPassword);
+router.post('/reset-password', ctrl.resetPassword);
 router.get('/me', auth, ctrl.getMe);
 router.put('/profile', auth, ctrl.updateProfile);
 router.put('/organization', auth, tenant, ctrl.updateOrganization);

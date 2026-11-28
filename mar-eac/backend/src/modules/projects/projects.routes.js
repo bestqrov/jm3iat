@@ -1,4 +1,5 @@
 const router = require('express').Router();
+const { requireOrgRoleForWrites } = require('../../middleware/permission');
 const ctrl = require('./projects.controller');
 const ms   = require('./milestones.controller');
 const tc   = require('./technicalCard.controller');
@@ -8,7 +9,7 @@ const { requireModule } = require('../../middleware/module');
 const { logActivity } = require('../activity/activity.controller');
 const upload = require('../../utils/multer');
 
-router.use(auth, tenant, requireModule('PROJECTS'));
+router.use(auth, tenant, requireModule('PROJECTS'), requireOrgRoleForWrites('SECRETARY'));
 
 router.get('/stats', ctrl.getStats);
 router.get('/', ctrl.getAll);

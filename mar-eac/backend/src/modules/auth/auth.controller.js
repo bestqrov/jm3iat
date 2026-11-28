@@ -14,6 +14,13 @@ const register = async (req, res) => {
     if (!orgName || !orgEmail || !adminName || !adminEmail || !password) {
       return res.status(400).json({ message: 'Required fields missing' });
     }
+    const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!EMAIL_RE.test(orgEmail) || !EMAIL_RE.test(adminEmail)) {
+      return res.status(400).json({ message: 'Adresse email invalide', messageAr: 'البريد الإلكتروني غير صالح' });
+    }
+    if (String(password).length < 8) {
+      return res.status(400).json({ message: 'Le mot de passe doit contenir au moins 8 caractères', messageAr: 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل' });
+    }
 
     const existingOrg = await prisma.organization.findUnique({ where: { email: orgEmail } });
     if (existingOrg) return res.status(409).json({ message: 'Organization email already registered' });
@@ -412,23 +419,74 @@ const cancelDowngrade = async (req, res) => {
 
 module.exports.applyPlanChange = applyPlanChange;
 
+const RESET_TTL_MS = 60 * 60 * 1000; // 1 hour
+const hashToken = (t) => require('crypto').createHash('sha256').update(t).digest('hex');
+
+// Always answers the same way, whether or not the email exists, so it can't be
+// used to probe accounts. The reset link is only ever sent to the account's email.
 const forgotPassword = async (req, res) => {
+  const generic = {
+    message: 'Si un compte existe pour cet email, un lien de réinitialisation a été envoyé.',
+    messageAr: 'إذا كان هناك حساب بهذا البريد، فقد أُرسل إليه رابط إعادة التعيين.',
+  };
   try {
-    const { email } = req.body;
+    const email = String(req.body.email || '').trim();
     if (!email) return res.status(400).json({ message: 'Email requis' });
 
     const user = await prisma.user.findUnique({ where: { email } });
-    if (!user) return res.status(404).json({ message: 'Aucun compte associé à cet email' });
-    if (!user.isActive) return res.status(403).json({ message: 'Compte désactivé' });
+    if (!user || !user.isActive) return res.json(generic);
 
-    // Generate 8-char temp password
-    const tempPassword = Math.random().toString(36).slice(-4).toUpperCase() +
-      Math.random().toString(36).slice(-4).toUpperCase();
-    const hashed = await bcrypt.hash(tempPassword, 12);
+    const token = require('crypto').randomBytes(32).toString('hex');
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { resetTokenHash: hashToken(token), resetTokenExpires: new Date(Date.now() + RESET_TTL_MS) },
+    });
 
-    await prisma.user.update({ where: { id: user.id }, data: { password: hashed } });
+    const base = (process.env.FRONTEND_URL || 'http://localhost:3000').split(',')[0].replace(/\/$/, '');
+    const link = `${base}/reset-password?token=${token}`;
+    try {
+      const { sendEmail } = require('../../utils/mailer');
+      await sendEmail(user.email, 'Réinitialisation du mot de passe — إعادة تعيين كلمة المرور', `
+        <div dir="rtl" style="font-family:Arial,sans-serif">
+          <p>مرحباً ${user.name}،</p>
+          <p>لإعادة تعيين كلمة المرور، اضغط على الرابط التالي (صالح لمدة ساعة واحدة):</p>
+          <p><a href="${link}">${link}</a></p>
+          <p>إذا لم تطلب ذلك، تجاهل هذه الرسالة.</p>
+        </div>
+        <hr/>
+        <div style="font-family:Arial,sans-serif">
+          <p>Bonjour ${user.name},</p>
+          <p>Pour réinitialiser votre mot de passe, cliquez sur ce lien (valable 1 heure) :</p>
+          <p><a href="${link}">${link}</a></p>
+        </div>`);
+    } catch (mailErr) {
+      console.error('[forgotPassword] email not sent:', mailErr.message);
+    }
+    res.json(generic);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
 
-    res.json({ tempPassword, name: user.name });
+const resetPassword = async (req, res) => {
+  try {
+    const { token, password } = req.body;
+    if (!token || !password) return res.status(400).json({ message: 'Token et mot de passe requis' });
+    if (String(password).length < 8) {
+      return res.status(400).json({ message: 'Le mot de passe doit contenir au moins 8 caractères', messageAr: 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل' });
+    }
+    const user = await prisma.user.findFirst({
+      where: { resetTokenHash: hashToken(String(token)), resetTokenExpires: { gt: new Date() } },
+    });
+    if (!user) {
+      return res.status(400).json({ message: 'Lien invalide ou expiré', messageAr: 'الرابط غير صالح أو منتهي الصلاحية' });
+    }
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { password: await bcrypt.hash(String(password), 12), resetTokenHash: null, resetTokenExpires: null },
+    });
+    res.json({ message: 'Mot de passe modifié', messageAr: 'تم تغيير كلمة المرور' });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Server error' });
@@ -484,4 +542,4 @@ const requestConversion = async (req, res) => {
   }
 };
 
-module.exports = { register, login, getMe, updateProfile, updateOrganization, uploadLogo, upgradeSubscription, cancelDowngrade, applyPlanChange, forgotPassword, toggleAddon, requestConversion, validatePromoCode };
+module.exports = { register, login, getMe, updateProfile, updateOrganization, uploadLogo, upgradeSubscription, cancelDowngrade, applyPlanChange, forgotPassword, resetPassword, toggleAddon, requestConversion, validatePromoCode };

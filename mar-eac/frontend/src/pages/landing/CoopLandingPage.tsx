@@ -582,7 +582,7 @@ export const CoopLandingPage: React.FC = () => {
                   </div>
                   <div>
                     <label className={lbl}>{isAr ? 'كلمة المرور *' : 'Mot de passe *'}</label>
-                    <input className={inp} required type="password" minLength={6} value={form.password} onChange={e => set('password', e.target.value)}
+                    <input className={inp} required type="password" minLength={8} value={form.password} onChange={e => set('password', e.target.value)}
                       placeholder="••••••••" />
                   </div>
                   <div>

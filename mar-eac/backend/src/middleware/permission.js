@@ -25,4 +25,11 @@ const requireAdmin = (req, res, next) => {
   return res.status(403).json({ message: 'Réservé à l\'administrateur' });
 };
 
-module.exports = { requireOrgRole, requireAdmin };
+// Reads stay open to every staff role of the organization; writes
+// (POST/PUT/PATCH/DELETE) need ADMIN, PRESIDENT or one of the listed roles.
+const requireOrgRoleForWrites = (...allowedRoles) => {
+  const check = requireOrgRole(...allowedRoles);
+  return (req, res, next) => (req.method === 'GET' || req.method === 'HEAD' ? next() : check(req, res, next));
+};
+
+module.exports = { requireOrgRole, requireAdmin, requireOrgRoleForWrites };

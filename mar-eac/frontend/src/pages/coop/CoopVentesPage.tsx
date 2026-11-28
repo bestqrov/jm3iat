@@ -163,7 +163,8 @@ export const CoopVentesPage: React.FC = () => {
     !search || c.name.toLowerCase().includes(search.toLowerCase()) || (c.phone || '').includes(search) || (c.city || '').toLowerCase().includes(search.toLowerCase())
   );
 
-  const saleTotal = (s: CoopSale) => s.items.reduce((a, i) => a + i.subtotal, 0) - parseFloat(saleForm.discount || '0');
+  // Total of the form being edited (new or existing sale), never of the saved copy
+  const formTotal = Math.max(0, saleForm.items.reduce((a, i) => a + i.subtotal, 0) - (parseFloat(saleForm.discount) || 0));
 
   return (
     <div className="p-4 space-y-5" dir={ar ? 'rtl' : 'ltr'}>
@@ -465,7 +466,7 @@ export const CoopVentesPage: React.FC = () => {
               <div className="bg-gray-50 dark:bg-gray-700/30 rounded-xl p-3 text-sm space-y-1">
                 <div className="flex justify-between"><span className="text-gray-500">{ar ? 'المجموع الفرعي' : 'Sous-total'}</span><span>{fmt(saleForm.items.reduce((s, i) => s + i.subtotal, 0))} MAD</span></div>
                 {parseFloat(saleForm.discount) > 0 && <div className="flex justify-between text-red-500"><span>{ar ? 'الخصم' : 'Remise'}</span><span>− {fmt(parseFloat(saleForm.discount))} MAD</span></div>}
-                <div className="flex justify-between font-bold border-t border-gray-200 dark:border-gray-600 pt-1"><span>{ar ? 'الإجمالي' : 'Total'}</span><span className="text-emerald-600">{fmt(saleTotal(editSale || {} as CoopSale))} MAD</span></div>
+                <div className="flex justify-between font-bold border-t border-gray-200 dark:border-gray-600 pt-1"><span>{ar ? 'الإجمالي' : 'Total'}</span><span className="text-emerald-600">{fmt(formTotal)} MAD</span></div>
               </div>
             )}
 
