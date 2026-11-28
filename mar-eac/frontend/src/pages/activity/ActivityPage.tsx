@@ -4,6 +4,7 @@ import { activityApi } from '../../lib/api';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { SkeletonList } from '../../components/ui/Skeleton';
+import { notifyError } from '../../lib/notify';
 
 interface ActivityLog {
   id: string;
@@ -41,7 +42,7 @@ export const ActivityPage: React.FC = () => {
       setLogs(r.data.logs || []);
       setTotal(r.data.total || 0);
       setPages(r.data.pages || 1);
-    } catch {} finally { setLoading(false); }
+    } catch (e) { notifyError(e); } finally { setLoading(false); }
   }, [page, entity]);
 
   useEffect(() => { load(); }, [load]);

@@ -4,6 +4,7 @@ import { recurringApi } from '../../lib/api';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { SkeletonList } from '../../components/ui/Skeleton';
+import { notifyError } from '../../lib/notify';
 
 interface RecurringPayment {
   id: string;
@@ -31,7 +32,7 @@ export const RecurringPage: React.FC = () => {
 
   const load = useCallback(async () => {
     setLoading(true);
-    try { const r = await recurringApi.getAll(); setItems(r.data); } catch {} finally { setLoading(false); }
+    try { const r = await recurringApi.getAll(); setItems(r.data); } catch (e) { notifyError(e); } finally { setLoading(false); }
   }, []);
 
   useEffect(() => { load(); }, [load]);

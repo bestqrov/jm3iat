@@ -42,6 +42,7 @@ export const RemindersPage: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
+    if (!confirm(lang === 'ar' ? 'حذف هذا التذكير؟' : 'Supprimer ce rappel ?')) return;
     await remindersApi.delete(id);
     load();
   };

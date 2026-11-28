@@ -23,6 +23,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { authApi, whatsappApi, backupApi, publicApi } from '../../lib/api';
 import { formatDate, arabicDays } from '../../lib/utils';
+import { notifyError } from '../../lib/notify';
 
 export const SettingsPage: React.FC = () => {
   const { user, organization, refreshUser, hasModule } = useAuth();
@@ -190,7 +191,7 @@ export const SettingsPage: React.FC = () => {
       await authApi.upgradeSubscription(plan);
       await refreshUser();
       showSuccess('sub');
-    } catch { } finally { setUpgradingSub(false); }
+    } catch (e) { notifyError(e); } finally { setUpgradingSub(false); }
   };
 
   const cancelPendingDowngrade = async () => {
@@ -198,7 +199,7 @@ export const SettingsPage: React.FC = () => {
     try {
       await authApi.cancelDowngrade();
       await refreshUser();
-    } catch { } finally { setUpgradingSub(false); }
+    } catch (e) { notifyError(e); } finally { setUpgradingSub(false); }
   };
 
   const handleSaveContact = async () => {
@@ -308,7 +309,7 @@ export const SettingsPage: React.FC = () => {
       setWaStatus('disconnected');
       setWaQr(null);
       await refreshUser();
-    } catch { } finally { setWaDisconnecting(false); }
+    } catch (e) { notifyError(e); } finally { setWaDisconnecting(false); }
   };
 
   const sub = org?.subscription;

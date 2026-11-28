@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { Calendar, ChevronLeft, ChevronRight, MapPin, Clock, Flag, Moon, ChevronDown, ChevronUp } from 'lucide-react';
 import { calendarApi } from '../../lib/api';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { notifyError } from '../../lib/notify';
 
 interface CalEvent {
   id: string;
@@ -103,7 +104,7 @@ export const CalendarPage: React.FC = () => {
     try {
       const r = await calendarApi.getEvents(from, to);
       setEvents(r.data.events || []);
-    } catch {} finally { setLoading(false); }
+    } catch (e) { notifyError(e); } finally { setLoading(false); }
   }, [current]);
 
   useEffect(() => { load(); }, [load]);

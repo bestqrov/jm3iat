@@ -7,6 +7,7 @@ import { useToast } from '../../hooks/useToast';
 import { Modal } from '../../components/ui/Modal';
 import { formatDate } from '../../lib/utils';
 import { downloadBlob } from '../../lib/utils';
+import { notifyError } from '../../lib/notify';
 
 export const MeetingDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -113,7 +114,7 @@ export const MeetingDetailPage: React.FC = () => {
     try {
       const res = await meetingsApi.generatePV(id, lang);
       downloadBlob(new Blob([res.data], { type: 'application/pdf' }), `PV_${meeting?.title}.pdf`);
-    } catch {}
+    } catch (e) { notifyError(e); }
   };
 
   const handleStatusChange = async (status: string) => {

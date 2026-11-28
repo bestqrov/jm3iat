@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, ReactNode } from 'react';
+import { API_ERROR_EVENT, errorMessage } from '../lib/notify';
 import { CheckCircle, XCircle, AlertCircle, Info, X } from 'lucide-react';
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
@@ -57,6 +58,25 @@ export const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     setToasts(prev => [...prev, { id, type, message }]);
     setTimeout(() => remove(id), 4000);
   }, [remove]);
+
+  // Errors reported with notifyError(), and API calls whose failure nobody handled
+  useEffect(() => {
+    const onError = (e: Event) => toast({ type: 'error', message: String((e as CustomEvent).detail) });
+    const onUnhandled = (e: PromiseRejectionEvent) => {
+      const r: any = e.reason;
+      if (r?.isAxiosError || r?.response) {
+        if (r.response?.status === 401) return;
+        e.preventDefault();
+        toast({ type: 'error', message: errorMessage(r) });
+      }
+    };
+    window.addEventListener(API_ERROR_EVENT, onError);
+    window.addEventListener('unhandledrejection', onUnhandled);
+    return () => {
+      window.removeEventListener(API_ERROR_EVENT, onError);
+      window.removeEventListener('unhandledrejection', onUnhandled);
+    };
+  }, [toast]);
 
   return (
     <ToastContext.Provider value={{ toast }}>

@@ -10,6 +10,7 @@ import { useToast } from '../../hooks/useToast';
 import { Modal } from '../../components/ui/Modal';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import AssocReportsPage from './AssocReportsPage';
+import { notifyError } from '../../lib/notify';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -165,7 +166,7 @@ const AssocPage: React.FC = () => {
   }, [tab]);
 
   const refreshStats = async () => {
-    try { const r = await assocApi.getStats(); setStats(r.data); } catch {}
+    try { const r = await assocApi.getStats(); setStats(r.data); } catch (e) { notifyError(e); }
   };
 
   const loadAll = async () => {

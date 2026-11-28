@@ -12,6 +12,7 @@ import { reportsApi } from '../../lib/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { downloadBlob } from '../../lib/utils';
+import { notifyError } from '../../lib/notify';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -146,16 +147,16 @@ const AssocReportsPage: React.FC = () => {
   const params = { ...(from ? { from } : {}), ...(to ? { to } : {}) };
 
   const loadLiterary = useCallback(async () => {
-    try { setLiterary((await reportsApi.getAssocLiterary(params)).data); } catch {}
+    try { setLiterary((await reportsApi.getAssocLiterary(params)).data); } catch (e) { notifyError(e); }
   }, [from, to]);
 
   const loadFinancial = useCallback(async () => {
-    try { setFinancial((await reportsApi.getAssocFinancial(params)).data); } catch {}
+    try { setFinancial((await reportsApi.getAssocFinancial(params)).data); } catch (e) { notifyError(e); }
   }, [from, to]);
 
   const loadAdvanced = useCallback(async () => {
     if (!isPremium) return;
-    try { setAdvanced((await reportsApi.getAssocAdvanced(params)).data); } catch {}
+    try { setAdvanced((await reportsApi.getAssocAdvanced(params)).data); } catch (e) { notifyError(e); }
   }, [from, to, isPremium]);
 
   const loadAll = useCallback(async () => {
@@ -176,7 +177,7 @@ const AssocReportsPage: React.FC = () => {
         : await reportsApi.exportAssocFinancial(params);
       downloadBlob(new Blob([res.data], { type: 'application/pdf' }),
         `rapport_association_${type}.pdf`);
-    } catch {}
+    } catch (e) { notifyError(e); }
     setExporting(false);
   };
 

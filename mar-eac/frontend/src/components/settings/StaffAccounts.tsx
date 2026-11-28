@@ -6,6 +6,7 @@ import {
 import { staffApi } from '../../lib/api';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
+import { notifyError } from '../../lib/notify';
 
 type StaffRole = 'PRESIDENT' | 'TREASURER' | 'SECRETARY';
 
@@ -106,13 +107,13 @@ export const StaffAccounts: React.FC = () => {
     try {
       await staffApi.update(user.id, { isActive: !user.isActive });
       load();
-    } catch {}
+    } catch (e) { notifyError(e); }
   };
 
   const remove = async (user: StaffUser) => {
     const msg = lang === 'ar' ? t('settings.staff.deleteConfirm') : t('settings.staff.deleteConfirm');
     if (!confirm(msg)) return;
-    try { await staffApi.remove(user.id); load(); } catch {}
+    try { await staffApi.remove(user.id); load(); } catch (e) { notifyError(e); }
   };
 
   const tr = (key: string) => {

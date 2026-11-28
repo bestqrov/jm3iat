@@ -123,7 +123,7 @@ export const CoopProjectsPage: React.FC = () => {
     setSaving(true);
     setError('');
     try {
-      const payload = { ...form, budget: form.budget ? parseFloat(form.budget) : undefined };
+      const payload = { ...form, budget: form.budget ? parseFloat(form.budget) : null };
       if (editProject) await coopApi.updateCoopProject(editProject.id, payload);
       else await coopApi.createCoopProject(payload);
       setModal(false);

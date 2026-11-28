@@ -35,6 +35,7 @@ import { AIInsightsTab }   from './tabs/AIInsightsTab';
 import { SettingsTab }     from './tabs/SettingsTab';
 import { AssocDashboardTab }  from './tabs/AssocDashboardTab';
 import { CoopDashboardTab }   from './tabs/CoopDashboardTab';
+import { notifyError } from '../../lib/notify';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -316,14 +317,14 @@ export const SuperAdminPage: React.FC = () => {
     try {
       const r = await superadminApi.getDowngradeRequests();
       setDowngradeCount(r.data.length);
-    } catch {}
+    } catch (e) { notifyError(e); }
   }, []);
 
   const loadConversionRequests = useCallback(async () => {
     try {
       const r = await superadminApi.getConversionRequests();
       setConversionRequests(r.data);
-    } catch {}
+    } catch (e) { notifyError(e); }
   }, []);
 
   const handleApproveConversion = async (orgId: string) => {
@@ -331,7 +332,7 @@ export const SuperAdminPage: React.FC = () => {
     try {
       await superadminApi.approveConversion(orgId);
       await loadConversionRequests();
-    } catch {} finally { setConversionLoading(false); }
+    } catch (e) { notifyError(e); } finally { setConversionLoading(false); }
   };
 
   const handleRejectConversion = async (orgId: string) => {
@@ -339,7 +340,7 @@ export const SuperAdminPage: React.FC = () => {
     try {
       await superadminApi.rejectConversion(orgId);
       await loadConversionRequests();
-    } catch {} finally { setConversionLoading(false); }
+    } catch (e) { notifyError(e); } finally { setConversionLoading(false); }
   };
 
   useEffect(() => { loadStats(); loadDowngradeCount(); loadConversionRequests(); }, []);

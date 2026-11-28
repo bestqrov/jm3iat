@@ -10,6 +10,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency, formatDate } from '../../lib/utils';
 import { SkeletonStats, SkeletonTable } from '../../components/ui/Skeleton';
+import { notifyError } from '../../lib/notify';
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -103,7 +104,7 @@ const DriversTab: React.FC<{ lang: string; t: (k: string) => string }> = ({ lang
       if (editing) await transportApi.updateDriver(editing.id, form);
       else         await transportApi.createDriver(form);
       setModal(null); load();
-    } catch {}
+    } catch (e) { notifyError(e); }
   };
 
   const del = async (id: string) => {
@@ -261,7 +262,7 @@ const VehiclesTab: React.FC<{ lang: string; t: (k: string) => string }> = ({ lan
       if (editing) await transportApi.updateVehicle(editing.id, form);
       else         await transportApi.createVehicle(form);
       setModal(null); load();
-    } catch {}
+    } catch (e) { notifyError(e); }
   };
 
   const del = async (id: string) => {
@@ -396,7 +397,7 @@ const StudentsTab: React.FC<{ lang: string; t: (k: string) => string }> = ({ lan
       if (editing) await transportApi.updateStudent(editing.id, payload);
       else         await transportApi.createStudent(payload);
       setModal(null); load();
-    } catch {}
+    } catch (e) { notifyError(e); }
   };
 
   const del = async (id: string) => {
@@ -531,7 +532,7 @@ const RoutesTab: React.FC<{ lang: string; t: (k: string) => string }> = ({ lang,
       if (editing) await transportApi.updateRoute(editing.id, payload);
       else         await transportApi.createRoute(payload);
       setModal(null); load();
-    } catch {}
+    } catch (e) { notifyError(e); }
   };
 
   const del = async (id: string) => {
@@ -642,7 +643,7 @@ const SubscriptionsTab: React.FC<{ lang: string; t: (k: string) => string }> = (
     try {
       await transportApi.bulkCreateSubscriptions({ month, year, monthlyFee: bulkFee });
       setBulkModal(false); setBulkFee(''); load();
-    } catch {} finally { setBulkLoading(false); }
+    } catch (e) { notifyError(e); } finally { setBulkLoading(false); }
   };
 
   const paid   = subs.filter(s => s.status === 'PAID').length;
@@ -748,7 +749,7 @@ const PaymentsTab: React.FC<{ lang: string; t: (k: string) => string }> = ({ lan
     try {
       await transportApi.createPayment(form);
       setModal(false); setForm({ studentId: '', amount: '', date: new Date().toISOString().split('T')[0], method: 'CASH', notes: '' }); load();
-    } catch {}
+    } catch (e) { notifyError(e); }
   };
 
   const del = async (id: string) => {
@@ -882,7 +883,7 @@ const AttendanceTab: React.FC<{ lang: string; t: (k: string) => string }> = ({ l
       const records = Object.entries(local).map(([studentId, status]) => ({ studentId, status }));
       await transportApi.bulkMarkAttendance({ date, records });
       load();
-    } catch {} finally { setSaving(false); }
+    } catch (e) { notifyError(e); } finally { setSaving(false); }
   };
 
   const presentCount = Object.values(local).filter(s => s === 'PRESENT').length;
@@ -985,7 +986,7 @@ const ExpensesTab: React.FC<{ lang: string; t: (k: string) => string }> = ({ lan
     try {
       await transportApi.createExpense({ ...form, vehicleId: form.vehicleId || null });
       setModal(false); setForm({ vehicleId: '', category: 'FUEL', amount: '', date: new Date().toISOString().split('T')[0], description: '' }); load();
-    } catch {}
+    } catch (e) { notifyError(e); }
   };
 
   const del = async (id: string) => {

@@ -52,6 +52,7 @@ export const CoopVentesPage: React.FC = () => {
   const fmtDate = (d?: string) => d ? new Date(d).toLocaleDateString(ar ? 'ar-MA' : 'fr-FR') : '—';
 
   const [subTab, setSubTab]     = useState<'sales' | 'clients'>('sales');
+  const [submitting, setSubmitting] = useState(false); // blocks double-submit on save buttons
   const [sales, setSales]       = useState<CoopSale[]>([]);
   const [clients, setClients]   = useState<CoopClient[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -113,13 +114,15 @@ export const CoopVentesPage: React.FC = () => {
   };
 
   const saveSale = async () => {
+    if (submitting) return;
+    setSubmitting(true);
     try {
       // Lines can only change while the sale is a draft
       const { items, ...rest } = saleForm as any;
       if (editSale) await coopApi.updateSale(editSale.id, editSale.status === 'DRAFT' ? { ...rest, items } : rest);
       else await coopApi.createSale(saleForm);
       setSaleModal(false); load();
-    } catch (e: any) { setError(e.response?.data?.message || 'Erreur'); }
+    } catch (e: any) { setError(e.response?.data?.message || 'Erreur'); } finally { setSubmitting(false); }
   };
 
   const updateSaleStatus = async (id: string, status: string) => {
@@ -476,7 +479,7 @@ export const CoopVentesPage: React.FC = () => {
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{ar ? 'ملاحظات' : 'Notes'}</label>
               <textarea value={saleForm.notes} onChange={e => setSaleForm(f => ({ ...f, notes: e.target.value }))} rows={2} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
             </div>
-            <button onClick={saveSale} className="w-full py-2.5 bg-emerald-600 text-white rounded-xl font-medium text-sm hover:bg-emerald-700 transition-colors">
+            <button onClick={saveSale} disabled={submitting} className="disabled:opacity-60 w-full py-2.5 bg-emerald-600 text-white rounded-xl font-medium text-sm hover:bg-emerald-700 transition-colors">
               {ar ? 'حفظ' : 'Enregistrer'}
             </button>
           </div>

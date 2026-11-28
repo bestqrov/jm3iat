@@ -11,6 +11,7 @@ import { Modal } from '../../components/ui/Modal';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { SkeletonList } from '../../components/ui/Skeleton';
 import { formatDate } from '../../lib/utils';
+import { notifyError } from '../../lib/notify';
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -213,7 +214,7 @@ export const SportsPage: React.FC = () => {
       if (deleteTarget.type === 'training') await sportsApi.deleteTraining(deleteTarget.id);
       if (deleteTarget.type === 'match')    await sportsApi.deleteMatch(deleteTarget.id);
       setDeleteTarget(null); load();
-    } catch {}
+    } catch (e) { notifyError(e); }
   };
 
   const openAttendance = (tr: any) => {
@@ -233,7 +234,7 @@ export const SportsPage: React.FC = () => {
         )
       );
       setShowAttendanceModal(null); load();
-    } catch {}
+    } catch (e) { notifyError(e); }
     finally { setSaving(false); }
   };
 
@@ -254,7 +255,7 @@ export const SportsPage: React.FC = () => {
         )
       );
       setShowMatchStatsModal(null); load();
-    } catch {}
+    } catch (e) { notifyError(e); }
     finally { setSaving(false); }
   };
 

@@ -11,6 +11,7 @@ import { SkeletonStats, SkeletonTable } from '../../components/ui/Skeleton';
 import { Toast } from '../../components/ui/Toast';
 import { Card } from '../../components/ui/Card';
 import { formatCurrency, formatDate, downloadBlob } from '../../lib/utils';
+import { notifyError } from '../../lib/notify';
 
 const CATEGORIES = {
   INCOME: {
@@ -144,7 +145,14 @@ export const FinancePage: React.FC = () => {
   };
 
   const handleSave = async () => {
-    if (!form.amount || !form.category) return;
+    if (!form.amount || !form.category) {
+      setSaveError(lang === 'ar' ? 'المبلغ والفئة مطلوبان' : 'Montant et catégorie requis');
+      return;
+    }
+    if (!(parseFloat(form.amount) > 0)) {
+      setSaveError(lang === 'ar' ? 'المبلغ يجب أن يكون أكبر من 0' : 'Le montant doit être supérieur à 0');
+      return;
+    }
     setSaving(true);
     setSaveError(null);
     try {
@@ -160,7 +168,7 @@ export const FinancePage: React.FC = () => {
       // Upload receipt file if selected
       if (receiptFile) {
         setUploadingReceipt(true);
-        try { await financeApi.uploadReceipt(txId, receiptFile); } catch {}
+        try { await financeApi.uploadReceipt(txId, receiptFile); } catch (e) { notifyError(e); }
         setUploadingReceipt(false);
       }
       setShowModal(false);
@@ -170,7 +178,7 @@ export const FinancePage: React.FC = () => {
       load();
       setToast({ message: lang === 'ar' ? 'تم الحفظ بنجاح ✓' : 'Enregistré avec succès ✓', type: 'success' });
     } catch (err: any) {
-      setSaveError(err?.response?.data?.message || 'Erreur lors de la sauvegarde');
+      setSaveError(err?.response?.data?.message || (lang === 'ar' ? 'تعذّر الحفظ، حاول مرة أخرى' : 'Erreur lors de la sauvegarde'));
     } finally { setSaving(false); }
   };
 
@@ -189,7 +197,7 @@ export const FinancePage: React.FC = () => {
       const res = await financeApi.exportPDF(selectedYear, lang);
       const filename = lang === 'ar' ? `التقرير_المالي_${selectedYear}.pdf` : `rapport_financier_${selectedYear}.pdf`;
       downloadBlob(new Blob([res.data], { type: 'application/pdf' }), filename);
-    } catch {}
+    } catch (e) { notifyError(e); }
   };
 
   const months = (t('common.months') as unknown as string[]);

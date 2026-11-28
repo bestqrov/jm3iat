@@ -11,6 +11,7 @@ import { useToast } from '../../hooks/useToast';
 import { Modal } from '../../components/ui/Modal';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { formatCurrency, formatDate, downloadBlob } from '../../lib/utils';
+import { notifyError } from '../../lib/notify';
 
 const FUNDING_SOURCES = ['COMMUNE', 'DONOR', 'INTERNAL', 'GRANT', 'OTHER'];
 
@@ -174,7 +175,7 @@ export const ProjectDetailPage: React.FC = () => {
       else await milestonesApi.delete(id, deleteTarget.id);
       setDeleteTarget(null);
       load();
-    } catch {} finally { setDeleting(false); }
+    } catch (e) { notifyError(e); } finally { setDeleting(false); }
   };
 
   const handleStatusChange = async (status: string) => {
@@ -209,7 +210,7 @@ export const ProjectDetailPage: React.FC = () => {
       await technicalCardApi.save(id, tc);
       setTcSaved(true);
       setTimeout(() => setTcSaved(false), 2000);
-    } catch {}
+    } catch (e) { notifyError(e); }
     setTcSaving(false);
   };
 
@@ -219,7 +220,7 @@ export const ProjectDetailPage: React.FC = () => {
     try {
       const res = await technicalCardApi.exportPdf(id);
       downloadBlob(new Blob([res.data], { type: 'application/pdf' }), `bataqa-taniya-${project.title}.pdf`);
-    } catch {}
+    } catch (e) { notifyError(e); }
     setTcExporting(false);
   };
 

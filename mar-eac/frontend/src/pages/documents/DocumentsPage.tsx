@@ -8,6 +8,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { SkeletonList } from '../../components/ui/Skeleton';
 import { formatDate, formatFileSize, downloadBlob } from '../../lib/utils';
+import { notifyError } from '../../lib/notify';
 
 const DOC_TYPES = ['ALL', 'PV', 'REPORT', 'CONTRACT', 'OTHER'];
 const typeColors: Record<string, string> = { PV: 'badge-blue', REPORT: 'badge-green', CONTRACT: 'badge-purple', OTHER: 'badge-gray' };
@@ -187,7 +188,7 @@ export const DocumentsPage: React.FC = () => {
     try {
       const res = await documentsApi.download(doc.id);
       downloadBlob(new Blob([res.data]), doc.filename || doc.title);
-    } catch {}
+    } catch (e) { notifyError(e); }
   };
 
   const handleDelete = async () => {

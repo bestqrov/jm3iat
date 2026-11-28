@@ -4,6 +4,7 @@ import { superadminApi } from '../../../lib/api';
 import { useLanguage } from '../../../contexts/LanguageContext';
 import { Modal } from '../../../components/ui/Modal';
 import { formatDate } from '../../../lib/utils';
+import { notifyError } from '../../../lib/notify';
 
 interface Subscription {
   id: string;
@@ -83,7 +84,7 @@ export const SubscriptionsTab: React.FC<{ section?: 'assoc' | 'coop' }> = ({ sec
     try {
       const res = await superadminApi.getDowngradeRequests();
       setDowngradeReqs(res.data);
-    } catch { }
+    } catch (e) { notifyError(e); }
   };
 
   useEffect(() => { load(); }, [statusFilter, page, section]);

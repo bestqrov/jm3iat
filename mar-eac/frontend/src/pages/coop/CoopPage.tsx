@@ -11,6 +11,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { coopApi, membersApi, authApi } from '../../lib/api';
 import { translations } from '../../i18n';
 import { SkeletonStats, SkeletonList } from '../../components/ui/Skeleton';
+import { QuantityDialog } from '../../components/ui/QuantityDialog';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -124,6 +125,8 @@ export const CoopPage: React.FC = () => {
   const [tab, setTab] = useState<Tab>(validTabs.includes(initialTab as Tab) ? initialTab as Tab : 'dashboard');
   const [showTypeSelector, setShowTypeSelector] = useState(false);
   const [savingType, setSavingType] = useState(false);
+  const [submitting, setSubmitting] = useState(false); // blocks double-submit on save buttons
+  const [completeProd, setCompleteProd] = useState<{ id: string; planned: number } | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [movements, setMovements] = useState<Movement[]>([]);
@@ -315,6 +318,8 @@ export const CoopPage: React.FC = () => {
   const removeInvoiceItem = (idx: number) => setInvoiceForm(f => ({ ...f, items: f.items.filter((_, i) => i !== idx) }));
 
   const saveInvoice = async () => {
+    if (submitting) return;
+    setSubmitting(true);
     try {
       // Lines of a paid or cancelled invoice are locked server-side
       const locked = editInvoice && ['PAID', 'CANCELLED'].includes(editInvoice.status);
@@ -323,7 +328,7 @@ export const CoopPage: React.FC = () => {
       if (editInvoice) await coopApi.updateInvoice(editInvoice.id, payload);
       else await coopApi.createInvoice(payload);
       setInvoiceModal(false); reload();
-    } catch (e: any) { setError(e.response?.data?.message || 'Error'); }
+    } catch (e: any) { setError(e.response?.data?.message || 'Error'); } finally { setSubmitting(false); }
   };
 
   const deleteInvoice = async (id: string) => {
@@ -436,12 +441,14 @@ export const CoopPage: React.FC = () => {
   };
 
   const saveProduction = async () => {
+    if (submitting) return;
+    setSubmitting(true);
     try {
       const payload = { ...productionForm, inputs: productionForm.inputs };
       if (editProduction) await coopApi.updateProduction(editProduction.id, payload);
       else await coopApi.createProduction(payload);
       setProductionModal(false); loadProductions();
-    } catch (e: any) { setError(e.response?.data?.message || 'Error'); }
+    } catch (e: any) { setError(e.response?.data?.message || 'Error'); } finally { setSubmitting(false); }
   };
 
   const updateProductionStatus = async (id: string, status: string, actualQty?: string) => {
@@ -451,7 +458,7 @@ export const CoopPage: React.FC = () => {
 
   const deleteProduction = async (id: string) => {
     if (!confirm(ar ? 'حذف دورة الإنتاج؟' : 'Supprimer cette production ?')) return;
-    await coopApi.deleteProduction(id); loadProductions();
+    await coopApi.deleteProduction(id); loadProductions(); reload();
   };
 
   // ── Client handlers ───────────────────────────────────────────────────────
@@ -494,6 +501,8 @@ export const CoopPage: React.FC = () => {
   };
 
   const saveSale = async () => {
+    if (submitting) return;
+    setSubmitting(true);
     try {
       // Lines can only change while the sale is a draft
       const { items, ...rest } = saleForm as any;
@@ -501,7 +510,7 @@ export const CoopPage: React.FC = () => {
       if (editSale) await coopApi.updateSale(editSale.id, payload);
       else await coopApi.createSale(payload);
       setSaleModal(false); loadVentes();
-    } catch (e: any) { setError(e.response?.data?.message || 'Error'); }
+    } catch (e: any) { setError(e.response?.data?.message || 'Error'); } finally { setSubmitting(false); }
   };
 
   const updateSaleStatus = async (id: string, status: string) => {
@@ -511,7 +520,7 @@ export const CoopPage: React.FC = () => {
 
   const deleteSale = async (id: string) => {
     if (!confirm(ar ? 'حذف عملية البيع؟' : 'Supprimer cette vente ?')) return;
-    await coopApi.deleteSale(id); loadVentes();
+    await coopApi.deleteSale(id); loadVentes(); reload();
   };
 
   const MONTHS_AR = ['يناير','فبراير','مارس','أبريل','ماي','يونيو','يوليوز','غشت','شتنبر','أكتوبر','نونبر','دجنبر'];
@@ -946,7 +955,7 @@ export const CoopPage: React.FC = () => {
                           <button onClick={() => updateProductionStatus(prod.id, 'IN_PROGRESS')} className="px-2 py-1 text-xs bg-amber-500 text-white rounded-lg hover:bg-amber-600">{ar ? 'بدء' : 'Démarrer'}</button>
                         )}
                         {prod.status === 'IN_PROGRESS' && (
-                          <button onClick={() => { const q = prompt(ar ? 'الكمية المنتجة الفعلية:' : 'Quantité réelle produite:', String(prod.plannedQty)); if (q === null) return; if (!(Number(q) >= 0) || q.trim() === '') { setError(ar ? 'أدخل كمية صحيحة' : 'Quantité invalide'); return; } updateProductionStatus(prod.id, 'COMPLETED', q); }} className="px-2 py-1 text-xs bg-emerald-500 text-white rounded-lg hover:bg-emerald-600">{ar ? 'إنهاء' : 'Terminer'}</button>
+                          <button onClick={() => setCompleteProd({ id: prod.id, planned: prod.plannedQty })} className="px-2 py-1 text-xs bg-emerald-500 text-white rounded-lg hover:bg-emerald-600">{ar ? 'إنهاء' : 'Terminer'}</button>
                         )}
                         <button onClick={() => openProductionModal(prod)} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500"><Edit2 size={14} /></button>
                         <button onClick={() => deleteProduction(prod.id)} className="p-1.5 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/20 text-red-500"><Trash2 size={14} /></button>
@@ -2048,7 +2057,7 @@ export const CoopPage: React.FC = () => {
               <textarea value={invoiceForm.notes} onChange={e => setInvoiceForm(f => ({ ...f, notes: e.target.value }))} rows={2} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
             </div>
 
-            <button onClick={saveInvoice} className="w-full py-2 bg-indigo-600 text-white rounded-xl font-medium text-sm hover:bg-indigo-700">{ar ? 'حفظ' : 'Enregistrer'}</button>
+            <button onClick={saveInvoice} disabled={submitting} className="disabled:opacity-60 w-full py-2 bg-indigo-600 text-white rounded-xl font-medium text-sm hover:bg-indigo-700">{ar ? 'حفظ' : 'Enregistrer'}</button>
           </div>
         </Modal>
       )}
@@ -2111,7 +2120,7 @@ export const CoopPage: React.FC = () => {
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{ar ? 'ملاحظات' : 'Notes'}</label>
               <textarea value={productionForm.notes} onChange={e => setProductionForm(f => ({ ...f, notes: e.target.value }))} rows={2} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
             </div>
-            <button onClick={saveProduction} className="w-full py-2 bg-teal-600 text-white rounded-xl font-medium text-sm hover:bg-teal-700">{ar ? 'حفظ' : 'Enregistrer'}</button>
+            <button onClick={saveProduction} disabled={submitting} className="disabled:opacity-60 w-full py-2 bg-teal-600 text-white rounded-xl font-medium text-sm hover:bg-teal-700">{ar ? 'حفظ' : 'Enregistrer'}</button>
           </div>
         </Modal>
       )}
@@ -2225,10 +2234,18 @@ export const CoopPage: React.FC = () => {
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{ar ? 'ملاحظات' : 'Notes'}</label>
               <textarea value={saleForm.notes} onChange={e => setSaleForm(f => ({ ...f, notes: e.target.value }))} rows={2} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
             </div>
-            <button onClick={saveSale} className="w-full py-2 bg-emerald-600 text-white rounded-xl font-medium text-sm hover:bg-emerald-700">{ar ? 'حفظ' : 'Enregistrer'}</button>
+            <button onClick={saveSale} disabled={submitting} className="disabled:opacity-60 w-full py-2 bg-emerald-600 text-white rounded-xl font-medium text-sm hover:bg-emerald-700">{ar ? 'حفظ' : 'Enregistrer'}</button>
           </div>
         </Modal>
       )}
+      <QuantityDialog
+        open={!!completeProd}
+        title={ar ? 'إنهاء دورة الإنتاج' : 'Terminer la production'}
+        label={ar ? 'الكمية المنتجة الفعلية' : 'Quantité réelle produite'}
+        initial={completeProd?.planned ?? ''}
+        onCancel={() => setCompleteProd(null)}
+        onConfirm={(q) => { const id = completeProd!.id; setCompleteProd(null); updateProductionStatus(id, 'COMPLETED', String(q)); }}
+      />
     </div>
   );
 };

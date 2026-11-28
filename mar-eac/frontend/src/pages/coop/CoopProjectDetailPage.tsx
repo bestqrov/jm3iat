@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { coopApi, technicalCardApi } from '../../lib/api';
+import { notifyError } from '../../lib/notify';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -106,8 +107,10 @@ export const CoopProjectDetailPage: React.FC = () => {
 
   const confirmDelete = async () => {
     if (!project) return;
-    await coopApi.deleteCoopProject(project.id);
-    navigate('/coop/projects');
+    try {
+      await coopApi.deleteCoopProject(project.id);
+      navigate('/coop/projects');
+    } catch (e: any) { setError(e.response?.data?.message || 'Erreur'); }
   };
 
   const saveTc = async () => {
@@ -117,7 +120,7 @@ export const CoopProjectDetailPage: React.FC = () => {
       await technicalCardApi.save(id, tc);
       setTcSaved(true);
       setTimeout(() => setTcSaved(false), 2000);
-    } catch {}
+    } catch (e) { notifyError(e); }
     setTcSaving(false);
   };
 
@@ -130,7 +133,7 @@ export const CoopProjectDetailPage: React.FC = () => {
       const a = document.createElement('a'); a.href = url;
       a.download = `fiche-technique-${project.title}.pdf`; a.click();
       URL.revokeObjectURL(url);
-    } catch {}
+    } catch (e) { notifyError(e); }
     setTcExporting(false);
   };
 

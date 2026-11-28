@@ -5,6 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { coopApi } from '../../lib/api';
 import { SkeletonList } from '../../components/ui/Skeleton';
 import { Card } from '../../components/ui/Card';
+import { QuantityDialog } from '../../components/ui/QuantityDialog';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -60,6 +61,7 @@ export const CoopProductionPage: React.FC = () => {
   const { lang } = useLanguage();
   const { organization } = useAuth();
   const ar = lang === 'ar';
+  const [completeProd, setCompleteProd] = useState<{ id: string; planned: number } | null>(null);
 
   const fmt = (n: number) => new Intl.NumberFormat(ar ? 'ar-MA' : 'fr-MA', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(n);
   const fmtDate = (d?: string) => d ? new Date(d).toLocaleDateString(ar ? 'ar-MA' : 'fr-FR') : '—';
@@ -331,7 +333,7 @@ export const CoopProductionPage: React.FC = () => {
                       </button>
                     )}
                     {prod.status === 'IN_PROGRESS' && (
-                      <button onClick={() => { const q = prompt(ar ? 'الكمية الفعلية المنتجة:' : 'Quantité réelle produite:', String(prod.plannedQty)); if (q) updateStatus(prod.id, 'COMPLETED', q); }} className="px-3 py-1.5 text-xs bg-emerald-500 text-white rounded-lg hover:bg-emerald-600 font-medium">
+                      <button onClick={() => setCompleteProd({ id: prod.id, planned: prod.plannedQty })} className="px-3 py-1.5 text-xs bg-emerald-500 text-white rounded-lg hover:bg-emerald-600 font-medium">
                         {ar ? '✓ إنهاء' : '✓ Terminer'}
                       </button>
                     )}
@@ -949,6 +951,14 @@ export const CoopProductionPage: React.FC = () => {
           </div>
         </div>
       )}
+      <QuantityDialog
+        open={!!completeProd}
+        title={ar ? 'إنهاء دورة الإنتاج' : 'Terminer la production'}
+        label={ar ? 'الكمية المنتجة الفعلية' : 'Quantité réelle produite'}
+        initial={completeProd?.planned ?? ''}
+        onCancel={() => setCompleteProd(null)}
+        onConfirm={(q) => { const id = completeProd!.id; setCompleteProd(null); updateStatus(id, 'COMPLETED', String(q)); }}
+      />
     </div>
   );
 };

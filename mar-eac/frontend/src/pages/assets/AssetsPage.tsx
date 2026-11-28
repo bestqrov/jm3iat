@@ -9,6 +9,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { formatCurrency } from '../../lib/utils';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { SkeletonList } from '../../components/ui/Skeleton';
+import { notifyError } from '../../lib/notify';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -105,7 +106,7 @@ export const AssetsPage: React.FC = () => {
       const [aRes, sRes] = await Promise.all([assetsApi.getAll(), assetsApi.getStats()]);
       setAssets(aRes.data);
       setStats(sRes.data);
-    } catch {}
+    } catch (e) { notifyError(e); }
     setLoading(false);
   };
 
@@ -156,7 +157,7 @@ export const AssetsPage: React.FC = () => {
       else           await assetsApi.create(payload);
       setShowModal(false);
       await loadAll();
-    } catch {}
+    } catch (e) { notifyError(e); }
     setSaving(false);
   };
 
@@ -166,7 +167,7 @@ export const AssetsPage: React.FC = () => {
       await assetsApi.remove(deletingId);
       setDeletingId(null);
       await loadAll();
-    } catch {}
+    } catch (e) { notifyError(e); }
   };
 
   const fmtCurrency = (v?: number) => v != null ? formatCurrency(v, lang) : '—';

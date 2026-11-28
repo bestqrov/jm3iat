@@ -5,6 +5,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency, formatDate, downloadBlob } from '../../lib/utils';
 import { SkeletonList } from '../../components/ui/Skeleton';
+import { notifyError } from '../../lib/notify';
 
 export const ReportsPage: React.FC = () => {
   const { t, lang } = useLanguage();
@@ -32,7 +33,7 @@ export const ReportsPage: React.FC = () => {
         ? `rapport-activites-${literaryYear}.pdf`
         : `التقرير-الأدبي-${literaryYear}.pdf`;
       downloadBlob(new Blob([res.data], { type: 'application/pdf' }), fname);
-    } catch { } finally { setExportingLit(false); }
+    } catch (e) { notifyError(e); } finally { setExportingLit(false); }
   };
 
   const exportFinancial = async () => {
@@ -40,7 +41,7 @@ export const ReportsPage: React.FC = () => {
       const res = await reportsApi.exportFinancial(exportYear, lang);
       const filename = lang === 'ar' ? `التقرير_المالي_${exportYear}.pdf` : `rapport_financier_${exportYear}.pdf`;
       downloadBlob(new Blob([res.data], { type: 'application/pdf' }), filename);
-    } catch {}
+    } catch (e) { notifyError(e); }
   };
 
   if (loading) return <SkeletonList rows={4} />;
