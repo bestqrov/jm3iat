@@ -41,3 +41,26 @@ describe('DELETE /api/meetings/:id', () => {
     expect((await request(app).delete(`/api/meetings/${m.id}`).set(auth())).status).toBe(200);
   });
 });
+
+describe('autoCancelStaleMeetings', () => {
+  const prisma = require('../config/database');
+  const { autoCancelStaleMeetings } = require('../modules/meetings/meetings.controller');
+  const past = () => new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+
+  it('cancels an empty stale meeting, completes one with a PV, leaves recent ones', async () => {
+    const mk = (body) => request(app).post('/api/meetings').set(auth()).send(body).then((r) => r.body);
+    const empty = await mk({ title: 'فارغ', date: past() });
+    const withPv = await mk({ title: 'بمحضر', date: past() });
+    const recent = await mk({ title: 'قريب', date: new Date() });
+    await prisma.meeting.update({ where: { id: withPv.id }, data: { pvContent: 'محضر' } });
+
+    const r = await autoCancelStaleMeetings();
+    expect(r).toEqual({ completed: 1, cancelled: 1 });
+
+    const st = async (id) => (await prisma.meeting.findUnique({ where: { id } })).status;
+    expect(await st(empty.id)).toBe('CANCELLED');
+    expect(await st(withPv.id)).toBe('COMPLETED');
+    expect(await st(recent.id)).toBe('SCHEDULED');
+    expect(await prisma.notification.count({ where: { link: `/meetings/${empty.id}` } })).toBe(1);
+  });
+});

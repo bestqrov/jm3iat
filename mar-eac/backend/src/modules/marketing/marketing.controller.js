@@ -132,6 +132,7 @@ const deleteCampaign = async (req, res) => {
     await prisma.marketingCampaign.delete({ where: { id: req.params.id } });
     return res.json({ message: 'Campaign deleted' });
   } catch (err) {
+    if (err.code === 'P2025') return res.status(404).json({ message: 'Campaign not found' });
     return res.status(500).json({ message: 'Server error' });
   }
 };

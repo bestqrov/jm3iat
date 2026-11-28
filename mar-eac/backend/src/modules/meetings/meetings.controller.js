@@ -513,15 +513,58 @@ const generatePV = async (req, res) => {
   }
 };
 
-// Auto-cancel meetings whose date has passed by more than 1 day and are still SCHEDULED
+// Daily cleanup of meetings left open 1+ day past their date.
+// A meeting is only cancelled when nothing shows it took place:
+//  - IN_PROGRESS, or has a PV / a present attendee / a decision  -> COMPLETED
+//  - SCHEDULED with no such evidence                            -> CANCELLED
+// Each affected organization gets an in-app notification so nothing changes silently.
 const autoCancelStaleMeetings = async () => {
   const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  const { count } = await prisma.meeting.updateMany({
-    where: { status: 'SCHEDULED', date: { lt: oneDayAgo } },
-    data: { status: 'CANCELLED' },
+  const stale = await prisma.meeting.findMany({
+    where: { status: { in: ['SCHEDULED', 'IN_PROGRESS'] }, date: { lt: oneDayAgo } },
+    select: {
+      id: true, organizationId: true, title: true, status: true, pvUrl: true, pvContent: true,
+      _count: { select: { decisions: true, attendances: { where: { present: true } } } },
+    },
   });
-  if (count) console.log(`[meetings auto-cancel] cancelled ${count} stale meeting(s)`);
-  return count;
+
+  const completed = [];
+  const cancelled = [];
+  for (const m of stale) {
+    const held = m.status === 'IN_PROGRESS' || !!m.pvUrl || !!m.pvContent
+      || m._count.decisions > 0 || m._count.attendances > 0;
+    (held ? completed : cancelled).push(m);
+  }
+
+  if (completed.length) {
+    await prisma.meeting.updateMany({ where: { id: { in: completed.map(m => m.id) } }, data: { status: 'COMPLETED' } });
+  }
+  if (cancelled.length) {
+    await prisma.meeting.updateMany({ where: { id: { in: cancelled.map(m => m.id) } }, data: { status: 'CANCELLED' } });
+  }
+
+  const notifications = [
+    ...completed.map(m => ({
+      organizationId: m.organizationId, type: 'INFO', link: `/meetings/${m.id}`,
+      title: `Meeting marked as completed: ${m.title}`,
+      titleAr: `تم اعتبار الاجتماع منعقداً: ${m.title}`,
+      body: 'Its date has passed and it has attendance, decisions or a PV.',
+      bodyAr: 'فات تاريخه وتوجد له حضور أو قرارات أو محضر.',
+    })),
+    ...cancelled.map(m => ({
+      organizationId: m.organizationId, type: 'WARNING', link: `/meetings/${m.id}`,
+      title: `Meeting auto-cancelled: ${m.title}`,
+      titleAr: `تم إلغاء الاجتماع تلقائياً: ${m.title}`,
+      body: 'Its date passed with no attendance, decisions or PV. Reopen it if it was actually held.',
+      bodyAr: 'فات تاريخه بدون حضور أو قرارات أو محضر. يمكنك تغيير حالته إذا انعقد فعلاً.',
+    })),
+  ];
+  if (notifications.length) await prisma.notification.createMany({ data: notifications });
+
+  if (stale.length) {
+    console.log(`[meetings auto-close] completed ${completed.length}, cancelled ${cancelled.length}`);
+  }
+  return { completed: completed.length, cancelled: cancelled.length };
 };
 
 const getStats = async (req, res) => {

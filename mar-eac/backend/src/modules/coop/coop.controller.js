@@ -4,6 +4,23 @@ const prisma = require('../../config/database');
 
 const orgId = (req) => req.organization.id;
 
+// Tenant guard: ensures a record belongs to the caller's organization.
+// Sends 404 and returns false when it does not.
+async function owned(model, req, res, id = req.params.id) {
+  const found = await prisma[model].findFirst({ where: { id, organizationId: orgId(req) }, select: { id: true } });
+  if (!found) { res.status(404).json({ message: 'Not found' }); return false; }
+  return true;
+}
+
+// Validates that every referenced id (productId / clientId from the body) belongs to the org.
+async function refsOwned(model, ids, req) {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (!unique.length) return true;
+  const n = await prisma[model].count({ where: { id: { in: unique }, organizationId: orgId(req) } });
+  return n === unique.length;
+}
+const badRef = (res) => res.status(400).json({ message: 'Invalid reference' });
+
 // Compute current stock level for each product
 async function computeStock(organizationId) {
   const movements = await prisma.coopStockMovement.findMany({ where: { organizationId } });
@@ -107,6 +124,7 @@ exports.createProduct = async (req, res) => {
 
 exports.updateProduct = async (req, res) => {
   try {
+    if (!(await owned('coopStockProduct', req, res))) return;
     const { name, nameAr, unit, category, description, isActive } = req.body;
     const product = await prisma.coopStockProduct.update({
       where: { id: req.params.id },
@@ -120,6 +138,7 @@ exports.updateProduct = async (req, res) => {
 
 exports.deleteProduct = async (req, res) => {
   try {
+    if (!(await owned('coopStockProduct', req, res))) return;
     await prisma.coopStockProduct.delete({ where: { id: req.params.id } });
     res.json({ ok: true });
   } catch (err) {
@@ -149,6 +168,9 @@ exports.createMovement = async (req, res) => {
   try {
     const { productId, type, quantity, unitPrice, date, reference, notes } = req.body;
     if (!productId || !type || !quantity) return res.status(400).json({ message: 'productId, type, quantity required' });
+    if (!['IN', 'OUT', 'ADJUST'].includes(type)) return res.status(400).json({ message: 'Invalid type' });
+    if (!(parseFloat(quantity) > 0) && type !== 'ADJUST') return res.status(400).json({ message: 'quantity must be > 0' });
+    if (!(await refsOwned('coopStockProduct', [productId], req))) return badRef(res);
     const movement = await prisma.coopStockMovement.create({
       data: {
         organizationId: orgId(req),
@@ -169,6 +191,7 @@ exports.createMovement = async (req, res) => {
 
 exports.deleteMovement = async (req, res) => {
   try {
+    if (!(await owned('coopStockMovement', req, res))) return;
     await prisma.coopStockMovement.delete({ where: { id: req.params.id } });
     res.json({ ok: true });
   } catch (err) {
@@ -221,6 +244,7 @@ exports.upsertMemberShare = async (req, res) => {
 
 exports.deleteMemberShare = async (req, res) => {
   try {
+    if (!(await owned('coopMemberShare', req, res))) return;
     await prisma.coopMemberShare.delete({ where: { id: req.params.id } });
     res.json({ ok: true });
   } catch (err) {
@@ -251,6 +275,7 @@ exports.createInvoice = async (req, res) => {
   try {
     const { type = 'FACTURE', clientName, clientPhone, clientAddress, date, dueDate, notes, items = [] } = req.body;
     if (!clientName) return res.status(400).json({ message: 'clientName required' });
+    if (!(await refsOwned('coopStockProduct', items.map(i => i.productId), req))) return badRef(res);
     const number = await nextInvoiceNumber(orgId(req), type);
     const totalAmount = items.reduce((s, item) => s + (parseFloat(item.quantity) * parseFloat(item.unitPrice)), 0);
     const invoice = await prisma.coopInvoice.create({
@@ -285,6 +310,8 @@ exports.createInvoice = async (req, res) => {
 
 exports.updateInvoice = async (req, res) => {
   try {
+    if (!(await owned('coopInvoice', req, res))) return;
+    if (Array.isArray(req.body.items) && !(await refsOwned('coopStockProduct', req.body.items.map(i => i.productId), req))) return badRef(res);
     const { clientName, clientPhone, clientAddress, status, date, dueDate, notes, items } = req.body;
     const data = { clientName, clientPhone, clientAddress, status, notes };
     if (date) data.date = new Date(date);
@@ -315,6 +342,7 @@ exports.updateInvoice = async (req, res) => {
 
 exports.deleteInvoice = async (req, res) => {
   try {
+    if (!(await owned('coopInvoice', req, res))) return;
     await prisma.coopInvoice.delete({ where: { id: req.params.id } });
     res.json({ ok: true });
   } catch (err) {
@@ -410,6 +438,7 @@ exports.createBoardMeeting = async (req, res) => {
 
 exports.updateBoardMeeting = async (req, res) => {
   try {
+    if (!(await owned('meeting', req, res))) return;
     const { title, date, location, agenda, pvContent, status } = req.body;
     const meeting = await prisma.meeting.update({
       where: { id: req.params.id },
@@ -429,6 +458,7 @@ exports.updateBoardMeeting = async (req, res) => {
 
 exports.deleteBoardMeeting = async (req, res) => {
   try {
+    if (!(await owned('meeting', req, res))) return;
     await prisma.decision.deleteMany({ where: { meetingId: req.params.id } });
     await prisma.meeting.delete({ where: { id: req.params.id } });
     res.json({ ok: true });
@@ -437,6 +467,7 @@ exports.deleteBoardMeeting = async (req, res) => {
 
 exports.addBoardDecision = async (req, res) => {
   try {
+    if (!(await owned('meeting', req, res))) return;
     const { description, assignedTo, dueDate } = req.body;
     const decision = await prisma.decision.create({
       data: {
@@ -454,6 +485,9 @@ exports.addBoardDecision = async (req, res) => {
 exports.updateBoardDecision = async (req, res) => {
   try {
     const { status, description } = req.body;
+    if (!(await owned('meeting', req, res))) return;
+    const dec = await prisma.decision.findFirst({ where: { id: req.params.decisionId, meetingId: req.params.id } });
+    if (!dec) return res.status(404).json({ message: 'Not found' });
     const d = await prisma.decision.update({
       where: { id: req.params.decisionId },
       data: { ...(status && { status }), ...(description && { description }) },
@@ -519,6 +553,7 @@ exports.createCoopProject = async (req, res) => {
 
 exports.updateCoopProject = async (req, res) => {
   try {
+    if (!(await owned('project', req, res))) return;
     const { title, type, status, description, location, code, manager,
             generalGoal, specificGoals, beneficiaries, partnerName, budget, startDate, endDate } = req.body;
     const project = await prisma.project.update({
@@ -545,6 +580,7 @@ exports.updateCoopProject = async (req, res) => {
 
 exports.deleteCoopProject = async (req, res) => {
   try {
+    if (!(await owned('project', req, res))) return;
     await prisma.project.delete({ where: { id: req.params.id } });
     res.json({ ok: true });
   } catch (err) { res.status(500).json({ message: err.message }); }
@@ -579,6 +615,7 @@ exports.getProductions = async (req, res) => {
 exports.createProduction = async (req, res) => {
   try {
     const { productId, productName, plannedQty, productionCost, startDate, endDate, notes, inputs = [] } = req.body;
+    if (!(await refsOwned('coopStockProduct', [productId, ...inputs.map(i => i.productId)], req))) return badRef(res);
     const batchNumber = await nextBatchNumber(orgId(req));
     // Auto-calculate cost from inputs when inputs have prices
     const inputsTotal = inputs.reduce((s, i) => s + (parseFloat(i.quantity) || 0) * (parseFloat(i.unitPrice) || 0), 0);
@@ -615,6 +652,7 @@ exports.updateProduction = async (req, res) => {
     const { productId, productName, plannedQty, actualQty, productionCost, startDate, endDate, notes, status, inputs } = req.body;
     const existing = await prisma.coopProduction.findFirst({ where: { id: req.params.id, organizationId: orgId(req) } });
     if (!existing) return res.status(404).json({ message: 'Not found' });
+    if (!(await refsOwned('coopStockProduct', [productId, ...(Array.isArray(inputs) ? inputs.map(i => i.productId) : [])], req))) return badRef(res);
 
     const wasCompleted = existing.status === 'COMPLETED';
     const nowCompleted = status === 'COMPLETED';
@@ -700,6 +738,13 @@ exports.updateProduction = async (req, res) => {
 
 exports.deleteProduction = async (req, res) => {
   try {
+    if (!(await owned('coopProduction', req, res))) return;
+    const prodToDelete = await prisma.coopProduction.findUnique({ where: { id: req.params.id } });
+    if (prodToDelete.status === 'COMPLETED') {
+      await prisma.coopStockMovement.deleteMany({
+        where: { organizationId: orgId(req), reference: prodToDelete.batchNumber, type: 'IN' },
+      });
+    }
     await prisma.coopProduction.delete({ where: { id: req.params.id } });
     res.json({ ok: true });
   } catch (err) { res.status(500).json({ message: err.message }); }
@@ -731,6 +776,7 @@ exports.createClient = async (req, res) => {
 
 exports.updateClient = async (req, res) => {
   try {
+    if (!(await owned('coopClient', req, res))) return;
     const { name, phone, email, address, city, notes } = req.body;
     const client = await prisma.coopClient.update({
       where: { id: req.params.id },
@@ -742,6 +788,7 @@ exports.updateClient = async (req, res) => {
 
 exports.deleteClient = async (req, res) => {
   try {
+    if (!(await owned('coopClient', req, res))) return;
     await prisma.coopClient.delete({ where: { id: req.params.id } });
     res.json({ ok: true });
   } catch (err) { res.status(500).json({ message: err.message }); }
@@ -788,8 +835,12 @@ exports.getSalesStats = async (req, res) => {
 exports.createSale = async (req, res) => {
   try {
     const { clientId, clientName, date, paymentMethod, discount, paidAmount, notes, items = [] } = req.body;
+    if (!(await refsOwned('coopClient', [clientId], req))) return badRef(res);
+    if (!(await refsOwned('coopStockProduct', items.map(i => i.productId), req))) return badRef(res);
     const saleNumber = await nextSaleNumber(orgId(req));
-    const totalAmount = items.reduce((a, i) => a + (parseFloat(i.subtotal) || 0), 0) - (parseFloat(discount) || 0);
+    // Subtotals are recomputed server-side; never trust client-sent totals
+    const lineTotal = (i) => (parseFloat(i.quantity) || 0) * (parseFloat(i.unitPrice) || 0);
+    const totalAmount = Math.max(0, items.reduce((a, i) => a + lineTotal(i), 0) - (parseFloat(discount) || 0));
 
     const sale = await prisma.coopSale.create({
       data: {
@@ -809,7 +860,7 @@ exports.createSale = async (req, res) => {
             description: i.description,
             quantity:    parseFloat(i.quantity) || 0,
             unitPrice:   parseFloat(i.unitPrice) || 0,
-            subtotal:    parseFloat(i.subtotal) || 0,
+            subtotal:    lineTotal(i),
           })),
         },
       },
@@ -822,8 +873,16 @@ exports.createSale = async (req, res) => {
 exports.updateSale = async (req, res) => {
   try {
     const { clientId, clientName, date, status, paymentMethod, discount, paidAmount, notes } = req.body;
-    const existing = await prisma.coopSale.findFirst({ where: { id: req.params.id, organizationId: orgId(req) } });
+    const existing = await prisma.coopSale.findFirst({ where: { id: req.params.id, organizationId: orgId(req) }, include: { items: true } });
     if (!existing) return res.status(404).json({ message: 'Not found' });
+    if (!(await refsOwned('coopClient', [clientId], req))) return badRef(res);
+    if (existing.status === 'COMPLETED' && status && status !== 'COMPLETED') {
+      // Reverting a confirmed sale: give the stock back
+      await prisma.coopStockMovement.deleteMany({
+        where: { organizationId: orgId(req), reference: existing.saleNumber, type: 'OUT' },
+      });
+    }
+    const itemsTotal = existing.items.reduce((a, i) => a + i.subtotal, 0);
 
     const wasCompleted = existing.status === 'COMPLETED';
     const nowCompleted = status === 'COMPLETED';
@@ -836,7 +895,10 @@ exports.updateSale = async (req, res) => {
         ...(date          !== undefined && { date: date ? new Date(date) : null }),
         ...(status        !== undefined && { status }),
         ...(paymentMethod !== undefined && { paymentMethod }),
-        ...(discount      !== undefined && { discount: parseFloat(discount) }),
+        ...(discount      !== undefined && {
+          discount: parseFloat(discount) || 0,
+          totalAmount: Math.max(0, itemsTotal - (parseFloat(discount) || 0)),
+        }),
         ...(paidAmount    !== undefined && { paidAmount: parseFloat(paidAmount) }),
         ...(notes         !== undefined && { notes }),
       },
@@ -869,6 +931,13 @@ exports.updateSale = async (req, res) => {
 
 exports.deleteSale = async (req, res) => {
   try {
+    if (!(await owned('coopSale', req, res))) return;
+    const saleToDelete = await prisma.coopSale.findUnique({ where: { id: req.params.id } });
+    if (saleToDelete.status === 'COMPLETED') {
+      await prisma.coopStockMovement.deleteMany({
+        where: { organizationId: orgId(req), reference: saleToDelete.saleNumber, type: 'OUT' },
+      });
+    }
     await prisma.coopSale.delete({ where: { id: req.params.id } });
     res.json({ ok: true });
   } catch (err) { res.status(500).json({ message: err.message }); }
