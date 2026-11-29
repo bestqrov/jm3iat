@@ -491,7 +491,7 @@ export const CoopLandingPage: React.FC = () => {
 
       {/* ── Footer ── */}
       <footer className="bg-gray-900 text-white py-10 px-4 text-center text-sm text-gray-400">
-        <p className="mb-2">Minassatona · {isAr ? 'للتعاونيات والجمعيات المغربية' : 'Pour les coopératives & associations marocaines'}</p>
+        <p className="mb-2">Minassatona · {isAr ? 'فضاء التعاونيات المغربية' : 'Espace des coopératives marocaines'}</p>
         <div className="flex justify-center gap-4 flex-wrap">
           <Link to="/" className="hover:text-white">{isAr ? 'الرئيسية' : 'Accueil'}</Link>
           <Link to="/login" className="hover:text-white">{isAr ? 'تسجيل الدخول' : 'Connexion'}</Link>

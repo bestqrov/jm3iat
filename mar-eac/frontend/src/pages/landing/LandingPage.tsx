@@ -288,12 +288,12 @@ export const LandingPage: React.FC = () => {
     ? [
         { icon: 'Users',    title: 'رئيس الجمعية وأعضاء المكتب', text: 'الأعضاء والانخراطات والاجتماعات والمحاضر والتصويت في مكان واحد، مع تقارير أدبية جاهزة للجمع العام.' },
         { icon: 'DollarSign', title: 'أمين المال',                  text: 'تسجيل المداخيل والمصاريف مع الوصولات، رصيد افتتاحي وختامي لكل سنة، واشتراكات الأعضاء تُسجَّل تلقائياً.' },
-        { icon: 'Droplets', title: 'جمعيات الماء والتعاونيات',     text: 'قراءات العدادات والفواتير، أو الإنتاج والمخزون والمبيعات والفواتير المرقمة سنوياً — حسب نشاطك.' },
+        { icon: 'Droplets', title: 'جمعيات الماء والجمعيات الإنتاجية', text: 'قراءات العدادات وفواتير الماء، أو الإنتاج والمبيعات والزبناء — حسب نشاط جمعيتك.' },
       ]
     : [
         { icon: 'Users',    title: 'Président et membres du bureau', text: 'Membres, adhésions, réunions, PV et votes au même endroit, avec un rapport moral prêt pour l\'assemblée générale.' },
         { icon: 'DollarSign', title: 'Trésorier',                    text: 'Recettes et dépenses avec justificatifs, solde d\'ouverture et de clôture par année, cotisations enregistrées automatiquement.' },
-        { icon: 'Droplets', title: 'Associations de l\'eau et coopératives', text: 'Relevés de compteurs et factures, ou production, stock, ventes et factures numérotées par année — selon votre activité.' },
+        { icon: 'Droplets', title: 'Associations de l\'eau et associations productives', text: 'Relevés de compteurs et factures d\'eau, ou production, ventes et clients — selon l\'activité de votre association.' },
       ];
 
   const faqItems = isAr
@@ -931,173 +931,19 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* ── COOPERATIVES SECTION ── */}
-      <section id="cooperatives" className="py-24 bg-gray-50 dark:bg-gray-900 overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-          {/* Pain point header */}
-          <div className="text-center mb-16">
-            <span className="inline-block bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 text-xs font-semibold px-3 py-1 rounded-full mb-4">
-              {isAr ? 'للتعاونيات والجمعيات الإنتاجية' : 'Pour les coopératives & associations productives'}
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white mb-4">
-              {isAr
-                ? 'سيّروا تعاونيتكم بذكاء 🤝'
-                : 'Gérez votre coopérative intelligemment 🤝'}
-            </h2>
-            <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-              {isAr
-                ? 'المشكلة الكبرى لكل تعاونية: التسيير الإداري والمالي مبعثر وصعب التتبع. نحن حللنا هذه المعادلة.'
-                : 'Le vrai défi de chaque coopérative : une gestion administrative et financière éparpillée, difficile à suivre. Nous avons résolu cette équation.'}
-            </p>
-          </div>
-
-          {/* Problem vs Solution */}
-          <div className="grid md:grid-cols-2 gap-8 mb-16">
-            {/* Problem */}
-            <div className="bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-800 rounded-2xl p-8">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 bg-red-100 dark:bg-red-900/30 rounded-xl flex items-center justify-center text-xl">😰</div>
-                <h3 className="font-bold text-red-800 dark:text-red-300 text-lg">
-                  {isAr ? 'الواقع المؤلم قبل المنصة' : 'La réalité difficile avant la plateforme'}
-                </h3>
-              </div>
-              <ul className="space-y-3">
-                {(isAr ? [
-                  'وثائق ومحاضر مبعثرة بين الأوراق والملفات',
-                  'صعوبة تتبع من دفع ومن لم يدفع',
-                  'لا وجود رقمي — لا تسيير موحّد للأعضاء والمكتب',
-                  'حساب المالية والإنتاج يدوياً وبدون تقارير دقيقة',
-                  'ضياع الوقت في الإدارة بدل التركيز على التعاونية',
-                ] : [
-                  'Documents et PV éparpillés entre papiers et dossiers',
-                  'Difficile de suivre qui a payé et qui ne l\'a pas fait',
-                  'Aucune gestion digitale unifiée des membres et du bureau',
-                  'Finances et production calculées à la main, sans rapports précis',
-                  'Temps perdu en gestion administrative',
-                ]).map((item, i) => (
-                  <li key={i} className="flex items-start gap-3 text-sm text-red-700 dark:text-red-300">
-                    <span className="text-red-400 mt-0.5 flex-shrink-0">✗</span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
+      {/* ── COOPERATIVES: they have their own page ── */}
+      <section id="cooperatives" className="py-12 bg-emerald-50 dark:bg-emerald-900/10">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row items-center gap-4 rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-gray-900 p-6">
+            <div className="text-4xl">🌱</div>
+            <div className="flex-1 text-center sm:text-start">
+              <p className="font-bold text-gray-900 dark:text-white">{isAr ? 'تسيّر تعاونية؟' : 'Vous gérez une coopérative ?'}</p>
+              <p className="text-sm text-gray-600 dark:text-gray-400">{isAr ? 'لدينا فضاء مخصص للتعاونيات: الحصص، الإنتاج، المخزون، المبيعات، الفواتير وملف المحاسب.' : 'Un espace dédié aux coopératives : parts sociales, production, stock, ventes, factures et dossier comptable.'}</p>
             </div>
-
-            {/* Solution */}
-            <div className="bg-emerald-50 dark:bg-emerald-900/10 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-8">
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 bg-emerald-100 dark:bg-emerald-900/30 rounded-xl flex items-center justify-center text-xl">🚀</div>
-                <h3 className="font-bold text-emerald-800 dark:text-emerald-300 text-lg">
-                  {isAr ? 'مع منصتنا — بسيط وذكي' : 'Avec notre plateforme — simple & intelligent'}
-                </h3>
-              </div>
-              <ul className="space-y-3">
-                {(isAr ? [
-                  'كل الأعضاء والمكتب الإداري في مكان واحد',
-                  'محاضر الاجتماعات تُنشأ وتُحفظ تلقائياً',
-                  'تتبع المالية والانخراطات والمدفوعات في الوقت الفعلي',
-                  'تتبع الإنتاج والمخزون والمبيعات بدقة',
-                  'تقارير جاهزة بصيغة PDF في أي وقت',
-                  'المزيد لتكتشفه…',
-                ] : [
-                  'Tous les membres et le bureau administratif au même endroit',
-                  'Les PV de réunions sont générés et archivés automatiquement',
-                  'Suivi des finances, adhésions et paiements en temps réel',
-                  'Suivi précis de la production, du stock et des ventes',
-                  'Rapports PDF prêts à tout moment',
-                  'Et bien plus à découvrir…',
-                ]).map((item, i) => (
-                  <li key={i} className="flex items-start gap-3 text-sm text-emerald-700 dark:text-emerald-300">
-                    <CheckCircle size={15} className="text-emerald-500 mt-0.5 flex-shrink-0" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <Link to="/cooperatives" className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold whitespace-nowrap">
+              {isAr ? 'اكتشف فضاء التعاونيات' : 'Découvrir l’espace coopératives'}
+            </Link>
           </div>
-
-          {/* How it works — 3 steps */}
-          <div className="mb-16">
-            <h3 className="text-center text-xl font-bold text-gray-900 dark:text-white mb-10">
-              {isAr ? 'كيف يعمل النظام؟ — 3 خطوات فقط' : 'Comment ça marche ? — 3 étapes seulement'}
-            </h3>
-            <div className="grid sm:grid-cols-3 gap-6 relative">
-              {/* connector line */}
-              <div className="hidden sm:block absolute top-10 left-1/6 right-1/6 h-0.5 bg-emerald-200 dark:bg-emerald-800 z-0" style={{ left: '20%', right: '20%' }} />
-              {(isAr ? [
-                { step: '١', icon: '✅', title: 'سجّل تعاونيتك', desc: 'أنشئ حسابك، أضف معلومات تعاونيتك، واحصل على الموافقة — في دقائق' },
-                { step: '٢', icon: '👥', title: 'أضف الأعضاء والمكتب', desc: 'أضف الأعضاء، حدّد المكتب الإداري (الرئيس، الكاتب، الأمين...) وباقي المعلومات' },
-                { step: '٣', icon: '📊', title: 'سيّر تعاونيتك يومياً', desc: 'الاجتماعات، المحاضر، المشاريع، الإنتاج، والمالية — كل شيء من لوحة تحكم واحدة' },
-              ] : [
-                { step: '1', icon: '✅', title: 'Inscrivez votre coopérative', desc: 'Créez votre compte, ajoutez les informations de votre coopérative, obtenez l\'approbation — en quelques minutes' },
-                { step: '2', icon: '👥', title: 'Ajoutez membres & bureau', desc: 'Ajoutez vos adhérents, définissez le bureau administratif (président, secrétaire, trésorier...) et le reste' },
-                { step: '3', icon: '📊', title: 'Gérez au quotidien', desc: 'Réunions, PV, projets, production et finances — tout depuis un seul tableau de bord' },
-              ]).map((s, i) => (
-                <div key={i} className="relative z-10 flex flex-col items-center text-center bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-6 shadow-sm">
-                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white font-black text-lg mb-4 shadow-lg">
-                    {s.step}
-                  </div>
-                  <div className="text-3xl mb-3">{s.icon}</div>
-                  <h4 className="font-bold text-gray-900 dark:text-white mb-2">{s.title}</h4>
-                  <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">{s.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Key stats / proof */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-14">
-            {(isAr ? [
-              { value: 'FA-2026-001', label: 'فواتير مرقمة سنوياً', icon: '🧾' },
-              { value: '0 درهم', label: 'لا رسوم تقنية للإعداد', icon: '🆓' },
-              { value: '∞', label: 'أعضاء بدون حد أقصى', icon: '👥' },
-              { value: '24/7', label: 'لوحة التحكم متاحة دائماً', icon: '🟢' },
-            ] : [
-              { value: 'FA-2026-001', label: 'Factures numérotées par année', icon: '🧾' },
-              { value: '0 MAD', label: 'Zéro frais technique', icon: '🆓' },
-              { value: '∞', label: 'Membres sans limite', icon: '👥' },
-              { value: '24/7', label: 'Tableau de bord toujours accessible', icon: '🟢' },
-            ]).map((stat, i) => (
-              <div key={i} className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-5 text-center shadow-sm">
-                <div className="text-3xl mb-2">{stat.icon}</div>
-                <p className="text-2xl font-extrabold text-gray-900 dark:text-white">{stat.value}</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-snug">{stat.label}</p>
-              </div>
-            ))}
-          </div>
-
-          {/* CTA */}
-          <div className="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-3xl p-10 text-center text-white relative overflow-hidden">
-            <div className="absolute inset-0 opacity-10">
-              {[...Array(5)].map((_, i) => (
-                <div key={i} className="absolute rounded-full bg-white"
-                  style={{ width: 80 + i * 60, height: 80 + i * 60, top: `${-10 + i * 20}%`, right: `${-5 + i * 20}%` }} />
-              ))}
-            </div>
-            <div className="relative z-10">
-              <p className="text-emerald-100 text-sm font-medium mb-2">
-                {isAr ? '🌱 حصري للتعاونيات والجمعيات الإنتاجية' : '🌱 Exclusif coopératives & associations productives'}
-              </p>
-              <h3 className="text-2xl sm:text-3xl font-extrabold mb-3">
-                {isAr
-                  ? 'سيّروا تعاونيتكم — نحن نتكفل بالباقي'
-                  : 'Gérez votre coopérative — nous gérons le reste'}
-              </h3>
-              <p className="text-emerald-100 max-w-xl mx-auto mb-8 text-sm leading-relaxed">
-                {isAr
-                  ? 'انضم إلى المنصة اليوم، أضف أعضاء تعاونيتك، وابدأ في تسييرها رقمياً. تجربة مجانية 15 يوم بدون أي التزام.'
-                  : 'Rejoignez la plateforme aujourd\'hui, ajoutez les membres de votre coopérative et commencez à la gérer numériquement. Essai gratuit 15 jours sans engagement.'}
-              </p>
-              <div className="flex flex-wrap justify-center gap-4">
-                <Link to="/register"
-                  className="inline-flex items-center gap-2 bg-white text-emerald-700 font-bold px-7 py-3 rounded-xl text-sm hover:shadow-lg transition-all hover:-translate-y-0.5">
-                  {isAr ? 'ابدأ مجاناً الآن ←' : 'Commencer gratuitement →'}
-                </Link>
-              </div>
-            </div>
-          </div>
-
         </div>
       </section>
 
@@ -1179,7 +1025,7 @@ export const LandingPage: React.FC = () => {
             {isAr ? 'ابدأ اليوم وخلي جمعيتك تتطور' : "Commencez aujourd'hui et développez votre association"}
           </h2>
           <p className="text-primary-200 text-lg mb-10">
-            {isAr ? 'سجّل جمعيتك أو تعاونيتك وجرّب كل المميزات مجاناً لمدة 15 يوماً' : 'Inscrivez votre association ou coopérative et testez tout gratuitement pendant 15 jours'}
+            {isAr ? 'سجّل جمعيتك وجرّب كل المميزات مجاناً لمدة 15 يوماً' : 'Inscrivez votre association et testez tout gratuitement pendant 15 jours'}
           </p>
           <div className={`flex flex-col sm:flex-row items-center justify-center gap-4`}>
             <Link
@@ -1208,7 +1054,7 @@ export const LandingPage: React.FC = () => {
               <div>
                 <div className="font-bold text-white">Minassatona</div>
                 <div className="text-xs text-gray-500">
-                  {isAr ? 'تدبير الجمعيات والتعاونيات المغربية' : 'Tadbir — Gestion des associations et coopératives marocaines'}
+                  {isAr ? 'تدبير الجمعيات المغربية' : 'Gestion des associations marocaines'}
                 </div>
               </div>
             </div>
