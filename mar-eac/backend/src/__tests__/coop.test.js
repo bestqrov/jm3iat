@@ -74,3 +74,23 @@ describe('Coop sales logic', () => {
     expect(await stockOf(A, p.id)).toBe(10);
   });
 });
+
+describe('Accountant file', () => {
+  it('exports a yearly Excel workbook with all sheets', async () => {
+    const ExcelJS = require('exceljs');
+    const { body: p } = await request(app).post('/api/coop/products').set(A.h).send({ name: 'زيت' });
+    await request(app).post('/api/coop/movements').set(A.h).send({ productId: p.id, type: 'IN', quantity: 10, unitPrice: 50 });
+    const { body: s } = await request(app).post('/api/coop/sales').set(A.h).send({ clientName: 'c', items: [{ productId: p.id, description: 'زيت', quantity: 2, unitPrice: 100 }] });
+    await request(app).put(`/api/coop/sales/${s.id}`).set(A.h).send({ status: 'COMPLETED' });
+    const res = await request(app).get(`/api/coop/accounting-export?year=${new Date().getFullYear()}`).set(A.h)
+      .buffer(true).parse((r, cb) => { const d = []; r.on('data', (c) => d.push(c)); r.on('end', () => cb(null, Buffer.concat(d))); });
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toMatch(/spreadsheetml/);
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(res.body);
+    expect(wb.worksheets.map((w) => w.name)).toEqual(expect.arrayContaining(['Synthèse - ملخص', 'Factures - الفواتير', 'Ventes - المبيعات', 'Stock au 31-12 - المخزون', 'Parts sociales - الحصص']));
+    const stock = wb.getWorksheet('Stock au 31-12 - المخزون');
+    expect(stock.getRow(2).getCell(4).value).toBe(8);     // 10 in - 2 sold
+    expect(stock.getRow(2).getCell(6).value).toBe(400);   // 8 × 50
+  });
+});

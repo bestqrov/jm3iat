@@ -9,6 +9,7 @@ router.use(auth, tenant, requireModule('COOP'), requireOrgRoleForWrites('TREASUR
 
 // Stats
 router.get('/stats', ctrl.getStats);
+router.get('/accounting-export', ctrl.accountingExport); // Excel file for the accountant
 
 // Stock Products
 router.get('/products',          ctrl.getProducts);

@@ -1,12 +1,13 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  LayoutDashboard, Package, ArrowDownUp, Users, FileText,
+  LayoutDashboard, Package, ArrowDownUp, Users, FileText, FolderDown,
   BarChart2, Plus, Trash2, Edit2, X,
   TrendingUp, AlertCircle, CheckCircle, Clock, Store,
   Briefcase, CalendarDays, ChevronDown, ChevronRight,
 } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { notifyError } from '../../lib/notify';
 import { useAuth } from '../../contexts/AuthContext';
 import { coopApi, membersApi, authApi } from '../../lib/api';
 import { translations } from '../../i18n';
@@ -125,7 +126,19 @@ export const CoopPage: React.FC = () => {
   const [tab, setTab] = useState<Tab>(validTabs.includes(initialTab as Tab) ? initialTab as Tab : 'dashboard');
   const [showTypeSelector, setShowTypeSelector] = useState(false);
   const [savingType, setSavingType] = useState(false);
-  const [submitting, setSubmitting] = useState(false); // blocks double-submit on save buttons
+  const [submitting, setSubmitting] = useState(false);
+  const [exportYear, setExportYear] = useState(new Date().getFullYear());
+  const [exporting, setExporting] = useState(false);
+  const downloadAccountingFile = async () => {
+    setExporting(true);
+    try {
+      const r = await coopApi.accountingExport(exportYear);
+      const url = URL.createObjectURL(r.data as Blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `dossier-comptable-${exportYear}.xlsx`; a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) { notifyError(e); } finally { setExporting(false); }
+  }; // blocks double-submit on save buttons
   const [completeProd, setCompleteProd] = useState<{ id: string; planned: number } | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
@@ -561,6 +574,17 @@ export const CoopPage: React.FC = () => {
               </button>
             )}
           </div>
+        </div>
+        {/* Accountant file: one Excel workbook with the whole year */}
+        <div className="flex items-center gap-1.5 flex-shrink-0">
+          <select value={exportYear} onChange={(e) => setExportYear(Number(e.target.value))}
+            className="text-xs rounded-lg bg-white/20 text-white border border-white/30 px-2 py-1.5 [&>option]:text-gray-900">
+            {[0, 1, 2].map((k) => { const y = new Date().getFullYear() - k; return <option key={y} value={y}>{y}</option>; })}
+          </select>
+          <button onClick={downloadAccountingFile} disabled={exporting}
+            className="flex items-center gap-1.5 text-xs font-semibold bg-white text-teal-700 hover:bg-teal-50 px-3 py-1.5 rounded-lg disabled:opacity-60">
+            <FolderDown size={14} />{exporting ? (ar ? 'جاري التحضير...' : 'Préparation...') : (ar ? 'ملف المحاسب' : 'Dossier comptable')}
+          </button>
         </div>
         {organization && ((organization as any).ice || (organization as any).identifiantFiscal) && (
           <div className="text-xs text-teal-100 text-end hidden sm:block">

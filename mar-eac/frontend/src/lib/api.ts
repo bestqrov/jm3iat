@@ -551,6 +551,7 @@ export const sportsApi = {
 // ---- Cooperatives ----
 export const coopApi = {
   getStats:    ()                              => api.get('/coop/stats'),
+  accountingExport: (year: number)             => api.get('/coop/accounting-export', { params: { year }, responseType: 'blob' }),
   getReports:  ()                              => api.get('/coop/reports'),
   // Products
   getProducts:    ()                           => api.get('/coop/products'),

@@ -1092,3 +1092,137 @@ exports.deleteSale = async (req, res) => {
     res.json({ ok: true });
   } catch (err) { serverError(res, err); }
 };
+
+// ══════════════════════════════════════════════════════════════════════════════
+// ACCOUNTANT FILE — one Excel workbook per year with everything the accountant needs
+// ══════════════════════════════════════════════════════════════════════════════
+exports.accountingExport = async (req, res) => {
+  try {
+    const ExcelJS = require('exceljs');
+    const id = orgId(req);
+    const year = parseInt(req.query.year, 10) || new Date().getFullYear();
+    const from = new Date(Date.UTC(year, 0, 1));
+    const to = new Date(Date.UTC(year + 1, 0, 1));
+    const inYear = { gte: from, lt: to };
+
+    const [org, invoices, sales, allMovements, products, transactions, shares] = await Promise.all([
+      prisma.organization.findUnique({ where: { id }, select: { name: true, nameAr: true, city: true, partsValeur: true, capitalSocial: true } }),
+      prisma.coopInvoice.findMany({ where: { organizationId: id, date: inYear }, include: { items: true }, orderBy: { date: 'asc' } }),
+      prisma.coopSale.findMany({ where: { organizationId: id, date: inYear }, include: { items: true }, orderBy: { date: 'asc' } }),
+      prisma.coopStockMovement.findMany({ where: { organizationId: id }, include: { product: { select: { name: true, unit: true } } }, orderBy: [{ date: 'asc' }, { createdAt: 'asc' }] }),
+      prisma.coopStockProduct.findMany({ where: { organizationId: id } }),
+      prisma.transaction.findMany({ where: { organizationId: id, date: inYear }, orderBy: { date: 'asc' } }),
+      prisma.coopMemberShare.findMany({ where: { organizationId: id }, orderBy: { memberName: 'asc' } }),
+    ]);
+
+    // Stock at year end, valued at weighted average purchase/production cost
+    const movementsToEnd = allMovements.filter((m) => new Date(m.date) < to);
+    const stock = stockFromMovements(movementsToEnd);
+    const cost = {};
+    for (const m of movementsToEnd) {
+      if (m.type === 'IN' && m.unitPrice) {
+        cost[m.productId] = cost[m.productId] || { q: 0, v: 0 };
+        cost[m.productId].q += m.quantity; cost[m.productId].v += m.quantity * m.unitPrice;
+      }
+    }
+    const stockRows = products.map((p) => {
+      const qty = stock[p.id] || 0;
+      const avg = cost[p.id]?.q ? cost[p.id].v / cost[p.id].q : 0;
+      return { name: p.name, unit: p.unit, category: p.category || '', qty, avg, value: Math.max(0, qty) * avg };
+    });
+
+    const revenue = revenueOf(sales, invoices);
+    const income = transactions.filter((t) => t.type === 'INCOME').reduce((a, t) => a + t.amount, 0);
+    const expenses = transactions.filter((t) => t.type === 'EXPENSE').reduce((a, t) => a + t.amount, 0);
+    const pv = org?.partsValeur || 0;
+
+    const wb = new ExcelJS.Workbook();
+    wb.creator = 'Minassatona';
+    const HEAD = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F766E' } };
+    const money = '#,##0.00 "MAD"';
+    const sheet = (name, columns, rows) => {
+      const ws = wb.addWorksheet(name, { views: [{ state: 'frozen', ySplit: 1 }] });
+      ws.columns = columns.map(([header, key, width, fmt]) => ({ header, key, width: width || 16, style: fmt ? { numFmt: fmt } : {} }));
+      ws.getRow(1).eachCell((c) => { c.fill = HEAD; c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.alignment = { vertical: 'middle', wrapText: true }; });
+      ws.getRow(1).height = 32;
+      rows.forEach((r) => ws.addRow(r));
+      return ws;
+    };
+    const d = (x) => (x ? new Date(x) : null);
+
+    // 1. Summary
+    const sum = wb.addWorksheet('Synthèse - ملخص');
+    sum.columns = [{ width: 46 }, { width: 22 }];
+    [
+      [`${org?.name || ''}${org?.nameAr ? ' — ' + org.nameAr : ''}`, ''],
+      [`Exercice / السنة المالية`, year],
+      ['', ''],
+      ['Ventes confirmées / المبيعات المؤكدة', revenue.fromSales],
+      ['Factures payées / الفواتير المدفوعة', revenue.fromInvoices],
+      ["Chiffre d'affaires total / رقم المعاملات", revenue.total],
+      ['Autres recettes (finances) / مداخيل أخرى', income],
+      ['Dépenses (finances) / المصاريف', expenses],
+      ['Valeur du stock au 31/12 / قيمة المخزون', stockRows.reduce((a, r) => a + r.value, 0)],
+      ['Capital souscrit / رأس المال المكتتب', shares.reduce((a, s) => a + s.sharesCount * pv, 0)],
+      ['Capital libéré / رأس المال المحرر', shares.reduce((a, s) => a + s.sharesPaid * pv, 0)],
+      ['Factures en attente (brouillon/envoyée) / فواتير غير مؤداة', invoices.filter((i) => i.type !== 'DEVIS' && ['DRAFT', 'SENT'].includes(i.status)).reduce((a, i) => a + i.totalAmount, 0)],
+    ].forEach((r, i) => {
+      const row = sum.addRow(r);
+      if (i === 0) row.font = { bold: true, size: 14 };
+      if (i >= 3 && typeof r[1] === 'number') row.getCell(2).numFmt = money;
+      if (i === 5) row.font = { bold: true };
+    });
+
+    // 2. Invoices and their lines
+    sheet('Factures - الفواتير', [
+      ['N° / الرقم', 'number', 16], ['Type / النوع', 'type', 12], ['Date / التاريخ', 'date', 12, 'dd/mm/yyyy'], ['Échéance / الاستحقاق', 'due', 12, 'dd/mm/yyyy'],
+      ['Client / الزبون', 'client', 28], ['Statut / الحالة', 'status', 12], ['Total', 'total', 16, money],
+    ], invoices.map((i) => ({ number: i.number, type: i.type, date: d(i.date), due: d(i.dueDate), client: i.clientName, status: i.status, total: i.totalAmount })));
+    sheet('Lignes factures - سطور', [
+      ['Facture / الفاتورة', 'number', 16], ['Désignation / البيان', 'desc', 34], ['Qté / الكمية', 'qty', 10], ['P.U. / الثمن', 'pu', 14, money], ['Montant / المبلغ', 'amount', 16, money],
+    ], invoices.flatMap((i) => i.items.map((it) => ({ number: i.number, desc: it.description, qty: it.quantity, pu: it.unitPrice, amount: it.subtotal }))));
+
+    // 3. Sales and their lines
+    sheet('Ventes - المبيعات', [
+      ['N° / الرقم', 'number', 16], ['Date / التاريخ', 'date', 12, 'dd/mm/yyyy'], ['Client / الزبون', 'client', 28], ['Statut / الحالة', 'status', 12],
+      ['Paiement / الأداء', 'method', 14], ['Remise / الخصم', 'discount', 14, money], ['Total', 'total', 16, money], ['Payé / المؤدى', 'paid', 16, money], ['Reste / الباقي', 'rest', 16, money],
+    ], sales.map((s) => ({ number: s.saleNumber, date: d(s.date), client: s.clientName, status: s.status, method: s.paymentMethod || '', discount: s.discount, total: s.totalAmount, paid: s.paidAmount, rest: Math.max(0, s.totalAmount - s.paidAmount) })));
+    sheet('Lignes ventes - سطور', [
+      ['Vente / البيع', 'number', 16], ['Désignation / البيان', 'desc', 34], ['Qté / الكمية', 'qty', 10], ['P.U. / الثمن', 'pu', 14, money], ['Montant / المبلغ', 'amount', 16, money],
+    ], sales.flatMap((s) => s.items.map((it) => ({ number: s.saleNumber, desc: it.description, qty: it.quantity, pu: it.unitPrice, amount: it.subtotal }))));
+
+    // 4. Stock
+    sheet('Stock au 31-12 - المخزون', [
+      ['Produit / المنتوج', 'name', 30], ['Catégorie / الفئة', 'category', 18], ['Unité / الوحدة', 'unit', 10], ['Quantité / الكمية', 'qty', 12],
+      ['Coût moyen / التكلفة المتوسطة', 'avg', 16, money], ['Valeur / القيمة', 'value', 16, money],
+    ], stockRows);
+    sheet('Mouvements - حركات المخزون', [
+      ['Date / التاريخ', 'date', 12, 'dd/mm/yyyy'], ['Produit / المنتوج', 'product', 28], ['Type / النوع', 'type', 10], ['Quantité / الكمية', 'qty', 12],
+      ['P.U. / الثمن', 'pu', 14, money], ['Référence / المرجع', 'ref', 18], ['Notes', 'notes', 30],
+    ], allMovements.filter((m) => new Date(m.date) >= from && new Date(m.date) < to).map((m) => ({
+      date: d(m.date), product: m.product?.name || '', type: { IN: 'Entrée / دخول', OUT: 'Sortie / خروج', ADJUST: 'Ajustement / تسوية' }[m.type] || m.type,
+      qty: m.quantity, pu: m.unitPrice || null, ref: m.reference || '', notes: m.notes || '',
+    })));
+
+    // 5. Other income and expenses
+    sheet('Recettes et dépenses - المالية', [
+      ['Date / التاريخ', 'date', 12, 'dd/mm/yyyy'], ['Type / النوع', 'type', 14], ['Catégorie / الفئة', 'category', 18], ['Description / البيان', 'desc', 34],
+      ['Recette / مدخول', 'in', 16, money], ['Dépense / مصروف', 'out', 16, money], ['Référence / المرجع', 'ref', 18],
+    ], transactions.map((t) => ({
+      date: d(t.date), type: t.type === 'INCOME' ? 'Recette / مدخول' : 'Dépense / مصروف', category: t.category, desc: t.description || '',
+      in: t.type === 'INCOME' ? t.amount : null, out: t.type === 'EXPENSE' ? t.amount : null, ref: t.reference || t.docRef || '',
+    })));
+
+    // 6. Share capital
+    sheet('Parts sociales - الحصص', [
+      ['Coopérateur / المتعاون', 'name', 28], ['Parts souscrites / المكتتبة', 'count', 14], ['Parts libérées / المحررة', 'paid', 14],
+      ['Capital souscrit / رأس المال المكتتب', 'capital', 18, money], ['Capital libéré / المحرر', 'capitalPaid', 18, money],
+    ], shares.map((s) => ({ name: s.memberName, count: s.sharesCount, paid: s.sharesPaid, capital: s.sharesCount * pv, capitalPaid: s.sharesPaid * pv })));
+
+    const safeName = (org?.name || 'cooperative').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'cooperative';
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="dossier-comptable-${safeName}-${year}.xlsx"`);
+    await wb.xlsx.write(res);
+    res.end();
+  } catch (err) { res.status(500).json({ message: 'Server error' }); console.error('[accounting export]', err); }
+};
