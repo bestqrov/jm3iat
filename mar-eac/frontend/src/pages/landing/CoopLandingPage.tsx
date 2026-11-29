@@ -533,6 +533,7 @@ export const CoopLandingPage: React.FC = () => {
                   'متابعة الطلبيات والمبيعات في الوقت الفعلي',
                   'تقارير الأرباح بصيغة PDF',
                   'الممتلكات: عقارات، سيارات، تجهيزات',
+                  '📁 ملف كامل جاهز تسلّمه لمحاسبك (Excel سنوي)',
                   'دعم بالعربية على واتساب',
                 ] : [
                   'Gestion membres, adhésions & paiements',
@@ -543,6 +544,7 @@ export const CoopLandingPage: React.FC = () => {
                   'Suivi commandes & ventes en temps réel',
                   'Rapports de bénéfices en PDF',
                   'Actifs : immobilier, véhicules, équipements',
+                  '📁 Dossier complet à remettre à votre comptable (Excel annuel)',
                   'Support en arabe via WhatsApp',
                 ]).map((f, i) => (
                   <li key={i} className="flex items-center gap-2.5 text-sm text-gray-700 dark:text-gray-300">
