@@ -172,7 +172,8 @@ export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ is
     {
       label: isAr ? 'إدارة المنصة' : 'Gestion de la plateforme',
       items: [
-        { to: '/superadmin?tab=orgs',     icon: <Building2 size={18} />,  label: isAr ? 'الجمعيات'   : 'Associations',  tab: 'orgs'     },
+        { to: '/superadmin?tab=assoc-orgs', icon: <Building2 size={18} />, label: isAr ? 'الجمعيات'   : 'Associations',  tab: 'assoc-orgs' },
+        { to: '/superadmin?tab=coop-orgs',  icon: <Store size={18} />,     label: isAr ? 'التعاونيات' : 'Coopératives',  tab: 'coop-orgs'  },
         { to: '/superadmin?tab=payments', icon: <CreditCard size={18} />, label: isAr ? 'المدفوعات'  : 'Paiements',     tab: 'payments' },
         { to: '/superadmin?tab=users',    icon: <Users size={18} />,      label: isAr ? 'المستخدمون' : 'Utilisateurs',  tab: 'users'    },
       ],

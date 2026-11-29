@@ -207,12 +207,8 @@ export const SuperAdminPage: React.FC = () => {
   const handleLogout = () => { logout(); navigate('/login'); };
 
   const handleSectionNavigate = (tab: string) => {
-    if (tab === 'assoc-orgs') {
-      setOrgConversionFilter('assoc');
-      setTab('orgs' as ActiveTab);
-    } else if (tab === 'coop-orgs') {
-      setOrgConversionFilter('coop');
-      setTab('orgs' as ActiveTab);
+    if (tab === 'assoc-orgs' || tab === 'coop-orgs') {
+      setTab(tab as ActiveTab); // filter follows the tab (see isOrgsTab)
     } else if (tab === 'assoc-subscriptions' || tab === 'coop-subscriptions') {
       setTab('subscriptions' as ActiveTab);
     } else if (tab === 'assoc-payments' || tab === 'coop-payments') {
@@ -344,7 +340,13 @@ export const SuperAdminPage: React.FC = () => {
   };
 
   useEffect(() => { loadStats(); loadDowngradeCount(); loadConversionRequests(); }, []);
-  useEffect(() => { if (activeTab === 'orgs') loadOrgs(); }, [activeTab, loadOrgs]);
+  // The menu opens associations and cooperatives as two separate lists
+  const isOrgsTab = activeTab === 'orgs' || activeTab === 'assoc-orgs' || activeTab === 'coop-orgs';
+  useEffect(() => {
+    if (activeTab === 'assoc-orgs') setOrgConversionFilter('assoc');
+    else if (activeTab === 'coop-orgs') setOrgConversionFilter('coop');
+  }, [activeTab]);
+  useEffect(() => { if (isOrgsTab) loadOrgs(); }, [isOrgsTab, loadOrgs]);
   useEffect(() => { if (activeTab === 'payments') loadPayments(); }, [activeTab, loadPayments]);
   useEffect(() => { if (activeTab === 'users') loadUsers(); }, [activeTab, loadUsers, sectionMode]);
 
@@ -668,7 +670,7 @@ export const SuperAdminPage: React.FC = () => {
           {activeTab === 'coop-dashboard'  && <CoopDashboardTab  onNavigate={handleSectionNavigate} />}
 
           {/* ════════════ ORGS TAB ════════════ */}
-          {activeTab === 'orgs' && (
+          {isOrgsTab && (
             <div className="space-y-4">
 
               {/* ── Conversion requests panel ── */}
