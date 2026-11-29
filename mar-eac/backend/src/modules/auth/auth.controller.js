@@ -23,11 +23,22 @@ const register = async (req, res) => {
       return res.status(400).json({ message: 'Le mot de passe doit contenir au moins 8 caractères', messageAr: 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل' });
     }
 
-    const existingOrg = await prisma.organization.findUnique({ where: { email: orgEmail } });
-    if (existingOrg) return res.status(409).json({ message: 'Organization email already registered' });
-
-    const existingUser = await prisma.user.findUnique({ where: { email: adminEmail } });
-    if (existingUser) return res.status(409).json({ message: 'Admin email already registered' });
+    // Refuse registering the same organization twice (same email in any case,
+    // same name written slightly differently, or same phone)
+    const { nameKey, phoneKey, conflict } = require('../../utils/duplicates');
+    const sameEmailOrg = await prisma.organization.findFirst({ where: { email: { equals: String(orgEmail).trim(), mode: 'insensitive' } }, select: { id: true } });
+    if (sameEmailOrg) return conflict(res, 'An organization is already registered with this email', 'هذا البريد مسجل مسبقاً لجمعية أخرى. إن كانت جمعيتك، ادخل بحسابها أو استرجع كلمة المرور.', 'orgEmail');
+    const sameEmailUser = await prisma.user.findFirst({ where: { email: { equals: String(adminEmail).trim(), mode: 'insensitive' } }, select: { id: true } });
+    if (sameEmailUser) return conflict(res, 'An account already exists with this email', 'يوجد حساب بهذا البريد الإلكتروني. استعمل «تسجيل الدخول» أو «نسيت كلمة المرور».', 'adminEmail');
+    const others = await prisma.organization.findMany({ select: { name: true, nameAr: true, phone: true } });
+    const nk = nameKey(orgName);
+    if (nk && others.some((o) => nameKey(o.name) === nk || (o.nameAr && nameKey(o.nameAr) === nk))) {
+      return conflict(res, 'An organization with this name is already registered', 'توجد جمعية أو تعاونية مسجلة بنفس الاسم. إن كانت لك، ادخل بحسابها أو استرجع كلمة المرور، أو تواصل معنا.', 'orgName');
+    }
+    const pk = phoneKey(orgPhone);
+    if (pk && others.some((o) => phoneKey(o.phone) === pk)) {
+      return conflict(res, 'This phone number is already used by another organization', 'رقم الهاتف هذا مستعمل من طرف جمعية أخرى مسجلة.', 'orgPhone');
+    }
 
     // Validate promo code if provided
     let validPromo = null;
@@ -183,8 +194,10 @@ const login = async (req, res) => {
       return res.status(400).json({ message: 'Email and password required' });
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email },
+    // Emails are matched case-insensitively ("Name@Gmail.com" == "name@gmail.com")
+    const found = await prisma.user.findFirst({ where: { email: { equals: String(email).trim(), mode: 'insensitive' } }, select: { id: true } });
+    const user = found && await prisma.user.findUnique({
+      where: { id: found.id },
       include: {
         organization: {
           include: { subscription: true },
@@ -434,7 +447,7 @@ const forgotPassword = async (req, res) => {
     const email = String(req.body.email || '').trim();
     if (!email) return res.status(400).json({ message: 'Email requis' });
 
-    const user = await prisma.user.findUnique({ where: { email } });
+    const user = await prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } });
     if (!user || !user.isActive) return res.json(generic);
 
     const token = require('crypto').randomBytes(32).toString('hex');

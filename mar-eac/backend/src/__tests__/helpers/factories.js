@@ -14,7 +14,7 @@ const createOrg = async (overrides = {}) => {
     password: 'Test1234!',
     assocType: 'REGULAR',
     orgCity: 'الدار البيضاء',
-    orgPhone: '0612345678',
+    orgPhone: `06${String(ts).slice(-6)}${String(counter).padStart(2, '0')}`,
   };
   const data = { ...defaults, ...overrides };
 

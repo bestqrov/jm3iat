@@ -1,3 +1,4 @@
+const { nameKey, phoneKey, conflict } = require('../../utils/duplicates');
 const prisma = require('../../config/database');
 const { serverError } = require('../../utils/httpError');
 const path = require('path');
@@ -86,6 +87,10 @@ const createInstallation = async (req, res) => {
     const { householdName, phone, address, meterNumber, pricePerUnit, installDate, readerId } = req.body;
     if (!householdName || !meterNumber) {
       return res.status(400).json({ message: 'householdName and meterNumber required' });
+    }
+    const sameMeter = await prisma.waterInstallation.findMany({ where: { organizationId: req.organization.id }, select: { meterNumber: true } });
+    if (sameMeter.some((w) => nameKey(w.meterNumber) === nameKey(meterNumber))) {
+      return conflict(res, 'This meter number is already registered', 'رقم العداد هذا مسجل مسبقاً.', 'meterNumber');
     }
 
     const installation = await prisma.waterInstallation.create({

@@ -1,3 +1,4 @@
+const { nameKey, phoneKey, conflict } = require('../../utils/duplicates');
 const prisma      = require('../../config/database');
 const { serverError } = require('../../utils/httpError');
 const axios       = require('axios');
@@ -63,6 +64,15 @@ const create = async (req, res) => {
     if (!name || !String(name).trim()) return res.status(400).json({ message: 'Name is required', messageAr: 'الاسم مطلوب' });
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ message: 'Invalid email', messageAr: 'البريد الإلكتروني غير صالح' });
     if (phone && !/^[+\d][\d\s.-]{7,}$/.test(String(phone))) return res.status(400).json({ message: 'Invalid phone', messageAr: 'رقم الهاتف غير صالح' });
+    {
+      const existing = await prisma.member.findMany({ where: { organizationId: orgId }, select: { name: true, phone: true } });
+      if (phoneKey(phone) && existing.some((m) => phoneKey(m.phone) === phoneKey(phone))) {
+        return conflict(res, 'A member already has this phone number', 'يوجد عضو مسجل بنفس رقم الهاتف.', 'phone');
+      }
+      if (existing.some((m) => nameKey(m.name) === nameKey(name))) {
+        return conflict(res, 'A member with this name already exists', 'يوجد عضو مسجل بنفس الاسم.', 'name');
+      }
+    }
 
     // Enforce unique roles
     if (role && UNIQUE_ROLES.includes(role)) {
