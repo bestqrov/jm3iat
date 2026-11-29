@@ -47,6 +47,7 @@ interface Organization {
   bankAccount?: string;
   bankRib?: string;
   assocType?: string;
+  signupAs?: string;
   trialEndsAt?: string;
   modules?: string[];
   conversionStatus?: 'NONE' | 'PENDING_CONVERSION' | 'CONVERTED';
@@ -93,6 +94,7 @@ interface RegisterData {
   modules?: string[];
   assocType?: string;
   promoCode?: string;
+  signupAs?: string;
 }
 
 const AuthContext = createContext<AuthContextType>({

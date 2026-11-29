@@ -513,7 +513,7 @@ const getAIInsights = async (req, res) => {
 
 const getOrganizations = async (req, res) => {
   try {
-    const { page = 1, limit = 20, search, type, status, conversionStatus, conversionStatusNot } = req.query;
+    const { page = 1, limit = 20, search, type, status, conversionStatus, conversionStatusNot, kind, coopState } = req.query;
     const skip = (parseInt(page) - 1) * parseInt(limit);
 
     const where = {};
@@ -529,6 +529,16 @@ const getOrganizations = async (req, res) => {
     }
     if (conversionStatus)    where.conversionStatus = conversionStatus;
     if (conversionStatusNot) where.conversionStatus = { not: conversionStatusNot };
+
+    // kind=coop: activated cooperatives + those that registered as cooperatives (pending activation)
+    // kind=assoc: everything else
+    const isCoop = { OR: [{ conversionStatus: 'CONVERTED' }, { signupAs: 'COOPERATIVE' }] };
+    if (kind === 'coop') {
+      if (coopState === 'active') where.conversionStatus = 'CONVERTED';
+      else if (coopState === 'pending') { where.signupAs = 'COOPERATIVE'; where.conversionStatus = { not: 'CONVERTED' }; }
+      else where.AND = [...(where.AND || []), isCoop];
+    }
+    if (kind === 'assoc') where.AND = [...(where.AND || []), { NOT: isCoop }];
 
     const [orgs, total] = await Promise.all([
       prisma.organization.findMany({

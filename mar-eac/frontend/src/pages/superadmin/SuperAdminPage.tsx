@@ -179,6 +179,7 @@ export const SuperAdminPage: React.FC = () => {
   // ─── States (must be before early returns) ─────────────────────────────────
   const [sectionMode, setSectionMode] = useState<SectionMode>('assoc');
   const [orgConversionFilter, setOrgConversionFilter] = useState<'assoc' | 'coop' | ''>('');
+  const [coopState, setCoopState] = useState<'' | 'active' | 'pending'>('');
 
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = useMemo<ActiveTab>(() => {
@@ -283,13 +284,14 @@ export const SuperAdminPage: React.FC = () => {
         type: orgTypeFilter || undefined,
         status: orgStatusFilter || undefined,
       };
-      if (orgConversionFilter === 'coop')  params.conversionStatus    = 'CONVERTED';
-      if (orgConversionFilter === 'assoc') params.conversionStatusNot = 'CONVERTED';
+      // Cooperatives = activated ones + those that registered as cooperatives (activation stays manual)
+      if (orgConversionFilter === 'coop')  { params.kind = 'coop'; if (coopState) params.coopState = coopState; }
+      if (orgConversionFilter === 'assoc') params.kind = 'assoc';
       const r = await superadminApi.getOrganizations(params);
       setOrgs(r.data.data);
       setOrgsTotal(r.data.total);
     } finally { setOrgsLoading(false); }
-  }, [orgsPage, orgSearch, orgTypeFilter, orgStatusFilter, orgConversionFilter]);
+  }, [orgsPage, orgSearch, orgTypeFilter, orgStatusFilter, orgConversionFilter, coopState]);
 
   const loadPayments = useCallback(async () => {
     setPaymentsLoading(true);
@@ -720,8 +722,16 @@ export const SuperAdminPage: React.FC = () => {
               )}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-xl font-bold text-gray-900 dark:text-white">
-                  {isAr ? 'المنظمات' : 'Organisations'} <span className="text-sm font-normal text-gray-400">({orgsTotal})</span>
+                  {orgConversionFilter === 'coop' ? (isAr ? 'التعاونيات' : 'Coopératives') : orgConversionFilter === 'assoc' ? (isAr ? 'الجمعيات' : 'Associations') : (isAr ? 'المنظمات' : 'Organisations')} <span className="text-sm font-normal text-gray-400">({orgsTotal})</span>
                 </h2>
+                {orgConversionFilter === 'coop' && (
+                  <div className="flex gap-1 bg-gray-100 dark:bg-gray-800 rounded-lg p-1">
+                    {([['', isAr ? 'الكل' : 'Toutes'], ['active', isAr ? 'مفعّلة' : 'Activées'], ['pending', isAr ? 'في انتظار التفعيل' : 'En attente d’activation']] as const).map(([k, label]) => (
+                      <button key={k} onClick={() => { setCoopState(k); setOrgsPage(1); }}
+                        className={`px-3 py-1.5 rounded-md text-xs font-medium ${coopState === k ? 'bg-white dark:bg-gray-700 shadow-sm text-teal-700' : 'text-gray-500'}`}>{label}</button>
+                    ))}
+                  </div>
+                )}
                 <div className="flex flex-wrap gap-2">
                   {/* Search */}
                   <div className="relative">
@@ -782,7 +792,14 @@ export const SuperAdminPage: React.FC = () => {
                             <div className="font-medium text-gray-900 dark:text-white">{org.name}</div>
                             <div className="text-xs text-gray-400">{org.email}</div>
                           </td>
-                          <td className="px-4 py-3"><AssocTypeBadge modules={org.modules} isAr={isAr} /></td>
+                          <td className="px-4 py-3">
+                            <AssocTypeBadge modules={org.modules} isAr={isAr} />
+                            {orgConversionFilter === 'coop' && (
+                              org.conversionStatus === 'CONVERTED'
+                                ? <div className="mt-1 text-[11px] text-teal-700 font-medium">{isAr ? '✓ تعاونية مفعّلة' : '✓ Coopérative activée'}</div>
+                                : <div className="mt-1 text-[11px] text-amber-600 font-medium">{isAr ? 'سجّلت كتعاونية — في انتظار التفعيل' : 'Inscrite comme coopérative — à activer'}</div>
+                            )}
+                          </td>
                           <td className="px-4 py-3"><SubStatusBadge status={org.subscription?.status} isAr={isAr} /></td>
                           <td className="px-4 py-3 text-gray-600 dark:text-gray-300">{org._count?.members ?? '—'}</td>
                           <td className="px-4 py-3">

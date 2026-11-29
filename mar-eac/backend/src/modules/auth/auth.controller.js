@@ -9,7 +9,7 @@ const register = async (req, res) => {
   try {
     const {
       orgName, orgEmail, orgPhone, orgCity, orgRegion, bureauCreationDate,
-      adminName, adminEmail, password, modules, assocType, promoCode,
+      adminName, adminEmail, password, modules, assocType, promoCode, signupAs,
     } = req.body;
 
     if (!orgName || !orgEmail || !adminName || !adminEmail || !password) {
@@ -69,6 +69,7 @@ const register = async (req, res) => {
           assocType: assocType || 'REGULAR',
           trialEndsAt,
           modules: Array.isArray(modules) ? modules : [],
+          signupAs: signupAs === 'COOPERATIVE' ? 'COOPERATIVE' : null,
           bureauCreationDate: bureauCreationDate ? new Date(bureauCreationDate) : undefined,
         },
       });

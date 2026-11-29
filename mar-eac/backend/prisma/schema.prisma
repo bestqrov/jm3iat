@@ -91,6 +91,7 @@ model Organization {
   coopType          String?
   // Conversion flow: NONE (default) | PENDING_CONVERSION | CONVERTED
   conversionStatus        String?   @default("NONE")
+  signupAs                String?   // "COOPERATIVE" when registered from the cooperatives page (not an activation)
   conversionRequestedAt   DateTime?
   conversionApprovedAt    DateTime?
   coopStockProducts  CoopStockProduct[]

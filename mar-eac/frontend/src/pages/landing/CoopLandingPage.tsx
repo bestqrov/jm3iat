@@ -64,6 +64,7 @@ export const CoopLandingPage: React.FC = () => {
         password:   form.password,
         modules:    ['PRODUCTIVE'],
         assocType:  'PRODUCTIVE',
+        signupAs:   'COOPERATIVE', // shows in the super admin's cooperatives list; activation stays manual
       });
       navigate('/dashboard');
     } catch (err: any) {
