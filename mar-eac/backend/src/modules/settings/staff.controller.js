@@ -41,8 +41,8 @@ const createStaff = async (req, res) => {
       return res.status(409).json({ message: `Un compte ${role} existe déjà pour cette organisation` });
     }
 
-    const emailExists = await prisma.user.findUnique({ where: { email } });
-    if (emailExists) return res.status(409).json({ message: 'Email déjà utilisé' });
+    const emailExists = await prisma.user.findFirst({ where: { email: { equals: String(email).trim(), mode: 'insensitive' } }, select: { id: true } });
+    if (emailExists) return res.status(409).json({ code: 'DUPLICATE', field: 'email', message: 'Email déjà utilisé', messageAr: 'هذا البريد الإلكتروني مستعمل في حساب آخر.' });
 
     const hashed = await bcrypt.hash(password, 10);
     const user = await prisma.user.create({

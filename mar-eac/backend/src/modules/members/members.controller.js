@@ -1,4 +1,4 @@
-const { nameKey, phoneKey, conflict } = require('../../utils/duplicates');
+const { findDuplicate, duplicateResponse } = require('../../utils/duplicates');
 const prisma      = require('../../config/database');
 const { serverError } = require('../../utils/httpError');
 const axios       = require('axios');
@@ -65,13 +65,9 @@ const create = async (req, res) => {
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ message: 'Invalid email', messageAr: 'البريد الإلكتروني غير صالح' });
     if (phone && !/^[+\d][\d\s.-]{7,}$/.test(String(phone))) return res.status(400).json({ message: 'Invalid phone', messageAr: 'رقم الهاتف غير صالح' });
     {
-      const existing = await prisma.member.findMany({ where: { organizationId: orgId }, select: { name: true, phone: true } });
-      if (phoneKey(phone) && existing.some((m) => phoneKey(m.phone) === phoneKey(phone))) {
-        return conflict(res, 'A member already has this phone number', 'يوجد عضو مسجل بنفس رقم الهاتف.', 'phone');
-      }
-      if (existing.some((m) => nameKey(m.name) === nameKey(name))) {
-        return conflict(res, 'A member with this name already exists', 'يوجد عضو مسجل بنفس الاسم.', 'name');
-      }
+      const others = await prisma.member.findMany({ where: { organizationId: orgId }, select: { id: true, name: true, phone: true, email: true } });
+      const dup = findDuplicate(others, { name, phone, email });
+      if (dup) return duplicateResponse(res, dup);
     }
 
     // Enforce unique roles
@@ -113,6 +109,12 @@ const update = async (req, res) => {
       where: { id: memberId, organizationId: orgId },
     });
     if (!existing) return res.status(404).json({ message: 'Member not found' });
+
+    {
+      const others = await prisma.member.findMany({ where: { organizationId: orgId }, select: { id: true, name: true, phone: true, email: true } });
+      const dup = findDuplicate(others, { name, phone, email }, memberId);
+      if (dup) return duplicateResponse(res, dup);
+    }
 
     // Enforce unique roles (exclude current member)
     if (role && UNIQUE_ROLES.includes(role) && role !== existing.role) {

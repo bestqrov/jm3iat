@@ -23,7 +23,7 @@ async function refsOwned(model, ids, req) {
 const badRef = (res) => res.status(400).json({ message: 'Invalid reference' });
 
 const { nextNumber } = require('../../utils/sequence');
-const { nameKey, phoneKey, conflict } = require('../../utils/duplicates');
+const { nameKey, phoneKey, conflict, findDuplicate, duplicateResponse } = require('../../utils/duplicates');
 const { deleteMeetingCascade } = require('../../utils/meetingCleanup');
 
 // Board (CA) meetings only — never general assemblies through the coop board screens.
@@ -905,9 +905,9 @@ exports.createClient = async (req, res) => {
   try {
     const { name, phone, email, address, city, notes } = req.body;
     if (!name || !String(name).trim()) return bad(res, 'name required', 'اسم الزبون مطلوب');
-    const sameC = await prisma.coopClient.findMany({ where: { organizationId: orgId(req) }, select: { name: true, phone: true } });
-    if (phoneKey(phone) && sameC.some((c) => phoneKey(c.phone) === phoneKey(phone))) return conflict(res, 'A client already has this phone number', 'يوجد زبون بنفس رقم الهاتف.', 'phone');
-    if (sameC.some((c) => nameKey(c.name) === nameKey(name))) return conflict(res, 'This client already exists', 'هذا الزبون موجود مسبقاً.', 'name');
+    const sameC = await prisma.coopClient.findMany({ where: { organizationId: orgId(req) }, select: { id: true, name: true, phone: true, email: true } });
+    const dupC = findDuplicate(sameC, { name, phone, email });
+    if (dupC) return duplicateResponse(res, dupC);
     const client = await prisma.coopClient.create({
       data: { organizationId: orgId(req), name, phone: phone || null, email: email || null, address: address || null, city: city || null, notes: notes || null },
     });
@@ -919,6 +919,9 @@ exports.updateClient = async (req, res) => {
   try {
     if (!(await owned('coopClient', req, res))) return;
     const { name, phone, email, address, city, notes } = req.body;
+    const sameC = await prisma.coopClient.findMany({ where: { organizationId: orgId(req) }, select: { id: true, name: true, phone: true, email: true } });
+    const dupC = findDuplicate(sameC, { name, phone, email }, req.params.id);
+    if (dupC) return duplicateResponse(res, dupC);
     const client = await prisma.coopClient.update({
       where: { id: req.params.id },
       data: { name, phone: phone || null, email: email || null, address: address || null, city: city || null, notes: notes || null },

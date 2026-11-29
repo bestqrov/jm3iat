@@ -24,7 +24,31 @@ function phoneKey(s) {
   return d.length >= 8 ? d : '';
 }
 
+// Email comparison key: trimmed, lower case
+const emailKey = (s) => String(s || '').trim().toLowerCase();
+
+/**
+ * Returns which field of `candidate` ({ name, phone, email }) is already used by
+ * another row of `rows` (rows with id === excludeId are ignored), or null.
+ */
+function findDuplicate(rows, candidate, excludeId) {
+  for (const r of rows) {
+    if (excludeId && r.id === excludeId) continue;
+    if (candidate.email && emailKey(r.email) && emailKey(r.email) === emailKey(candidate.email)) return 'email';
+    if (phoneKey(candidate.phone) && phoneKey(r.phone) === phoneKey(candidate.phone)) return 'phone';
+    if (candidate.name && nameKey(r.name) && nameKey(r.name) === nameKey(candidate.name)) return 'name';
+  }
+  return null;
+}
+
+const DUP_MSG = {
+  email: ['This email is already used', 'هذا البريد الإلكتروني مستعمل مسبقاً.'],
+  phone: ['This phone number is already used', 'رقم الهاتف هذا مستعمل مسبقاً.'],
+  name:  ['This name already exists', 'هذا الاسم موجود مسبقاً.'],
+};
+const duplicateResponse = (res, field) => res.status(409).json({ code: 'DUPLICATE', field, message: DUP_MSG[field][0], messageAr: DUP_MSG[field][1] });
+
 const conflict = (res, message, messageAr, field) =>
   res.status(409).json({ code: 'DUPLICATE', field, message, messageAr });
 
-module.exports = { nameKey, phoneKey, conflict };
+module.exports = { nameKey, phoneKey, emailKey, findDuplicate, duplicateResponse, conflict };

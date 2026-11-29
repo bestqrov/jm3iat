@@ -1091,6 +1091,9 @@ const createPromoSeller = async (req, res) => {
   try {
     const { name, email, phone, bankName, bankAccount, bankHolder, commissionPerUse, notes, firstRate, renewalRate } = req.body;
     if (!name || !email || !phone) return res.status(400).json({ message: 'name, email and phone are required' });
+    if (await prisma.promoSeller.findFirst({ where: { email: { equals: String(email).trim(), mode: 'insensitive' } }, select: { id: true } })) {
+      return res.status(409).json({ code: 'DUPLICATE', field: 'email', message: 'Email already exists', messageAr: 'يوجد شريك بنفس البريد الإلكتروني.' });
+    }
     const rateErr = [firstRate, renewalRate].some((r) => r !== undefined && r !== '' && !(Number(r) >= 0 && Number(r) <= 100));
     if (rateErr) return res.status(400).json({ message: 'Rates must be between 0 and 100', messageAr: 'النسبة يجب أن تكون بين 0 و 100' });
     const seller = await prisma.promoSeller.create({
@@ -1117,6 +1120,9 @@ const updatePromoSeller = async (req, res) => {
     const { name, email, phone, bankName, bankAccount, bankHolder, commissionPerUse, notes, isActive, firstRate, renewalRate } = req.body;
     const rateErr = [firstRate, renewalRate].some((r) => r !== undefined && r !== '' && !(Number(r) >= 0 && Number(r) <= 100));
     if (rateErr) return res.status(400).json({ message: 'Rates must be between 0 and 100', messageAr: 'النسبة يجب أن تكون بين 0 و 100' });
+    if (email && await prisma.promoSeller.findFirst({ where: { email: { equals: String(email).trim(), mode: 'insensitive' }, id: { not: req.params.sellerId } }, select: { id: true } })) {
+      return res.status(409).json({ code: 'DUPLICATE', field: 'email', message: 'Email already exists', messageAr: 'يوجد شريك بنفس البريد الإلكتروني.' });
+    }
     const seller = await prisma.promoSeller.update({
       where: { id: req.params.sellerId },
       data: {

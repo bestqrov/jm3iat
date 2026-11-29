@@ -46,3 +46,21 @@ describe('No duplicates', () => {
     expect((await request(app).post('/api/water').set(h).send({ householdName: 'دار 2', meterNumber: 'c101' })).status).toBe(409);
   });
 });
+
+describe('Emails are never repeated', () => {
+  it('members, clients and staff accounts', async () => {
+    const A = await createOrg();
+    await prisma.organization.update({ where: { id: A.org.id }, data: { modules: ['COOP'] } });
+    const h = H(A.token);
+    expect((await request(app).post('/api/members').set(h).send({ name: 'أ', email: 'm@x.ma' })).status).toBe(201);
+    const r = await request(app).post('/api/members').set(h).send({ name: 'ب', email: 'M@X.ma' });
+    expect(r.status).toBe(409); expect(r.body.field).toBe('email');
+    const b = (await request(app).post('/api/members').set(h).send({ name: 'ج', email: 'other@x.ma' })).body;
+    expect((await request(app).put(`/api/members/${b.id}`).set(h).send({ email: 'm@x.ma' })).status).toBe(409);
+    expect((await request(app).put(`/api/members/${b.id}`).set(h).send({ name: 'ج' })).status).toBe(200); // itself is not a duplicate
+    expect((await request(app).post('/api/coop/clients').set(h).send({ name: 'ز1', email: 'c@x.ma' })).status).toBe(200);
+    expect((await request(app).post('/api/coop/clients').set(h).send({ name: 'ز2', email: 'C@x.ma' })).status).toBe(409);
+    const staff = await request(app).post('/api/settings/staff').set(h).send({ name: 's', email: A.user.email.toUpperCase(), password: 'Staff12345', role: 'TREASURER' });
+    expect(staff.status).toBe(409);
+  });
+});

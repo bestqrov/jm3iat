@@ -307,8 +307,8 @@ const updateOrganization = async (req, res) => {
     const orgId = req.user.organizationId;
 
     if (email) {
-      const conflict = await prisma.organization.findFirst({ where: { email, id: { not: orgId } } });
-      if (conflict) return res.status(409).json({ message: 'Email already used by another organization' });
+      const taken = await prisma.organization.findFirst({ where: { email: { equals: String(email).trim(), mode: 'insensitive' }, id: { not: orgId } }, select: { id: true } });
+      if (taken) return res.status(409).json({ code: 'DUPLICATE', field: 'email', message: 'Email already used by another organization', messageAr: 'هذا البريد مستعمل من طرف جمعية أخرى.' });
     }
 
     const updated = await prisma.organization.update({
