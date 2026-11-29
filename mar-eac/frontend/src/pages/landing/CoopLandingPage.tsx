@@ -107,6 +107,9 @@ export const CoopLandingPage: React.FC = () => {
               <Link to="/" className="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors">
                 {isAr ? 'الرئيسية' : 'Accueil'}
               </Link>
+              <a href="#why" className="text-sm text-gray-600 dark:text-gray-400 hover:text-emerald-600 transition-colors">
+                {isAr ? 'ما يميّزنا' : 'Nos atouts'}
+              </a>
               <a href="#how" className="text-sm text-gray-600 dark:text-gray-400 hover:text-emerald-600 transition-colors">
                 {isAr ? 'كيف يعمل' : 'Comment ça marche'}
               </a>
@@ -140,6 +143,7 @@ export const CoopLandingPage: React.FC = () => {
         {menuOpen && (
           <div className="md:hidden bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800 px-4 py-4 space-y-3">
             <Link to="/" onClick={() => setMenuOpen(false)} className="block text-sm text-gray-600 dark:text-gray-400 py-2">{isAr ? 'الرئيسية' : 'Accueil'}</Link>
+            <a href="#why" onClick={() => setMenuOpen(false)} className="block text-sm text-gray-600 dark:text-gray-400 py-2">{isAr ? 'ما يميّزنا' : 'Nos atouts'}</a>
             <a href="#how" onClick={() => setMenuOpen(false)} className="block text-sm text-gray-600 dark:text-gray-400 py-2">{isAr ? 'كيف يعمل' : 'Comment ça marche'}</a>
             <a href="#pricing" onClick={() => setMenuOpen(false)} className="block text-sm text-gray-600 dark:text-gray-400 py-2">{isAr ? 'الأسعار' : 'Tarifs'}</a>
             <div className="pt-2 flex flex-col gap-2">
@@ -291,6 +295,93 @@ export const CoopLandingPage: React.FC = () => {
               ? '📁 والمنصة تُعِدّ لك ملفاً كاملاً (الفواتير، المبيعات، المخزون، المداخيل والمصاريف) تُسلّمه مباشرة لمحاسبك لإنجاز محاسبتك.'
               : '📁 Et la plateforme vous prépare un dossier complet (factures, ventes, stock, recettes et dépenses) à remettre directement à votre comptable.'}
           </p>
+        </div>
+      </section>
+
+      {/* ── WHY COOPERATIVES CHOOSE US — only features that exist in the app ── */}
+      <section id="why" className="py-20 bg-white dark:bg-gray-950">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <span className="inline-block bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 text-xs font-semibold px-3 py-1 rounded-full mb-4">
+              {isAr ? 'ما يميّزنا' : 'Ce qui nous distingue'}
+            </span>
+            <h2 className="text-3xl font-black text-gray-900 dark:text-white mb-3">
+              {isAr ? 'لماذا تختار التعاونيات منصتنا؟' : 'Pourquoi les coopératives nous choisissent'}
+            </h2>
+            <p className="text-gray-500 dark:text-gray-400 max-w-2xl mx-auto">
+              {isAr ? 'منصة صُممت لواقع التعاونية المغربية، وليست برنامجاً عاماً مترجماً.' : 'Une plateforme pensée pour la coopérative marocaine, pas un logiciel générique traduit.'}
+            </p>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-16">
+            {(isAr ? [
+              ['📁', 'ملف المحاسب في ضغطة', 'ملف Excel سنوي كامل: الفواتير، المبيعات، المخزون وقيمته، المداخيل والمصاريف، والحصص. تسلّمه لمحاسبك كما هو.'],
+              ['🧾', 'فواتير مرقّمة قانونياً', 'فواتير وعروض أسعار ووصولات تسليم بترقيم سنوي متسلسل لا يتكرر، والفاتورة المدفوعة لا تُحذف بل تُلغى.'],
+              ['📦', 'مخزون لا يخطئ', 'لا يمكن بيع ما ليس في المخزون. المبيعات المؤكدة تُخصم تلقائياً، والإلغاء أو الإرجاع يعيد الكمية.'],
+              ['🏭', 'تكلفة الإنتاج الحقيقية', 'كل دورة إنتاج تستهلك موادها الأولية من المخزون وتحسب تكلفة الوحدة، لتعرف ربحك الحقيقي.'],
+              ['🤝', 'الحصص ورأس المال', 'الحصص المكتتبة والمحررة لكل متعاون، ورأس المال المحرر محسوب تلقائياً.'],
+              ['🏛️', 'مجلس الإدارة والجمع العام', 'دورات عادية واستثنائية، قرارات ومتابعتها، نصاب وتصويت، ومحاضر بصيغة PDF.'],
+              ['👥', 'لكل عضو في المكتب صلاحياته', 'الرئيس يرى كل شيء، أمين المال يدير المالية والمخزون، والكاتب يدير الأعضاء والاجتماعات.'],
+              ['🇲🇦', 'بالعربية والفرنسية', 'الواجهة والتقارير والوثائق باللغتين، تختار ما يناسبك في أي لحظة.'],
+            ] : [
+              ['📁', 'Dossier comptable en un clic', "Un classeur Excel annuel complet : factures, ventes, stock et sa valeur, recettes et dépenses, parts sociales. À remettre tel quel à votre comptable."],
+              ['🧾', 'Factures numérotées légalement', "Factures, devis et bons de livraison numérotés par année, sans doublon ; une facture payée s'annule, elle ne se supprime pas."],
+              ['📦', 'Un stock fiable', "Impossible de vendre ce qui n'est pas en stock. Les ventes confirmées sortent le stock, une annulation ou un retour le remet."],
+              ['🏭', 'Le vrai coût de production', "Chaque cycle consomme ses matières premières et calcule le coût unitaire : vous connaissez votre vraie marge."],
+              ['🤝', 'Parts sociales et capital', 'Parts souscrites et libérées de chaque coopérateur, capital libéré calculé automatiquement.'],
+              ['🏛️', 'Conseil et assemblée générale', 'Sessions ordinaires et extraordinaires, décisions suivies, quorum et votes, PV en PDF.'],
+              ['👥', 'Des droits par fonction', 'Le président voit tout, le trésorier gère finances et stock, le secrétaire gère membres et réunions.'],
+              ['🇲🇦', 'Arabe et français', "Interface, rapports et documents dans les deux langues, à changer à tout moment."],
+            ]).map(([icon, title, text], i) => (
+              <div key={i} className="rounded-2xl border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 p-5 hover:shadow-md hover:-translate-y-0.5 transition-all">
+                <div className="text-3xl mb-3">{icon}</div>
+                <h3 className="font-bold text-gray-900 dark:text-white mb-1.5">{title}</h3>
+                <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">{text}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* Notebook / Excel vs the platform */}
+          <div className="max-w-4xl mx-auto overflow-x-auto rounded-2xl border border-gray-100 dark:border-gray-800">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-gray-50 dark:bg-gray-900 text-gray-500">
+                  <th className="p-3 text-start font-medium"></th>
+                  <th className="p-3 text-center font-medium">{isAr ? 'الدفتر أو Excel' : 'Cahier ou Excel'}</th>
+                  <th className="p-3 text-center font-bold text-emerald-700 dark:text-emerald-400">Minassatona</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(isAr ? [
+                  ['ترقيم الفواتير', 'يدوي، أخطاء وتكرار', 'تلقائي سنوي بلا تكرار'],
+                  ['المخزون بعد كل بيع', 'يُحسب يدوياً', 'يُحدَّث تلقائياً'],
+                  ['تكلفة دورة الإنتاج', 'تقديرية', 'محسوبة من المواد الأولية'],
+                  ['ملف المحاسب', 'أيام من التجميع', 'ضغطة واحدة'],
+                  ['محاضر المجلس والجمع العام', 'تُكتب من الصفر', 'PDF جاهز'],
+                  ['عمل أعضاء المكتب معاً', 'ملف واحد يتنقل', 'كل واحد بحسابه وصلاحياته'],
+                ] : [
+                  ['Numérotation des factures', 'Manuelle, erreurs et doublons', 'Automatique par année, sans doublon'],
+                  ['Stock après chaque vente', 'Calculé à la main', 'Mis à jour automatiquement'],
+                  ['Coût d’un cycle de production', 'Estimé', 'Calculé depuis les matières'],
+                  ['Dossier pour le comptable', 'Des jours à rassembler', 'Un clic'],
+                  ['PV du conseil et de l’AG', 'Rédigés de zéro', 'PDF prêt'],
+                  ['Travail du bureau', 'Un fichier qui circule', 'Chacun son compte et ses droits'],
+                ]).map(([label, before, after], i) => (
+                  <tr key={i} className="border-t border-gray-100 dark:border-gray-800">
+                    <td className="p-3 font-medium text-gray-900 dark:text-white">{label}</td>
+                    <td className="p-3 text-center text-red-500">✗ {before}</td>
+                    <td className="p-3 text-center text-emerald-700 dark:text-emerald-400 font-medium">✓ {after}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="text-center mt-10">
+            <button onClick={() => { setShowForm(true); }} className="px-7 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-lg">
+              {isAr ? 'جرّب مجاناً لمدة 15 يوماً' : 'Essayer gratuitement 15 jours'}
+            </button>
+          </div>
         </div>
       </section>
 
