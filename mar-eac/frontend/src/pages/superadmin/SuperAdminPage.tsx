@@ -161,6 +161,15 @@ const SECTION_TAB_GROUPS_CONFIG = {
       ],
     },
     {
+      labelFr: 'Offres & Marketing', labelAr: 'الباقات والتسويق',
+      tabs: [
+        { key: 'packs',      iconEl: <Package size={15} />, labelFr: 'Offres & Tarifs', labelAr: 'الباقات والأسعار' },
+        { key: 'promos',     iconEl: <Tag size={15} />,     labelFr: 'Codes Promo',     labelAr: 'أكواد الخصم' },
+        { key: 'marketing',  iconEl: <Mail size={15} />,    labelFr: 'Marketing',       labelAr: 'التسويق' },
+        { key: 'automation', iconEl: <Zap size={15} />,     labelFr: 'Automatisation',  labelAr: 'الأتمتة' },
+      ],
+    },
+    {
       labelFr: 'Configuration', labelAr: 'الإعدادات',
       tabs: [{ key: 'settings', iconEl: <Settings size={15} />, labelFr: 'Paramètres', labelAr: 'الإعدادات' }],
     },

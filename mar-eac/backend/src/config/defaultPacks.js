@@ -49,4 +49,20 @@ module.exports = [
     featuresAr: ['كل الباقات', 'المشاريع والممتلكات', 'شبكة الماء', 'الإنتاج والمبيعات', 'النقل المدرسي مجاناً', 'دعم أولوي'],
     limits: {}, trialDays: 15, isActive: true,
   },
+  {
+    name: 'Coopérative — semestriel', nameAr: 'تعاونية — نصف سنوي',
+    description: 'Accès complet coopérative, payable par semestre (594 MAD)', descriptionAr: 'وصول كامل للتعاونية، يُؤدّى كل 6 أشهر (594 د.م)',
+    price: 99, currency: 'MAD', billingCycle: 'MONTHLY', assocType: 'COOP', size: 'MEDIUM',
+    features: ['Parts sociales & capital', 'Production & stock', 'Ventes & factures numérotées', 'Conseil & AG', 'Dossier comptable Excel'],
+    featuresAr: ['الحصص ورأس المال', 'الإنتاج والمخزون', 'المبيعات والفواتير المرقمة', 'مجلس الإدارة والجمع العام', 'ملف المحاسب Excel'],
+    limits: {}, trialDays: 15, isActive: true,
+  },
+  {
+    name: 'Coopérative — annuel', nameAr: 'تعاونية — سنوي',
+    description: 'Accès complet coopérative, payable à l’année (840 MAD)', descriptionAr: 'وصول كامل للتعاونية، يُؤدّى سنوياً (840 د.م)',
+    price: 70, currency: 'MAD', billingCycle: 'YEARLY', assocType: 'COOP', size: 'MEDIUM',
+    features: ['Parts sociales & capital', 'Production & stock', 'Ventes & factures numérotées', 'Conseil & AG', 'Dossier comptable Excel'],
+    featuresAr: ['الحصص ورأس المال', 'الإنتاج والمخزون', 'المبيعات والفواتير المرقمة', 'مجلس الإدارة والجمع العام', 'ملف المحاسب Excel'],
+    limits: {}, trialDays: 15, isActive: true,
+  },
 ];
