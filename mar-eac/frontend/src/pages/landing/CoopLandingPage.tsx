@@ -285,6 +285,11 @@ export const CoopLandingPage: React.FC = () => {
               ? '🤝 كل ما تحتاجه تعاونيتك، في مكان واحد'
               : '🤝 Tout ce dont votre coopérative a besoin, au même endroit'}
           </p>
+          <p className="mt-2 text-center text-sm text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
+            {isAr
+              ? '📁 والمنصة تُعِدّ لك ملفاً كاملاً (الفواتير، المبيعات، المخزون، المداخيل والمصاريف) تُسلّمه مباشرة لمحاسبك لإنجاز محاسبتك.'
+              : '📁 Et la plateforme vous prépare un dossier complet (factures, ventes, stock, recettes et dépenses) à remettre directement à votre comptable.'}
+          </p>
         </div>
       </section>
 
