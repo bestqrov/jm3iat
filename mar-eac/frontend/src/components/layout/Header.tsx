@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, Menu, CreditCard, MapPin } from 'lucide-react';
+import { Bell, Menu, CreditCard, MapPin, BookOpen } from 'lucide-react';
+import { GUIDE_URL } from './GuideBanner';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
@@ -69,6 +70,17 @@ export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
 
       {/* Right side */}
       <div className="flex items-center gap-2">
+        {/* User guide (PDF in the current language) */}
+        <a
+          href={GUIDE_URL[lang === 'ar' ? 'ar' : 'fr']}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="relative p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+          title={lang === 'ar' ? 'دليل الاستعمال' : "Guide d'utilisation"}
+        >
+          <BookOpen size={20} />
+        </a>
+
         {/* Electronic card button */}
         {organization && (
           <button
