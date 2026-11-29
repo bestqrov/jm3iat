@@ -23,7 +23,14 @@ interface Pack {
   trialDays: number;
 }
 
-const ASSOC_TYPES = ['REGULAR', 'PROJECTS', 'WATER', 'PRODUCTIVE', 'PRODUCTIVE_WATER'];
+// Association and cooperative packs are managed separately (one list per super-admin section)
+const ASSOC_PACK_TYPES = ['REGULAR', 'PROJECTS', 'WATER', 'PRODUCTIVE', 'SPORTIF', 'PRO', 'PRODUCTIVE_WATER'];
+const COOP_PACK_TYPES = ['COOP'];
+const TYPE_LABEL: Record<string, { ar: string; fr: string }> = {
+  REGULAR: { ar: 'عادية', fr: 'Classique' }, PROJECTS: { ar: 'مشاريع', fr: 'Projets' }, WATER: { ar: 'ماء', fr: 'Eau' },
+  PRODUCTIVE: { ar: 'إنتاجية', fr: 'Productive' }, PRODUCTIVE_WATER: { ar: 'إنتاجية + ماء', fr: 'Prod + Eau' },
+  SPORTIF: { ar: 'رياضية', fr: 'Sportive' }, PRO: { ar: 'PRO', fr: 'PRO' }, COOP: { ar: 'تعاونية', fr: 'Coopérative' },
+};
 const SIZES = ['SMALL', 'MEDIUM', 'LARGE'];
 
 const TYPE_COLORS: Record<string, string> = {
@@ -32,6 +39,9 @@ const TYPE_COLORS: Record<string, string> = {
   WATER:            'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300',
   PRODUCTIVE:       'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
   PRODUCTIVE_WATER: 'bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300',
+  SPORTIF:          'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300',
+  PRO:              'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300',
+  COOP:             'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300',
 };
 
 const TYPE_GRADIENT: Record<string, string> = {
@@ -40,6 +50,9 @@ const TYPE_GRADIENT: Record<string, string> = {
   WATER:            'from-cyan-500 to-cyan-600',
   PRODUCTIVE:       'from-emerald-500 to-emerald-600',
   PRODUCTIVE_WATER: 'from-purple-500 to-indigo-600',
+  SPORTIF:          'from-orange-500 to-orange-600',
+  PRO:              'from-yellow-500 to-amber-600',
+  COOP:             'from-teal-500 to-emerald-600',
 };
 
 const TYPE_ICON: Record<string, React.ReactNode> = {
@@ -48,6 +61,9 @@ const TYPE_ICON: Record<string, React.ReactNode> = {
   WATER:            <Droplets size={16} />,
   PRODUCTIVE:       <ShoppingBag size={16} />,
   PRODUCTIVE_WATER: <Layers size={16} />,
+  SPORTIF:          <Layers size={16} />,
+  PRO:              <Layers size={16} />,
+  COOP:             <ShoppingBag size={16} />,
 };
 
 const SIZE_LABEL: Record<string, { fr: string; ar: string }> = {
@@ -56,7 +72,8 @@ const SIZE_LABEL: Record<string, { fr: string; ar: string }> = {
   LARGE:  { fr: 'Business', ar: 'أعمال' },
 };
 
-export const PacksTab: React.FC = () => {
+export const PacksTab: React.FC<{ section?: 'assoc' | 'coop' }> = ({ section = 'assoc' }) => {
+  const ASSOC_TYPES = section === 'coop' ? COOP_PACK_TYPES : ASSOC_PACK_TYPES;
   const { lang, t } = useLanguage();
   const isAr = lang === 'ar';
   const sa = (k: string) => t(`sa.packs.${k}`);
@@ -75,7 +92,7 @@ export const PacksTab: React.FC = () => {
   const emptyForm = {
     name: '', nameAr: '', description: '', descriptionAr: '',
     price: 99, currency: 'MAD', billingCycle: 'MONTHLY',
-    assocType: 'REGULAR', size: 'MEDIUM',
+    assocType: section === 'coop' ? 'COOP' : 'REGULAR', size: 'MEDIUM',
     features: '', featuresAr: '', trialDays: 15, isActive: true,
   };
   const [form, setForm] = useState(emptyForm);
@@ -84,13 +101,14 @@ export const PacksTab: React.FC = () => {
     try {
       setLoading(true);
       const res = await superadminApi.getPacks();
-      setPacks(res.data);
+      // Only the packs of this section: cooperatives or associations
+      setPacks(res.data.filter((p: Pack) => (section === 'coop') === (p.assocType === 'COOP')));
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); setFilterType('ALL'); }, [section]);
 
   const openCreate = () => {
     setEditing(null);
@@ -244,8 +262,8 @@ export const PacksTab: React.FC = () => {
                 {type === 'ALL'
                   ? (isAr ? 'الكل' : 'Toutes')
                   : (isAr
-                    ? { REGULAR: 'عادية', PROJECTS: 'مشاريع', WATER: 'ماء', PRODUCTIVE: 'إنتاجية', PRODUCTIVE_WATER: 'إنتاجية + ماء' }[type]
-                    : { REGULAR: 'Classique', PROJECTS: 'Projets', WATER: 'Eau', PRODUCTIVE: 'Productive', PRODUCTIVE_WATER: 'Prod + Eau' }[type]
+                    ? (TYPE_LABEL[type]?.ar || type)
+                    : (TYPE_LABEL[type]?.fr || type)
                   )}
                 <span className="opacity-60">
                   ({type === 'ALL' ? packs.length : packs.filter(p => p.assocType === type).length})
@@ -273,8 +291,8 @@ export const PacksTab: React.FC = () => {
                       </div>
                       <span className="text-xs font-semibold uppercase tracking-wide opacity-90">
                         {isAr
-                          ? { REGULAR: 'عادية', PROJECTS: 'مشاريع', WATER: 'ماء', PRODUCTIVE: 'إنتاجية', PRODUCTIVE_WATER: 'إنتاجية + ماء' }[pack.assocType] || pack.assocType
-                          : { REGULAR: 'Classique', PROJECTS: 'Projets', WATER: 'Eau', PRODUCTIVE: 'Productive', PRODUCTIVE_WATER: 'Prod + Eau' }[pack.assocType] || pack.assocType
+                          ? (TYPE_LABEL[pack.assocType]?.ar || pack.assocType)
+                          : (TYPE_LABEL[pack.assocType]?.fr || pack.assocType)
                         }
                       </span>
                     </div>
@@ -392,7 +410,7 @@ export const PacksTab: React.FC = () => {
           <div>
             <label className={lbl}>{sa('assocType')} *</label>
             <select className={inp} value={form.assocType} onChange={e => setForm(f => ({ ...f, assocType: e.target.value }))}>
-              {ASSOC_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+              {ASSOC_TYPES.map(t => <option key={t} value={t}>{isAr ? TYPE_LABEL[t]?.ar || t : TYPE_LABEL[t]?.fr || t}</option>)}
             </select>
           </div>
           <div>

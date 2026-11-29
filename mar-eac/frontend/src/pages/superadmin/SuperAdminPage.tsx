@@ -1020,7 +1020,7 @@ export const SuperAdminPage: React.FC = () => {
           )}
 
           {/* ════════════ NEW FEATURE TABS ════════════ */}
-          {activeTab === 'packs'        && <PacksTab />}
+          {activeTab === 'packs'        && <PacksTab section={sectionMode} />}
           {activeTab === 'analytics'    && <AnalyticsTab />}
           {activeTab === 'usage'        && <FeatureUsageTab />}
           {activeTab === 'marketing'    && <MarketingTab />}
