@@ -102,4 +102,17 @@ const getSupportContact = async (req, res) => {
   }
 };
 
-module.exports = { getPublicProfile, submitJoinRequest, uploadPaymentReceipt, getSupportContact };
+// Active packs and their prices, for the public landing pages (no internal fields)
+const getPacks = async (req, res) => {
+  try {
+    const packs = await prisma.pack.findMany({
+      where: { isActive: true },
+      select: { assocType: true, billingCycle: true, price: true, currency: true, name: true, nameAr: true },
+      orderBy: { price: 'asc' },
+    });
+    res.set('Cache-Control', 'public, max-age=300');
+    res.json(packs);
+  } catch (err) { serverError(res, err); }
+};
+
+module.exports = { getPublicProfile, submitJoinRequest, uploadPaymentReceipt, getSupportContact, getPacks };

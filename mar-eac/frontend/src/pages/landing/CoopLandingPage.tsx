@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
+import { usePackPrices } from '../../lib/usePackPrices';
 
 const COOP_TYPES_AR = [
   'تعاونية إنتاجية', 'تعاونية زراعية', 'تعاونية حرفية',
@@ -24,6 +25,14 @@ export const CoopLandingPage: React.FC = () => {
   const { register } = useAuth();
   const navigate = useNavigate();
   const isAr = lang === 'ar';
+  // Cooperative prices come from the COOP packs in the super admin
+  const { priceOf } = usePackPrices();
+  const semMonthly = priceOf('COOP', 'MONTHLY') ?? 99;
+  const yearMonthly = priceOf('COOP', 'YEARLY') ?? 70;
+  const semTotal = semMonthly * 6;
+  const yearTotal = yearMonthly * 12;
+  const yearSaving = Math.max(0, semMonthly * 12 - yearTotal);
+  const savingPct = semMonthly ? Math.round((yearSaving / (semMonthly * 12)) * 100) : 0;
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -500,19 +509,19 @@ export const CoopLandingPage: React.FC = () => {
             <div className="p-8">
               {/* Price */}
               <div className="flex items-baseline gap-1 justify-center mb-1">
-                <span className="text-6xl font-black text-gray-900 dark:text-white">99</span>
+                <span className="text-6xl font-black text-gray-900 dark:text-white">{semMonthly}</span>
                 <span className="text-gray-500 dark:text-gray-400 text-lg">{isAr ? ' د.م/شهر' : ' MAD/mois'}</span>
               </div>
               <p className="text-center text-xs text-gray-500 dark:text-gray-400 mb-3">
-                {isAr ? 'يُؤدّى كل 6 أشهر (594 د.م)' : 'Payable par semestre (594 MAD)'}
+                {isAr ? `يُؤدّى كل 6 أشهر (${semTotal} د.م)` : `Payable par semestre (${semTotal} MAD)`}
               </p>
               {/* Yearly payment: cheaper monthly price */}
               <div className="rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 p-3 mb-3 text-center">
                 <p className="text-sm font-bold text-emerald-700 dark:text-emerald-400">
-                  {isAr ? '💡 أو 70 د.م/شهر عند الأداء السنوي' : '💡 Ou 70 MAD/mois en paiement annuel'}
+                  {isAr ? `💡 أو ${yearMonthly} د.م/شهر عند الأداء السنوي` : `💡 Ou ${yearMonthly} MAD/mois en paiement annuel`}
                 </p>
                 <p className="text-xs text-emerald-700/80 dark:text-emerald-400/80 mt-0.5">
-                  {isAr ? '840 د.م في السنة — توفّر 348 د.م (29%)' : '840 MAD par an — 348 MAD d’économie (29 %)'}
+                  {isAr ? `${yearTotal} د.م في السنة — توفّر ${yearSaving} د.م (${savingPct}%)` : `${yearTotal} MAD par an — ${yearSaving} MAD d’économie (${savingPct} %)`}
                 </p>
               </div>
               <p className="text-center text-xs text-gray-400 mb-8">

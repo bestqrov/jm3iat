@@ -22,7 +22,8 @@ const APPLY = process.argv.includes('--apply');
   const ops = [];
 
   for (const target of DEFAULT_PACKS) {
-    const match = existing.find((p) => p.assocType === target.assocType && !used.has(p.id));
+    const free = (p) => p.assocType === target.assocType && !used.has(p.id);
+    const match = existing.find((p) => free(p) && p.billingCycle === (target.billingCycle || 'MONTHLY')) || existing.find(free);
     if (match) {
       used.add(match.id);
       ops.push({ kind: 'UPDATE', id: match.id, from: `${match.name} — ${match.price} MAD`, to: `${target.name} — ${target.price} MAD`, data: target });

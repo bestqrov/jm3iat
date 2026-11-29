@@ -273,10 +273,14 @@ export const SuperAdminPage: React.FC = () => {
   const billingOptions = (org: any): { label: string; amount: number }[] => {
     if (!org) return [];
     const isCoopOrg = org.conversionStatus === 'CONVERTED' || org.signupAs === 'COOPERATIVE';
-    if (isCoopOrg) return [
-      { label: isAr ? 'تعاونية — 6 أشهر (99 × 6)' : 'Coopérative — 6 mois (99 × 6)', amount: 594 },
-      { label: isAr ? 'تعاونية — سنة (70 × 12)' : 'Coopérative — 1 an (70 × 12)', amount: 840 },
-    ];
+    if (isCoopOrg) {
+      const sem = packs.find((p) => p.isActive && p.assocType === 'COOP' && p.billingCycle === 'MONTHLY')?.price ?? 99;
+      const yr = packs.find((p) => p.isActive && p.assocType === 'COOP' && p.billingCycle === 'YEARLY')?.price ?? 70;
+      return [
+        { label: isAr ? `تعاونية — 6 أشهر (${sem} × 6)` : `Coopérative — 6 mois (${sem} × 6)`, amount: sem * 6 },
+        { label: isAr ? `تعاونية — سنة (${yr} × 12)` : `Coopérative — 1 an (${yr} × 12)`, amount: yr * 12 },
+      ];
+    }
     const active = packs.filter((p) => p.isActive);
     const pack = active.find((p) => p.assocType === org.assocType) || active.find((p) => p.assocType === 'REGULAR');
     if (!pack) return [];

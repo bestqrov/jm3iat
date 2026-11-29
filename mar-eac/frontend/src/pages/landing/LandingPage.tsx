@@ -8,6 +8,7 @@ import {
   CreditCard, Package, UserPlus, Sparkles, Trophy, Crown,
 } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { usePackPrices } from '../../lib/usePackPrices';
 
 const iconMap: Record<string, LucideIcon> = {
   Users, DollarSign, BarChart2, Droplets, Bus, Factory, Layers, FileText,
@@ -22,6 +23,7 @@ export const LandingPage: React.FC = () => {
   const [plan3Y, setPlan3Y] = useState(false);
 
   const isAr = lang === 'ar';
+  const { priceOf } = usePackPrices();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -804,7 +806,7 @@ export const LandingPage: React.FC = () => {
 
                     {/* Price */}
                     {(() => {
-                      const base = parseInt(pack.price); // already monthly
+                      const base = priceOf(pack.key) ?? parseInt(pack.price); // monthly price set in the super admin
                       const total3Y = Math.round(base * 36 * 0.65);
                       const perMonth3Y = Math.round(base * 0.65);
                       return (

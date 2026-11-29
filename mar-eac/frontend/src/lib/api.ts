@@ -502,6 +502,7 @@ export const publicApi = {
     return api.post(`/public/${slug}/receipt`, fd);
   },
   getSupportContact: ()                      => api.get('/public/contact'),
+  getPacks:        ()                        => api.get('/public/packs'),
 };
 
 // ---- Backup ----

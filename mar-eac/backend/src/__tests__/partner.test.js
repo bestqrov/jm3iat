@@ -82,3 +82,13 @@ describe('Partner programme', () => {
     expect((await request(app).post('/api/partner/login').send({ email: 's@x.ma', password: 'whatever1' })).status).toBe(401);
   });
 });
+
+describe('Public packs', () => {
+  it('lists active packs with prices only, without auth', async () => {
+    await prisma.pack.create({ data: { name: 'X', price: 77, assocType: 'REGULAR', billingCycle: 'MONTHLY' } });
+    await prisma.pack.create({ data: { name: 'Off', price: 1, assocType: 'WATER', isActive: false } });
+    const r = await request(app).get('/api/public/packs');
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual([{ assocType: 'REGULAR', billingCycle: 'MONTHLY', price: 77, currency: 'MAD', name: 'X', nameAr: null }]);
+  });
+});
