@@ -248,6 +248,34 @@ export const SuperAdminPage: React.FC = () => {
   const [paymentsLoading, setPaymentsLoading] = useState(false);
   const [showPaymentForm, setShowPaymentForm] = useState(false);
   const [paymentForm, setPaymentForm] = useState({ organizationId: '', amount: '', method: 'CASH', reference: '', note: '', paidAt: '' });
+  // Payment form: pick the organization by name, then a billing option fills the amount
+  const [payOrgQuery, setPayOrgQuery] = useState('');
+  const [payOrgOptions, setPayOrgOptions] = useState<any[]>([]);
+  const [payOrg, setPayOrg] = useState<any>(null);
+  const [packs, setPacks] = useState<any[]>([]);
+  useEffect(() => {
+    if (!payOrgQuery.trim() || payOrg) { setPayOrgOptions([]); return; }
+    const t = setTimeout(async () => {
+      try { setPayOrgOptions((await superadminApi.getOrganizations({ search: payOrgQuery, limit: 8 })).data.data); } catch { setPayOrgOptions([]); }
+    }, 300);
+    return () => clearTimeout(t);
+  }, [payOrgQuery, payOrg]);
+  useEffect(() => { superadminApi.getPacks().then((r) => setPacks(r.data)).catch(() => {}); }, []);
+  const billingOptions = (org: any): { label: string; amount: number }[] => {
+    if (!org) return [];
+    const isCoopOrg = org.conversionStatus === 'CONVERTED' || org.signupAs === 'COOPERATIVE';
+    if (isCoopOrg) return [
+      { label: isAr ? 'تعاونية — 6 أشهر (99 × 6)' : 'Coopérative — 6 mois (99 × 6)', amount: 594 },
+      { label: isAr ? 'تعاونية — سنة (70 × 12)' : 'Coopérative — 1 an (70 × 12)', amount: 840 },
+    ];
+    const active = packs.filter((p) => p.isActive);
+    const pack = active.find((p) => p.assocType === org.assocType) || active.find((p) => p.assocType === 'REGULAR');
+    if (!pack) return [];
+    return [
+      { label: `${isAr ? pack.nameAr || pack.name : pack.name} — ${isAr ? 'شهر' : '1 mois'}`, amount: pack.price },
+      { label: `${isAr ? pack.nameAr || pack.name : pack.name} — ${isAr ? '3 سنوات (−35%)' : '3 ans (−35 %)'}`, amount: Math.round(pack.price * 36 * 0.65) },
+    ];
+  };
   const [paymentFile, setPaymentFile] = useState<File | null>(null);
   const [paymentSaving, setPaymentSaving] = useState(false);
   const [deletingPaymentId, setDeletingPaymentId] = useState<string | null>(null);
@@ -431,6 +459,7 @@ export const SuperAdminPage: React.FC = () => {
       await superadminApi.createPayment(fd);
       setShowPaymentForm(false);
       setPaymentForm({ organizationId: '', amount: '', method: 'CASH', reference: '', note: '', paidAt: '' });
+      setPayOrg(null); setPayOrgQuery('');
       setPaymentFile(null);
       await loadPayments();
     } finally { setPaymentSaving(false); }
@@ -1164,9 +1193,43 @@ export const SuperAdminPage: React.FC = () => {
       <Modal isOpen={showPaymentForm} onClose={() => setShowPaymentForm(false)} title={isAr ? 'تسجيل دفعة' : 'Enregistrer un paiement'}>
         <div className="space-y-4">
           <div>
-            <label className={lbl}>{isAr ? 'المنظمة (ID)' : 'Organisation (ID)'} *</label>
-            <input className={inp} value={paymentForm.organizationId} onChange={e => setPaymentForm(f => ({ ...f, organizationId: e.target.value }))} placeholder="..." />
+            <label className={lbl}>{isAr ? 'المنظمة' : 'Organisation'} *</label>
+            {payOrg ? (
+              <div className="flex items-center justify-between rounded-lg border border-indigo-200 bg-indigo-50 dark:bg-indigo-900/20 px-3 py-2 text-sm">
+                <span className="font-medium text-gray-900 dark:text-white">{payOrg.name} <span className="text-xs text-gray-500">{payOrg.email}</span></span>
+                <button onClick={() => { setPayOrg(null); setPayOrgQuery(''); setPaymentForm(f => ({ ...f, organizationId: '', amount: '' })); }} className="text-xs text-indigo-600 hover:underline">{isAr ? 'تغيير' : 'Changer'}</button>
+              </div>
+            ) : (
+              <div className="relative">
+                <input className={inp} value={payOrgQuery} onChange={e => setPayOrgQuery(e.target.value)} placeholder={isAr ? 'ابحث بالاسم أو البريد...' : 'Rechercher par nom ou email...'} />
+                {payOrgOptions.length > 0 && (
+                  <div className="absolute z-10 mt-1 w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg max-h-60 overflow-auto">
+                    {payOrgOptions.map((o) => (
+                      <button key={o.id} onClick={() => { setPayOrg(o); setPaymentForm(f => ({ ...f, organizationId: o.id })); }}
+                        className="block w-full text-start px-3 py-2 text-sm hover:bg-gray-50 dark:hover:bg-gray-700">
+                        <span className="font-medium text-gray-900 dark:text-white">{o.name}</span> <span className="text-xs text-gray-500">{o.email}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
+          {payOrg && billingOptions(payOrg).length > 0 && (
+            <div>
+              <label className={lbl}>{isAr ? 'الصيغة' : 'Formule'}</label>
+              <div className="grid grid-cols-2 gap-2">
+                {billingOptions(payOrg).map((b) => (
+                  <button key={b.label} type="button" onClick={() => setPaymentForm(f => ({ ...f, amount: String(b.amount), note: f.note || b.label }))}
+                    className={`rounded-lg border px-3 py-2 text-start text-xs ${String(b.amount) === paymentForm.amount ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-900/30' : 'border-gray-200 dark:border-gray-700'}`}>
+                    <div className="text-gray-600 dark:text-gray-300">{b.label}</div>
+                    <div className="font-bold text-gray-900 dark:text-white">{b.amount} MAD</div>
+                  </button>
+                ))}
+              </div>
+              <p className="text-[11px] text-gray-400 mt-1">{isAr ? 'يمكن تعديل المبلغ يدوياً إن كان هناك تخفيض. عمولة الشريك تُحسب على المبلغ المسجل.' : 'Le montant reste modifiable (remise). La commission partenaire est calculée sur le montant enregistré.'}</p>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className={lbl}>{isAr ? 'المبلغ (MAD)' : 'Montant (MAD)'} *</label>
