@@ -5,6 +5,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { GuideBanner } from './GuideBanner';
+import { OnboardingAssistant } from './OnboardingAssistant';
 import { AlertTriangle, X, Zap, Clock } from 'lucide-react';
 import { getTrialDaysRemaining, arabicDays } from '../../lib/utils';
 
@@ -125,6 +126,7 @@ export const Layout: React.FC = () => {
         <Header onMenuClick={() => setSidebarOpen(true)} />
 
         <main className="flex-1 overflow-y-auto p-4 lg:p-6">
+          <OnboardingAssistant />
           <GuideBanner />
           <Outlet />
         </main>

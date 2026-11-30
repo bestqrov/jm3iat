@@ -35,6 +35,7 @@ import { AIInsightsTab }   from './tabs/AIInsightsTab';
 import { SettingsTab }     from './tabs/SettingsTab';
 import { AssocDashboardTab }  from './tabs/AssocDashboardTab';
 import { CoopDashboardTab }   from './tabs/CoopDashboardTab';
+import { NewOrgAlerts }       from './tabs/NewOrgAlerts';
 import { notifyError } from '../../lib/notify';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -711,8 +712,8 @@ export const SuperAdminPage: React.FC = () => {
         <main className="flex-1 overflow-y-auto p-6">
 
           {/* ════════════ DASHBOARD TABS ════════════ */}
-          {activeTab === 'assoc-dashboard' && <AssocDashboardTab onNavigate={handleSectionNavigate} />}
-          {activeTab === 'coop-dashboard'  && <CoopDashboardTab  onNavigate={handleSectionNavigate} />}
+          {activeTab === 'assoc-dashboard' && <><NewOrgAlerts isAr={isAr} kind="ASSOC" /><AssocDashboardTab onNavigate={handleSectionNavigate} /></>}
+          {activeTab === 'coop-dashboard'  && <><NewOrgAlerts isAr={isAr} kind="COOP" /><CoopDashboardTab  onNavigate={handleSectionNavigate} /></>}
 
           {/* ════════════ ORGS TAB ════════════ */}
           {isOrgsTab && (

@@ -92,6 +92,7 @@ model Organization {
   // Conversion flow: NONE (default) | PENDING_CONVERSION | CONVERTED
   conversionStatus        String?   @default("NONE")
   signupAs                String?   // "COOPERATIVE" when registered from the cooperatives page (not an activation)
+  onboardingCompletedAt   DateTime? // set when the setup assistant is finished
   conversionRequestedAt   DateTime?
   conversionApprovedAt    DateTime?
   coopStockProducts  CoopStockProduct[]
@@ -1427,4 +1428,19 @@ model Counter {
   seq            Int    @default(0)
 
   @@unique([organizationId, key])
+}
+
+
+// Alerts shown to the super admin (e.g. an organization finished its setup)
+model AdminAlert {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  type           String   // ONBOARDING_COMPLETED
+  organizationId String?  @db.ObjectId
+  title          String
+  titleAr        String?
+  data           Json     @default("{}")
+  isRead         Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  @@index([isRead, createdAt])
 }

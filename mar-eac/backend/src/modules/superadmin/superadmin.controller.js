@@ -1234,6 +1234,25 @@ const getPartnerPayouts = async (req, res) => {
   } catch (err) { serverError(res, err); }
 };
 
+// ─── Super admin alerts (new organizations that finished their setup) ─────────
+const getAlerts = async (req, res) => {
+  try {
+    const where = req.query.unread === '1' ? { isRead: false } : {};
+    const [alerts, unread] = await Promise.all([
+      prisma.adminAlert.findMany({ where, orderBy: { createdAt: 'desc' }, take: 50 }),
+      prisma.adminAlert.count({ where: { isRead: false } }),
+    ]);
+    res.json({ alerts, unread });
+  } catch (err) { serverError(res, err); }
+};
+const markAlertRead = async (req, res) => {
+  try {
+    if (req.params.id === 'all') await prisma.adminAlert.updateMany({ where: { isRead: false }, data: { isRead: true } });
+    else await prisma.adminAlert.updateMany({ where: { id: req.params.id }, data: { isRead: true } });
+    res.json({ ok: true });
+  } catch (err) { serverError(res, err); }
+};
+
 const markSellerPaid = async (req, res) => {
   try {
     await prisma.promoCodeUsage.updateMany({
@@ -2261,6 +2280,7 @@ module.exports = {
   getOrganizations, getOrganization, updateSubscription, deleteOrganization,
   getPayments, createPayment, uploadPaymentReceipt, deletePayment,
   invitePartner, getPartnerCommissions, createPartnerPayout, getPartnerPayouts,
+  getAlerts, markAlertRead,
   getUsers, createUser, toggleUser, resetUserPassword,
   seedDefaultPacks, getPacks, createPack, updatePack, deletePack,
   getPromoSellers, createPromoSeller, updatePromoSeller, deletePromoSeller, getPromoSellerUsages, markSellerPaid,

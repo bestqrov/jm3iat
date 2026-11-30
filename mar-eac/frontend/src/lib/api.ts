@@ -338,6 +338,8 @@ export const superadminApi = {
   getPromoSellerUsages:     (sellerId: string)                   => api.get(`/superadmin/promo-sellers/${sellerId}/usages`),
   markSellerPaid:           (sellerId: string)                   => api.post(`/superadmin/promo-sellers/${sellerId}/mark-paid`),
   invitePartner:            (sellerId: string)                   => api.post(`/superadmin/promo-sellers/${sellerId}/invite`),
+  getAlerts:                (unread?: boolean)                   => api.get('/superadmin/alerts', { params: unread ? { unread: '1' } : {} }),
+  markAlertRead:            (id: string)                         => api.post(`/superadmin/alerts/${id}/read`),
   getPartnerCommissions:    (sellerId: string)                   => api.get(`/superadmin/promo-sellers/${sellerId}/commissions`),
   getPartnerPayouts:        (sellerId: string)                   => api.get(`/superadmin/promo-sellers/${sellerId}/payouts`),
   createPartnerPayout:      (sellerId: string, data: any)        => api.post(`/superadmin/promo-sellers/${sellerId}/payouts`, data),
@@ -626,3 +628,8 @@ export const commerceApi = {
   createPayout:   (data: any)                   => api.post('/commerce/payouts', data),
 };
 
+
+export const onboardingApi = {
+  get:      () => api.get('/onboarding'),
+  complete: () => api.post('/onboarding/complete'),
+};

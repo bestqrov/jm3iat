@@ -83,6 +83,7 @@ app.use('/api/public',         require('./modules/public/public.routes'));
 app.use('/api/backup',         require('./modules/backup/backup.routes'));
 app.use('/api/commerce',      require('./modules/commerce/commerce.routes'));
 app.use('/api/partner',       require('./modules/partner/partner.routes'));
+app.use('/api/onboarding',    require('./modules/onboarding/onboarding.routes'));
 
 // Serve frontend static files (single-service deployment)
 const possibleDists = [

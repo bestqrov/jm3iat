@@ -61,6 +61,8 @@ router.delete('/promo-sellers/:sellerId',             ctrl.deletePromoSeller);
 router.get('/promo-sellers/:sellerId/usages',         ctrl.getPromoSellerUsages);
 router.post('/promo-sellers/:sellerId/mark-paid',     ctrl.markSellerPaid);
 router.post('/promo-sellers/:sellerId/invite',        ctrl.invitePartner);
+router.get('/alerts',                                ctrl.getAlerts);
+router.post('/alerts/:id/read',                      ctrl.markAlertRead);
 router.get('/promo-sellers/:sellerId/commissions',    ctrl.getPartnerCommissions);
 router.get('/promo-sellers/:sellerId/payouts',        ctrl.getPartnerPayouts);
 router.post('/promo-sellers/:sellerId/payouts',       ctrl.createPartnerPayout);
