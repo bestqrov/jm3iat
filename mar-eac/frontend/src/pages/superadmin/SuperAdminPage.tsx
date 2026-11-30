@@ -284,9 +284,10 @@ export const SuperAdminPage: React.FC = () => {
     const active = packs.filter((p) => p.isActive);
     const pack = active.find((p) => p.assocType === org.assocType) || active.find((p) => p.assocType === 'REGULAR');
     if (!pack) return [];
+    const name = isAr ? pack.nameAr || pack.name : pack.name;
     return [
-      { label: `${isAr ? pack.nameAr || pack.name : pack.name} — ${isAr ? 'شهر' : '1 mois'}`, amount: pack.price },
-      { label: `${isAr ? pack.nameAr || pack.name : pack.name} — ${isAr ? '3 سنوات (−35%)' : '3 ans (−35 %)'}`, amount: Math.round(pack.price * 36 * 0.65) },
+      { label: `${name} — ${isAr ? `6 أشهر (${pack.price} × 6)` : `6 mois (${pack.price} × 6)`}`, amount: pack.price * 6 },
+      { label: `${name} — ${isAr ? 'سنة (−20%)' : '1 an (−20 %)'}`, amount: Math.round(pack.price * 0.8) * 12 },
     ];
   };
   const [paymentFile, setPaymentFile] = useState<File | null>(null);

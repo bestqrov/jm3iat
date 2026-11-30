@@ -20,7 +20,9 @@ export const LandingPage: React.FC = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
-  const [plan3Y, setPlan3Y] = useState(false);
+  // Billing: semester (regular price) or yearly (discounted)
+  const [plan3Y, setPlan3Y] = useState(false); // true = yearly
+  const YEARLY_DISCOUNT = 0.2;
 
   const isAr = lang === 'ar';
   const { priceOf } = usePackPrices();
@@ -302,7 +304,7 @@ export const LandingPage: React.FC = () => {
     ? [
         { q: 'هل هناك تجربة مجانية؟', a: 'نعم! تحصل على 15 يوماً مجانية كاملة بدون التزام وبدون بطاقة ائتمانية.' },
         { q: 'كيف يتم الدفع؟', a: 'الدفع يتم عبر تحويل بنكي أو CashPlus. بعد الدفع ترسل صورة الوصل من المنصة ويتم التحقق والتفعيل خلال 24 ساعة.' },
-        { q: 'ما هي مدة الاشتراك؟', a: 'يمكنك الاشتراك شهرياً، أو لمدة 3 سنوات (مدة ولاية المكتب) بتوفير 35%. تتلقى تنبيهاً قبل انتهاء الاشتراك لتجديده في الوقت المناسب.' },
+        { q: 'ما هي مدة الاشتراك؟', a: 'الاشتراك نصف سنوي (6 أشهر)، أو سنوي بتخفيض 20%. تتلقى تنبيهاً قبل انتهاء الاشتراك لتجديده في الوقت المناسب.' },
         { q: 'هل النظام سهل الاستخدام؟', a: 'نعم، تم تصميمه خصيصاً ليكون بسيطاً ومريحاً. معظم المستخدمين يبدأون بدون تدريب.' },
         { q: 'هل يمكنني تغيير الباقة لاحقاً؟', a: 'بالتأكيد! يمكنك الترقية أو تغيير الباقة في أي وقت.' },
         { q: 'هل بياناتي آمنة؟', a: 'نعم. الاتصال مشفر، وبيانات كل جمعية معزولة لا يراها غيرها، وصلاحيات كل عضو في المكتب محددة حسب دوره. ويمكن تفعيل النسخ الاحتياطي التلقائي كخيار إضافي.' },
@@ -310,7 +312,7 @@ export const LandingPage: React.FC = () => {
     : [
         { q: 'Y a-t-il un essai gratuit ?', a: 'Oui ! Vous bénéficiez de 15 jours gratuits complets, sans engagement et sans carte bancaire.' },
         { q: 'Comment payer ?', a: "Le paiement s'effectue par virement bancaire ou CashPlus. Après paiement, envoyez la photo du reçu depuis la plateforme : vérification et activation sous 24 heures." },
-        { q: "Quelle est la durée de l'abonnement ?", a: "Abonnement mensuel, ou sur 3 ans (durée du mandat du bureau) avec 35% d'économie. Un rappel vous est envoyé avant l'expiration." },
+        { q: "Quelle est la durée de l'abonnement ?", a: "Abonnement semestriel (6 mois), ou annuel avec 20 % de réduction. Un rappel vous est envoyé avant l'expiration." },
         { q: 'Est-ce facile à utiliser ?', a: 'Oui, conçu pour être simple et intuitif. La plupart des utilisateurs commencent sans formation.' },
         { q: 'Puis-je changer de pack plus tard ?', a: 'Absolument ! Vous pouvez mettre à niveau ou changer de pack à tout moment.' },
         { q: 'Mes données sont-elles sécurisées ?', a: 'Oui. La connexion est chiffrée, les données de chaque association sont isolées, et chaque membre du bureau a des droits selon son rôle. La sauvegarde automatique est disponible en option.' },
@@ -748,21 +750,21 @@ export const LandingPage: React.FC = () => {
                 onClick={() => setPlan3Y(false)}
                 className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${!plan3Y ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700'}`}
               >
-                {isAr ? 'شهري' : 'Mensuel'}
+                {isAr ? 'نصف سنوي' : 'Semestriel'}
               </button>
               <button
                 onClick={() => setPlan3Y(true)}
                 className={`relative px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 ${plan3Y ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700'}`}
               >
-                {isAr ? '3 سنوات' : '3 ans'}
-                <span className="bg-green-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">-35%</span>
+                {isAr ? 'سنوي' : 'Annuel'}
+                <span className="bg-green-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">-20%</span>
               </button>
             </div>
             {plan3Y && (
               <p className="mt-3 text-xs text-green-600 dark:text-green-400 font-medium">
                 {isAr
-                  ? '⏳ مدة الاشتراك تتوافق مع دورة المكتب المسيّر للجمعية · تنبيه تجديد قبل شهر من الانتهاء'
-                  : "⏳ Durée alignée sur le mandat du bureau directeur · Rappel de renouvellement 1 mois avant"}
+                  ? '💡 الأداء السنوي يوفّر لك 20% مقارنة بالنصف سنوي · تنبيه تجديد قبل الانتهاء'
+                  : '💡 Le paiement annuel vous fait économiser 20 % par rapport au semestriel · Rappel avant expiration'}
               </p>
             )}
           </div>
@@ -810,24 +812,29 @@ export const LandingPage: React.FC = () => {
                     {/* Price */}
                     {(() => {
                       const base = priceOf(pack.key) ?? parseInt(pack.price); // monthly price set in the super admin
-                      const total3Y = Math.round(base * 36 * 0.65);
-                      const perMonth3Y = Math.round(base * 0.65);
+                      const perMonthYear = Math.round(base * (1 - YEARLY_DISCOUNT));
+                      const totalYear = perMonthYear * 12;
+                      const totalSemester = base * 6;
                       return (
                         <div className="mb-5">
                           <div className={`flex items-baseline gap-1 `}>
                             <span className="text-3xl font-extrabold text-gray-900 dark:text-white">
-                              {plan3Y ? perMonth3Y : base}
+                              {plan3Y ? perMonthYear : base}
                             </span>
                             <span className="text-sm text-gray-500 dark:text-gray-400">
                               {isAr ? ' د.م/شهر' : ' MAD/mois'}
                             </span>
                           </div>
-                          {plan3Y && (
+                          {plan3Y ? (
                             <div className={`flex items-center gap-2 mt-1`}>
                               <span className="text-xs text-gray-400 line-through">{base} {isAr ? 'د.م' : 'MAD'}</span>
                               <span className="text-xs text-green-600 dark:text-green-400 font-semibold">
-                                {isAr ? `إجمالي 3 سنوات: ${total3Y} د.م` : `Total 3 ans : ${total3Y} MAD`}
+                                {isAr ? `إجمالي السنة: ${totalYear} د.م` : `Total annuel : ${totalYear} MAD`}
                               </span>
+                            </div>
+                          ) : (
+                            <div className="text-xs text-gray-500 mt-1">
+                              {isAr ? `يُؤدّى كل 6 أشهر (${totalSemester} د.م)` : `Payable par semestre (${totalSemester} MAD)`}
                             </div>
                           )}
                         </div>
@@ -893,8 +900,8 @@ export const LandingPage: React.FC = () => {
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                   {plan3Y
                     ? (isAr
-                        ? 'اشتراك 3 سنوات · توفير 35% على السعر الشهري · تنبيه تجديد قبل شهر من الانتهاء · الدفع عبر تحويل بنكي أو CashPlus'
-                        : 'Abonnement 3 ans · Économie de 35% sur le prix mensuel · Rappel 1 mois avant · Paiement par virement ou CashPlus')
+                        ? 'اشتراك سنوي · توفير 20% مقارنة بالنصف سنوي · تنبيه تجديد قبل الانتهاء · الدفع عبر تحويل بنكي أو CashPlus'
+                        : 'Abonnement annuel · 20 % d’économie par rapport au semestriel · Rappel avant expiration · Paiement par virement ou CashPlus')
                     : (isAr
                         ? 'اشتراك سنوي أو نصف سنوي واستفد من التخفيض · الدفع عبر تحويل بنكي أو CashPlus · تنبيه تجديد قبل الانتهاء'
                         : 'Abonnement annuel ou semestriel avec réduction · Paiement par virement ou CashPlus · Rappel avant expiration')}
