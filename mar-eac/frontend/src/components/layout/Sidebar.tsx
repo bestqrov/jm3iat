@@ -11,6 +11,7 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { useAppearance } from '../../contexts/AppearanceContext';
 
 interface NavItem {
   to: string;
@@ -142,7 +143,17 @@ export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ is
   // A cooperative registered from the coop page looks like a cooperative (badge/colours)
   // even before activation; this does not unlock any cooperative feature.
   const coopIdentity = (organization as any)?.signupAs === 'COOPERATIVE' || (organization as any)?.conversionStatus === 'CONVERTED';
-  const orgTheme = getOrgTheme(coopIdentity && !mods.includes('COOP') ? [...mods, 'COOP'] : mods);
+  const baseTheme = getOrgTheme(coopIdentity && !mods.includes('COOP') ? [...mods, 'COOP'] : mods);
+  const { colorChosen } = useAppearance();
+  const orgTheme = colorChosen ? {
+    ...baseTheme,
+    logoBg: 'linear-gradient(135deg, hsl(var(--color-primary-700)), hsl(var(--color-primary-500)))',
+    activeClass: 'bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300 font-semibold',
+    activeBorder: 'hsl(var(--color-primary-600))',
+    badgeBg: 'bg-primary-100 dark:bg-primary-900/30',
+    badgeText: 'text-primary-700 dark:text-primary-300',
+    stripeBg: 'linear-gradient(90deg, hsl(var(--color-primary-700)), hsl(var(--color-primary-500)))',
+  } : baseTheme;
   const isAr = lang === 'ar';
   const isConverted = (organization as any)?.conversionStatus === 'CONVERTED';
   const isCoop = isConverted || hasModule('COOP');

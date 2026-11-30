@@ -6,6 +6,7 @@ export type ThemeColor = 'blue' | 'green' | 'purple' | 'red' | 'orange' | 'teal'
 interface AppearanceState {
   fontFamily: FontFamily;
   themeColor: ThemeColor;
+  colorChosen?: boolean; // true once the user picked a colour in settings
 }
 
 interface AppearanceContextValue extends AppearanceState {
@@ -89,7 +90,7 @@ export const AppearanceProvider: React.FC<{ children: ReactNode }> = ({ children
 
   const setColor = (themeColor: ThemeColor) => {
     setState(prev => {
-      const next = { ...prev, themeColor };
+      const next = { ...prev, themeColor, colorChosen: true };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       applyColor(themeColor);
       return next;
