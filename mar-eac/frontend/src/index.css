@@ -4,8 +4,16 @@
 
 :root {
   /* Semantic color tokens */
-  --color-primary-600: 215 100% 47%;
-  --color-primary-700: 215 100% 40%;
+  --color-primary-50:  204 100% 97%;
+  --color-primary-100: 204 94% 94%;
+  --color-primary-200: 201 94% 86%;
+  --color-primary-300: 199 95% 74%;
+  --color-primary-400: 198 93% 60%;
+  --color-primary-500: 199 89% 48%;
+  --color-primary-600: 200 98% 39%;
+  --color-primary-700: 201 96% 32%;
+  --color-primary-800: 201 90% 27%;
+  --color-primary-900: 202 80% 24%;
   --color-success-600: 142 76% 36%;
   --color-danger-600:    0 84% 60%;
   --color-warning-600:  38 92% 50%;

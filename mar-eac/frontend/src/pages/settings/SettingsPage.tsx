@@ -42,22 +42,27 @@ export const SettingsPage: React.FC = () => {
     ? { ar: 'التعاونية', fr: 'la coopérative' }
     : { ar: 'الجمعية', fr: "l'association" };
 
+  // Registration fills one language: show it in both profiles when the other is empty
+  const hasAr = (v?: string) => /[\u0600-\u06FF]/.test(v || '');
+  const regionFr = (v?: string) => MOROCCO_REGIONS.find((r) => r.fr === v || r.ar === v)?.fr || '';
+  const regionAr = (v?: string) => MOROCCO_REGIONS.find((r) => r.fr === v || r.ar === v)?.ar || '';
+
   // French profile
   const [orgFormFr, setOrgFormFr] = useState({
     name: org?.name || '',
     phone: org?.phone || '',
-    address: org?.address || '',
+    address: org?.address || org?.addressAr || '',
     city: org?.city || '',
-    region: org?.region || '',
+    region: regionFr(org?.region) || regionFr(org?.regionAr) || org?.region || '',
     description: org?.description || '',
   });
 
   // Arabic profile
   const [orgFormAr, setOrgFormAr] = useState({
-    nameAr: org?.nameAr || '',
-    addressAr: org?.addressAr || '',
-    cityAr: org?.cityAr || '',
-    regionAr: org?.regionAr || '',
+    nameAr: org?.nameAr || (hasAr(org?.name) ? org.name : '') || org?.name || '',
+    addressAr: org?.addressAr || org?.address || '',
+    cityAr: org?.cityAr || org?.city || '',
+    regionAr: regionAr(org?.regionAr) || regionAr(org?.region) || '',
     descriptionAr: org?.descriptionAr || '',
   });
 

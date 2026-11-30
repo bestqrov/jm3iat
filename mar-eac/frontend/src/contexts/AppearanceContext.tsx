@@ -54,9 +54,15 @@ const applyFont = (font: FontFamily) => {
 const applyColor = (color: ThemeColor) => {
   const c = COLORS[color];
   const root = document.documentElement;
-  root.style.setProperty('--color-primary-600', c.hsl600);
-  root.style.setProperty('--color-primary-700', c.hsl700);
-  root.style.setProperty('--color-primary-50',  c.hsl600.split(' ').map((v, i) => i === 2 ? '96%' : v).join(' '));
+  const [h, sat] = c.hsl600.split(' ');
+  const l700 = parseFloat(c.hsl700.split(' ')[2]);
+  const l600 = parseFloat(c.hsl600.split(' ')[2]);
+  // Light tints → base → dark shades, all on the colour's hue
+  const scale: Record<number, number> = {
+    50: 97, 100: 94, 200: 86, 300: 75, 400: Math.min(65, l600 + 18), 500: Math.min(58, l600 + 8),
+    600: l600, 700: l700, 800: Math.max(15, l700 - 6), 900: Math.max(12, l700 - 11),
+  };
+  for (const [n, l] of Object.entries(scale)) root.style.setProperty(`--color-primary-${n}`, `${h} ${sat} ${l}%`);
 };
 
 export const AppearanceProvider: React.FC<{ children: ReactNode }> = ({ children }) => {

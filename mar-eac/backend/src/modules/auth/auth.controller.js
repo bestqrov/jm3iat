@@ -1,4 +1,5 @@
 const bcrypt = require('bcryptjs');
+const { regionPair, hasArabic } = require('../../utils/regions');
 const { serverError } = require('../../utils/httpError');
 const path = require('path');
 const fs = require('fs');
@@ -76,7 +77,11 @@ const register = async (req, res) => {
           email: orgEmail,
           phone: orgPhone,
           city: orgCity,
-          region: orgRegion,
+          region: regionPair(orgRegion).fr || orgRegion,
+          // Fill the Arabic profile too, so settings are not empty after registration
+          nameAr: hasArabic(orgName) ? orgName : null,
+          cityAr: hasArabic(orgCity) ? orgCity : null,
+          regionAr: regionPair(orgRegion).ar,
           assocType: assocType || 'REGULAR',
           trialEndsAt,
           modules: Array.isArray(modules) ? modules : [],
@@ -92,6 +97,19 @@ const register = async (req, res) => {
           email: adminEmail,
           password: hashedPassword,
           role: 'ADMIN',
+        },
+      });
+
+      // The person who registers is the president: they appear in the bureau right away
+      await tx.member.create({
+        data: {
+          organizationId: org.id,
+          name: adminName,
+          email: adminEmail,
+          phone: orgPhone || null,
+          role: 'PRESIDENT',
+          isActive: true,
+          joinDate: new Date(),
         },
       });
 

@@ -19,7 +19,7 @@ describe('Setup assistant', () => {
     expect((await request(app).post('/api/onboarding/complete').set(h)).status).toBe(400);
 
     await prisma.organization.update({ where: { id: A.org.id }, data: { address: 'شارع 1', city: 'تيزنيت', membershipFee: 100 } });
-    for (const [name, role] of [['ر', 'PRESIDENT'], ['أ', 'TREASURER'], ['ك', 'SECRETARY'], ['ع1', 'MEMBER'], ['ع2', 'MEMBER']]) {
+    for (const [name, role] of [['أ', 'TREASURER'], ['ك', 'SECRETARY'], ['ع1', 'MEMBER'], ['ع2', 'MEMBER'], ['ع3', 'MEMBER']]) {
       await request(app).post('/api/members').set(h).send({ name, role });
     }
     o = (await request(app).get('/api/onboarding').set(h)).body;
@@ -47,5 +47,19 @@ describe('Setup assistant', () => {
     expect(o.isCoop).toBe(true);
     expect(o.steps.map((s) => s.key)).toContain('capital');
     expect(o.steps.map((s) => s.key)).not.toContain('fee');
+  });
+});
+
+describe('Registration fills the bureau and both profiles', () => {
+  it('the registering admin becomes the president; Arabic name/region are stored', async () => {
+    const r = await request(app).post('/api/auth/register').send({ orgName: 'تعاونية إمدوكال', orgEmail: 'i@x.ma', adminName: 'أحمد', adminEmail: 'ah@x.ma', password: 'Test12345', orgCity: 'agadir', orgRegion: 'سوس-ماسة', orgPhone: '0612000000' });
+    expect(r.status).toBe(201);
+    const org = await prisma.organization.findUnique({ where: { id: r.body.organization.id } });
+    expect(org.nameAr).toBe('تعاونية إمدوكال');
+    expect(org.region).toBe('Souss-Massa');
+    expect(org.regionAr).toBe('سوس-ماسة');
+    const pres = await prisma.member.findFirst({ where: { organizationId: org.id, role: 'PRESIDENT' } });
+    expect(pres.name).toBe('أحمد');
+    expect(pres.email).toBe('ah@x.ma');
   });
 });

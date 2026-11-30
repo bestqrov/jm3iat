@@ -47,7 +47,9 @@ describe('Cross-tenant meetings, voting, milestones', () => {
   beforeEach(async () => {
     A = await createOrg(); B = await createOrg();
     meeting = (await request(app).post('/api/meetings').set(H(A.token)).send({ title: 'م', date: new Date() })).body;
-    memberA = (await request(app).post('/api/members').set(H(A.token)).send({ name: 'عضو', role: 'PRESIDENT' })).body;
+    // The registering admin is created as the president member automatically
+    const list = (await request(app).get('/api/members').set(H(A.token))).body;
+    memberA = (Array.isArray(list) ? list : list.members || list.data).find((m) => m.role === 'PRESIDENT');
   });
 
   it('org B cannot touch org A attendance, decisions or PV', async () => {
