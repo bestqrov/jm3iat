@@ -20,6 +20,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { StaffAccounts } from '../../components/settings/StaffAccounts';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { useLanguage } from '../../contexts/LanguageContext';
+import { usePackPrices } from '../../lib/usePackPrices';
 import { useTheme } from '../../contexts/ThemeContext';
 import { authApi, whatsappApi, backupApi, publicApi } from '../../lib/api';
 import { formatDate, arabicDays } from '../../lib/utils';
@@ -32,7 +33,11 @@ export const SettingsPage: React.FC = () => {
   const { fontFamily, themeColor, setFont, setColor } = useAppearance();
 
   const org = organization as any;
-  const isCoop = hasModule('COOP');
+  const { priceOf } = usePackPrices();
+  const coopSem = priceOf('COOP', 'MONTHLY') ?? 99;
+  const coopYear = priceOf('COOP', 'YEARLY') ?? 70;
+  // Cooperative settings for activated coops and for those registered as cooperatives
+  const isCoop = hasModule('COOP') || (org as any)?.signupAs === 'COOPERATIVE' || (org as any)?.conversionStatus === 'CONVERTED';
   const orgWord = isCoop
     ? { ar: 'التعاونية', fr: 'la coopérative' }
     : { ar: 'الجمعية', fr: "l'association" };
@@ -566,8 +571,8 @@ export const SettingsPage: React.FC = () => {
                   />
                 </div>
               </div>
-              {/* Membership fee */}
-              <div>
+              {/* Membership fee — associations only (cooperatives work with share capital) */}
+              {!isCoop && <div>
                 <label className="label flex items-center gap-1.5">
                   <CreditCard size={13} className="text-emerald-500" />
                   {lang === 'ar' ? 'رسوم الانخراط السنوي (درهم)' : 'Cotisation annuelle d\'adhésion (MAD)'}
@@ -586,7 +591,7 @@ export const SettingsPage: React.FC = () => {
                     ? `ستظهر هذه الرسوم في صفحة الانضمام العامة ${isCoop ? 'للتعاونية' : 'للجمعية'}`
                     : 'Ce montant sera affiché sur la page publique de demande d\'adhésion'}
                 </p>
-              </div>
+              </div>}
             </div>
           </div>
 
@@ -1194,7 +1199,7 @@ export const SettingsPage: React.FC = () => {
         {/* ── Plan section ── */}
         {(() => {
           const modules: string[] = (org as any)?.modules ?? [];
-          const isCoopAccount = isCoop || (org as any)?.conversionStatus === 'CONVERTED';
+          const isCoopAccount = isCoop;
           const isRegular = modules.length === 0;
 
           // Contact buttons reused below
@@ -1222,12 +1227,12 @@ export const SettingsPage: React.FC = () => {
                   <span className="text-lg">🌱</span>
                   <div>
                     <p className="text-sm font-semibold text-teal-800 dark:text-teal-200">
-                      {lang === 'ar' ? 'هل تحتاج إلى ترقية باقة التعاونية؟' : 'Besoin de mettre à niveau votre pack coopérative ?'}
+                      {lang === 'ar' ? 'باقة التعاونية — وصول كامل' : 'Pack coopérative — accès complet'}
                     </p>
                     <p className="text-xs text-teal-600 dark:text-teal-400 mt-1">
                       {lang === 'ar'
-                        ? 'تواصل معنا لإضافة وحدات متقدمة: التسويق الرقمي، التجارة الإلكترونية، التوصيل، والمزيد.'
-                        : 'Contactez-nous pour ajouter des modules avancés : marketing digital, e-commerce, livraison, et plus.'}
+                        ? `${coopSem} د.م/شهر تُؤدّى كل 6 أشهر (${coopSem * 6} د.م)، أو ${coopYear} د.م/شهر عند الأداء السنوي (${coopYear * 12} د.م). للاشتراك أرسل وصل الأداء أو تواصل معنا:`
+                        : `${coopSem} MAD/mois payable par semestre (${coopSem * 6} MAD), ou ${coopYear} MAD/mois en paiement annuel (${coopYear * 12} MAD). Pour vous abonner, envoyez le reçu ou contactez-nous :`}
                     </p>
                   </div>
                 </div>

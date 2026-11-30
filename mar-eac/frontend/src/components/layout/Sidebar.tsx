@@ -139,7 +139,10 @@ export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ is
 
   const sub  = organization?.subscription;
   const mods = organization?.modules ?? [];
-  const orgTheme = getOrgTheme(mods);
+  // A cooperative registered from the coop page looks like a cooperative (badge/colours)
+  // even before activation; this does not unlock any cooperative feature.
+  const coopIdentity = (organization as any)?.signupAs === 'COOPERATIVE' || (organization as any)?.conversionStatus === 'CONVERTED';
+  const orgTheme = getOrgTheme(coopIdentity && !mods.includes('COOP') ? [...mods, 'COOP'] : mods);
   const isAr = lang === 'ar';
   const isConverted = (organization as any)?.conversionStatus === 'CONVERTED';
   const isCoop = isConverted || hasModule('COOP');
