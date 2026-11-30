@@ -896,8 +896,8 @@ export const LandingPage: React.FC = () => {
                         ? 'اشتراك 3 سنوات · توفير 35% على السعر الشهري · تنبيه تجديد قبل شهر من الانتهاء · الدفع عبر تحويل بنكي أو CashPlus'
                         : 'Abonnement 3 ans · Économie de 35% sur le prix mensuel · Rappel 1 mois avant · Paiement par virement ou CashPlus')
                     : (isAr
-                        ? 'اشتراك شهري · الدفع عبر تحويل بنكي أو CashPlus · تنبيه تجديد قبل الانتهاء'
-                        : 'Abonnement mensuel · Paiement par virement ou CashPlus · Rappel avant expiration')}
+                        ? 'اشتراك سنوي أو نصف سنوي واستفد من التخفيض · الدفع عبر تحويل بنكي أو CashPlus · تنبيه تجديد قبل الانتهاء'
+                        : 'Abonnement annuel ou semestriel avec réduction · Paiement par virement ou CashPlus · Rappel avant expiration')}
                 </p>
               </div>
             </div>
