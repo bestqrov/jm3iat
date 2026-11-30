@@ -636,18 +636,16 @@ export const LandingPage: React.FC = () => {
               </span>
               {(isAr
                 ? [
-                    '🛒 التجارة الإلكترونية',
-                    '📦 إدارة المخزون والطلبيات',
-                    '💰 تتبع الأرباح والمدفوعات',
+                    '🗳️ النصاب والتصويت في الاجتماعات',
                     '📋 البطاقة التقنية للمشاريع',
                     '🔧 اختيار متعدد لنوع الجمعية',
+                    '📖 دليل استعمال مصوّر',
                   ]
                 : [
-                    '🛒 Module Commerce',
-                    '📦 Stocks & commandes',
-                    '💰 Suivi bénéfices & paiements',
+                    '🗳️ Quorum & votes en réunion',
                     '📋 Fiche technique projets PDF',
                     '🔧 Multi-sélection type association',
+                    "📖 Guide d'utilisation illustré",
                   ]
               ).map((label, i) => (
                 <span key={i} className="text-xs bg-white dark:bg-primary-900/40 text-primary-700 dark:text-primary-300 border border-primary-200 dark:border-primary-700 px-2.5 py-1 rounded-full font-medium">
