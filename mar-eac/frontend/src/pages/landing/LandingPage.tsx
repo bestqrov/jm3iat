@@ -555,7 +555,7 @@ export const LandingPage: React.FC = () => {
           </p>
 
           {/* Headline above the before / after comparison */}
-          <p className="text-3xl sm:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-primary-600 to-blue-600 mb-8">
+          <p className="text-3xl sm:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-primary-600 to-blue-600 mt-4 mb-14">
             {isAr ? 'لن تحتاج لموظفين بعد الآن' : "Plus besoin d'employés pour gérer"}
           </p>
 
