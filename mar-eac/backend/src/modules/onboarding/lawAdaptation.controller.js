@@ -18,8 +18,8 @@ async function computeLawSteps(org) {
   const [board, members, lastAg, caCount, women] = await Promise.all([
     prisma.member.findMany({ where: { organizationId: org.id, isActive: true, role: { in: BOARD_ROLES } }, select: { role: true, cin: true } }),
     prisma.member.findMany({ where: { organizationId: org.id, isActive: true }, select: { cin: true, gender: true } }),
-    prisma.meeting.findFirst({ where: { organizationId: org.id, meetingType: 'GA', date: { lte: new Date() } }, orderBy: { date: 'desc' }, select: { date: true } }),
-    prisma.meeting.count({ where: { organizationId: org.id, meetingType: 'CA', date: { gte: yearAgo, lte: new Date() } } }),
+    prisma.meeting.findFirst({ where: { organizationId: org.id, meetingType: 'GA', status: { not: 'CANCELLED' }, date: { lte: new Date() } }, orderBy: { date: 'desc' }, select: { date: true } }),
+    prisma.meeting.count({ where: { organizationId: org.id, meetingType: 'CA', status: { not: 'CANCELLED' }, date: { gte: yearAgo, lte: new Date() } } }),
     boardWomenStatus(org.id),
   ]);
   const has = (r) => board.some((m) => m.role === r);

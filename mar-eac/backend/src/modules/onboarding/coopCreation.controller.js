@@ -37,7 +37,7 @@ async function computeCreationSteps(org) {
       fr: "Certificat négatif : approbation du nom par l'ODCO (délai de 2 jours)",
       docs: ['طلب التسمية (3 اقتراحات)', 'شهادة المصادقة على التسمية'] },
     { key: 'board', article: '50 · 56', auto: true,
-      done: roles.has('PRESIDENT') && roles.has('VICE_PRESIDENT') && roles.has('SECRETARY') && roles.has('TREASURER') && board.length >= 3 && board.length % 3 === 0 && board.every((b) => b.cin) && women.ok,
+      done: roles.has('PRESIDENT') && roles.has('VICE_PRESIDENT') && roles.has('SECRETARY') && roles.has('TREASURER') && board.length >= 3 && board.length <= 12 && board.length % 3 === 0 && board.every((b) => b.cin) && women.ok,
       link: '/administratifs',
       ar: `مجلس الإدارة: 3 أو 6 أو 9 أو 12 عضواً، منهم رئيس ونائب الرئيس وكاتب وأمين المال، بالبطاقة الوطنية لكل واحد، وامرأة على الأقل (الحالي: ${board.length})`,
       fr: `Conseil : 3, 6, 9 ou 12 membres dont président, vice-président, secrétaire et trésorier, CIN de chacun, au moins une femme (actuel : ${board.length})` },
@@ -86,9 +86,13 @@ const saveCreation = async (req, res) => {
     const { active, manual, statuts } = req.body || {};
     if (typeof active === 'boolean') state.active = active;
     if (manual && typeof manual === 'object') {
-      for (const k of MANUAL) if (k in manual) state.manual[k] = manual[k] ? new Date().toISOString() : null;
+      // keep the original confirmation date; only a new confirmation gets today's date
+      for (const k of MANUAL) if (k in manual) state.manual[k] = manual[k] ? (state.manual[k] || new Date().toISOString()) : null;
     }
     if (statuts && typeof statuts === 'object') {
+      if (statuts.foundingDate && isNaN(new Date(statuts.foundingDate))) {
+        return res.status(400).json({ message: 'Invalid founding date', messageAr: 'تاريخ التأسيس غير صالح' });
+      }
       for (const k of STATUTS_KEYS) {
         if (!(k in statuts)) continue;
         const v = statuts[k];
@@ -104,7 +108,7 @@ const saveCreation = async (req, res) => {
       state.active = false;
       state.completedAt = new Date().toISOString();
       if (!org.law11212Date) data.law11212Date = new Date();
-      if (!org.foundingDate && state.statuts.foundingDate) data.foundingDate = new Date(state.statuts.foundingDate);
+      if (!org.foundingDate && state.statuts.foundingDate && !isNaN(new Date(state.statuts.foundingDate))) data.foundingDate = new Date(state.statuts.foundingDate);
     }
     await prisma.organization.update({ where: { id: org.id }, data });
     res.json({ ...state, steps });
@@ -121,7 +125,7 @@ const downloadStatuts = async (req, res) => {
     });
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', 'attachment; filename="statuts-cooperative.pdf"');
-    generateStatuts(res, org, st, members, members.filter((m) => m.role !== 'MEMBER'));
+    generateStatuts(res, org, st, members, members.filter((m) => BOARD_ROLES.includes(m.role)));
   } catch (err) { serverError(res, err); }
 };
 

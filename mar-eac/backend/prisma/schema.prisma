@@ -1222,6 +1222,7 @@ model CoopInvoice {
   date           DateTime  @default(now())
   dueDate        DateTime?
   notes          String?
+  saleId         String?   @db.ObjectId // invoice issued for an existing sale: not counted again in revenue or stock
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 

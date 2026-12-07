@@ -181,7 +181,7 @@ export const CoopPage: React.FC = () => {
   const [productForm, setProductForm] = useState({ name: '', nameAr: '', unit: 'unité', category: '', description: '' });
   const [movementForm, setMovementForm] = useState({ productId: '', type: 'IN', quantity: '', unitPrice: '', date: '', reference: '', notes: '' });
   const [shareForm, setShareForm] = useState({ memberId: '', memberName: '', sharesCount: '', sharesPaid: '', paidAt: '', notes: '' });
-  const [invoiceForm, setInvoiceForm] = useState({ type: 'FACTURE', clientName: '', clientPhone: '', clientAddress: '', date: '', dueDate: '', notes: '', items: [] as InvoiceItem[] });
+  const [invoiceForm, setInvoiceForm] = useState({ type: 'FACTURE', clientName: '', clientPhone: '', clientAddress: '', date: '', dueDate: '', notes: '', saleId: '', items: [] as InvoiceItem[] });
   const [newItem, setNewItem] = useState({ productId: '', description: '', quantity: '1', unitPrice: '' });
   const [stockFilter, setStockFilter] = useState('');
   const [invoiceTypeFilter, setInvoiceTypeFilter] = useState('');
@@ -314,8 +314,8 @@ export const CoopPage: React.FC = () => {
   // ── Invoice handlers ─────────────────────────────────────────────────────
 
   const openInvoiceModal = (inv?: Invoice) => {
-    if (inv) { setEditInvoice(inv); setInvoiceForm({ type: inv.type, clientName: inv.clientName, clientPhone: inv.clientPhone || '', clientAddress: inv.clientAddress || '', date: inv.date?.slice(0,10) || '', dueDate: inv.dueDate?.slice(0,10) || '', notes: inv.notes || '', items: inv.items.map(i => ({ ...i })) }); }
-    else     { setEditInvoice(null); setInvoiceForm({ type: 'FACTURE', clientName: '', clientPhone: '', clientAddress: '', date: '', dueDate: '', notes: '', items: [] }); }
+    if (inv) { setEditInvoice(inv); setInvoiceForm({ type: inv.type, clientName: inv.clientName, clientPhone: inv.clientPhone || '', clientAddress: inv.clientAddress || '', date: inv.date?.slice(0,10) || '', dueDate: inv.dueDate?.slice(0,10) || '', notes: inv.notes || '', saleId: (inv as any).saleId || '', items: inv.items.map(i => ({ ...i })) }); }
+    else     { setEditInvoice(null); setInvoiceForm({ type: 'FACTURE', clientName: '', clientPhone: '', clientAddress: '', date: '', dueDate: '', notes: '', saleId: '', items: [] }); if (!sales.length) loadVentes(); }
     setNewItem({ productId: '', description: '', quantity: '1', unitPrice: '' });
     setInvoiceModal(true);
   };
@@ -336,8 +336,9 @@ export const CoopPage: React.FC = () => {
     try {
       // Lines of a paid or cancelled invoice are locked server-side
       const locked = editInvoice && ['PAID', 'CANCELLED'].includes(editInvoice.status);
-      const { items, ...rest } = invoiceForm;
-      const payload = locked ? rest : { ...rest, items };
+      const { items, saleId, ...rest } = invoiceForm;
+      const base = editInvoice ? rest : { ...rest, saleId: saleId || undefined };
+      const payload = locked ? base : { ...base, items };
       if (editInvoice) await coopApi.updateInvoice(editInvoice.id, payload);
       else await coopApi.createInvoice(payload);
       setInvoiceModal(false); reload();
@@ -350,7 +351,16 @@ export const CoopPage: React.FC = () => {
   };
 
   const changeInvoiceStatus = async (inv: Invoice, status: string) => {
-    await coopApi.updateInvoice(inv.id, { status }); reload();
+    try { await coopApi.updateInvoice(inv.id, { status }); reload(); }
+    catch (e: any) { setError((ar && e.response?.data?.messageAr) || e.response?.data?.message || 'Error'); }
+  };
+
+  // An invoice issued for an existing sale copies its lines and is not counted again (revenue, stock)
+  const pickInvoiceSale = (saleId: string) => {
+    const s = sales.find(x => x.id === saleId);
+    if (!s) { setInvoiceForm(f => ({ ...f, saleId: '' })); return; }
+    setInvoiceForm(f => ({ ...f, saleId, type: 'FACTURE', clientName: s.clientName, clientPhone: s.client?.phone || f.clientPhone,
+      items: s.items.map((i: any) => ({ productId: i.productId || undefined, description: i.description || i.product?.name || '', quantity: i.quantity, unitPrice: i.unitPrice, subtotal: i.subtotal })) }));
   };
 
   const saveCoopType = async (type: string) => {
@@ -2027,6 +2037,16 @@ export const CoopPage: React.FC = () => {
       {invoiceModal && (
         <Modal title={editInvoice ? (ar ? 'تعديل الوثيقة' : 'Modifier le document') : t('coop.invoices.add')} onClose={() => setInvoiceModal(false)} wide>
           <div className="space-y-4">
+            {!editInvoice && sales.some(s => s.status === 'COMPLETED') && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{ar ? 'فاتورة لبيع مسجل (اختياري)' : 'Facture d\'une vente existante (optionnel)'}</label>
+                <select value={invoiceForm.saleId} onChange={e => pickInvoiceSale(e.target.value)} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm">
+                  <option value="">{ar ? '— بدون —' : '— Aucune —'}</option>
+                  {sales.filter(s => s.status === 'COMPLETED').map(s => <option key={s.id} value={s.id}>{s.saleNumber} · {s.clientName} · {s.totalAmount} MAD</option>)}
+                </select>
+                {invoiceForm.saleId && <p className="text-xs text-gray-500 mt-1">{ar ? 'لن تُحسب هذه الفاتورة مرة ثانية في المداخيل ولا في المخزون' : 'Cette facture ne sera comptée ni une seconde fois dans le CA ni dans le stock'}</p>}
+              </div>
+            )}
             {/* Header fields */}
             <div className="grid grid-cols-2 gap-3">
               <div>
