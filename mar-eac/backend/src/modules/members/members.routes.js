@@ -13,6 +13,7 @@ router.use(auth, tenant);
 
 router.get('/stats', ctrl.getStats);
 router.get('/board', ctrl.getBoardMembers);
+router.get('/women-quota', ctrl.getWomenQuota);
 router.get('/', ctrl.getAll);
 router.get('/:id', ctrl.getById);
 router.post('/',         canEdit, logActivity('CREATE', 'MEMBER', (req, b) => `إضافة منخرط: ${b?.name || ''}`),  ctrl.create);

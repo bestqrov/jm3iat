@@ -5,6 +5,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { GuideBanner } from './GuideBanner';
+import { WomenQuotaBanner } from './WomenQuotaBanner';
 import { OnboardingAssistant } from './OnboardingAssistant';
 import { AlertTriangle, X, Zap, Clock } from 'lucide-react';
 import { getTrialDaysRemaining, arabicDays } from '../../lib/utils';
@@ -127,6 +128,7 @@ export const Layout: React.FC = () => {
 
         <main className="flex-1 overflow-y-auto p-4 lg:p-6">
           <OnboardingAssistant />
+          <WomenQuotaBanner />
           <GuideBanner />
           <Outlet />
         </main>

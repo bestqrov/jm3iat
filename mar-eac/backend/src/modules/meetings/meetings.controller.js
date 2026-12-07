@@ -1,3 +1,4 @@
+const { boardWomenStatus, QUOTA_ERROR } = require('../../utils/womenQuota');
 const prisma = require('../../config/database');
 const { serverError } = require('../../utils/httpError');
 const { deleteMeetingCascade } = require('../../utils/meetingCleanup');
@@ -73,6 +74,7 @@ const create = async (req, res) => {
   try {
     const { title, date, location, agenda, meetingType } = req.body;
     if (!title || !date) return res.status(400).json({ message: 'Title and date required' });
+    if (!(await boardWomenStatus(req.organization.id)).ok) return res.status(403).json(QUOTA_ERROR);
 
     const meetingDate = new Date(date);
 

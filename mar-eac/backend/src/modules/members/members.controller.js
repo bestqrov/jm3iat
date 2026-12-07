@@ -202,6 +202,11 @@ const remove = async (req, res) => {
   }
 };
 
+const getWomenQuota = async (req, res) => {
+  try { res.json(await require('../../utils/womenQuota').boardWomenStatus(req.organization.id)); }
+  catch (err) { serverError(res, err); }
+};
+
 const getBoardMembers = async (req, res) => {
   try {
     const members = await prisma.member.findMany({
@@ -467,4 +472,5 @@ const scheduleRenewalReminders = () => {
   console.log('[Cron] Renewal reminder scheduler started (every Monday 09:00)');
 };
 
-module.exports = { getAll, getById, create, update, remove, getBoardMembers, getStats, approve, getCard, renewMember, scheduleRenewalReminders };
+module.exports = {
+  getWomenQuota, getAll, getById, create, update, remove, getBoardMembers, getStats, approve, getCard, renewMember, scheduleRenewalReminders };

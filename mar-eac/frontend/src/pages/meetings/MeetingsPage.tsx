@@ -75,7 +75,8 @@ export const MeetingsPage: React.FC = () => {
       setSelectedMemberIds([]);
       load();
     } catch (err: any) {
-      setSaveError(err?.response?.data?.message || 'Erreur lors de la sauvegarde');
+      const d = err?.response?.data;
+      setSaveError((lang === 'ar' && d?.messageAr) || d?.message || 'Erreur lors de la sauvegarde');
     } finally { setSaving(false); }
   };
 

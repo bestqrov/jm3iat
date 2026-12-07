@@ -51,6 +51,7 @@ export const authApi = {
 // ---- Members ----
 export const membersApi = {
   getAll: (params?: any) => api.get('/members', { params }),
+  getWomenQuota: () => api.get('/members/women-quota'),
   getById: (id: string) => api.get(`/members/${id}`),
   create: (data: any) => api.post('/members', data),
   update: (id: string, data: any) => api.put(`/members/${id}`, data),
