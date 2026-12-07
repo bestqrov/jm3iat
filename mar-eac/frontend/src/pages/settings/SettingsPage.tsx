@@ -92,6 +92,15 @@ export const SettingsPage: React.FC = () => {
     capitalSocial: (org as any)?.capitalSocial != null ? String((org as any).capitalSocial) : '',
     partsValeur: (org as any)?.partsValeur != null ? String((org as any).partsValeur) : '',
     coopType: (org as any)?.coopType || '',
+    ...(['legalForm','opaType','activityType','mainActivity','tribunalRegNumber','groupementType','groupementName',
+      'province','cercle','communeRurale','douar','equipmentNeeds'] as const)
+      .reduce((o, k) => ({ ...o, [k]: (org as any)?.[k] || '' }), {} as Record<string, string>),
+    equipmentNeeds: (org as any)?.equipmentNeeds || '',
+    coordX: (org as any)?.coordX != null ? String((org as any).coordX) : '',
+    coordY: (org as any)?.coordY != null ? String((org as any).coordY) : '',
+    law11212Date: (org as any)?.law11212Date ? String((org as any).law11212Date).slice(0, 10) : '',
+    onssaAgreement: (org as any)?.onssaAgreement == null ? '' : String((org as any).onssaAgreement),
+    equipmentBenefited: (org as any)?.equipmentBenefited == null ? '' : String((org as any).equipmentBenefited),
   });
 
   const [socialForm, setSocialForm] = useState({
@@ -649,6 +658,50 @@ export const SettingsPage: React.FC = () => {
             </div>
           </div>
           )}
+
+          {/* Fiche OPA — data required by the ministry state export */}
+          <div className="card">
+            <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">
+              {lang === 'ar' ? 'بطاقة المنظمة المهنية (OPA)' : 'Fiche OPA'}
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {([
+                ['legalForm', 'الشكل القانوني', 'Forme juridique', 'select', [['COOPERATIVE','Coopérative / تعاونية'],['ASSOCIATION','Association / جمعية'],['GIE','GIE'],['UNION','Union / اتحاد'],['FEDERATION','Fédération / جامعة']]],
+                ['opaType', 'نوع المنظمة', "Type de l'OPA"],
+                ['activityType', 'نوع النشاط', "Type d'activité"],
+                ['mainActivity', 'النشاط الرئيسي', 'Activité principale'],
+                ['law11212Date', 'تاريخ الملاءمة مع القانون 112.12', "Date d'adaptation loi 112.12", 'date'],
+                ['tribunalRegNumber', 'رقم التسجيل بالمحكمة', "N° d'enregistrement au tribunal"],
+                ...(!isCoop ? [['identifiantFiscal', 'المعرف الجبائي', 'Identifiant fiscal']] : []),
+                ['groupementType', 'الشكل القانوني للتجمع المنتمى إليه', "Forme juridique du groupement d'appartenance"],
+                ['groupementName', 'اسم التجمع المنتمى إليه', "Nom du groupement d'appartenance"],
+                ['province', 'الإقليم', 'Province'],
+                ['cercle', 'الدائرة', 'Cercle'],
+                ['communeRurale', 'الجماعة القروية', 'Commune rurale'],
+                ['douar', 'الدوار', 'Douar'],
+                ['coordX', 'الإحداثية X', 'Coordonnée X', 'number'],
+                ['coordY', 'الإحداثية Y', 'Coordonnée Y', 'number'],
+                ['onssaAgreement', 'اعتماد ONSSA', 'Agrément ONSSA', 'bool'],
+                ['equipmentBenefited', 'سبق الاستفادة من معدات/تهيئة', 'A déjà bénéficié de matériel/aménagement', 'bool'],
+              ] as [string, string, string, string?, string[][]?][]).map(([k, ar, fr, type, opts]) => (
+                <div key={k}>
+                  <label className="label">{lang === 'ar' ? ar : fr}</label>
+                  {type === 'select' || type === 'bool' ? (
+                    <select className="input" value={(contactForm as any)[k]} onChange={e => setContactForm({ ...contactForm, [k]: e.target.value })}>
+                      <option value="">—</option>
+                      {(type === 'bool' ? [['true', lang === 'ar' ? 'نعم' : 'Oui'], ['false', lang === 'ar' ? 'لا' : 'Non']] : opts!).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    </select>
+                  ) : (
+                    <input className="input" type={type || 'text'} step="any" value={(contactForm as any)[k]} onChange={e => setContactForm({ ...contactForm, [k]: e.target.value })} />
+                  )}
+                </div>
+              ))}
+            </div>
+            <div className="mt-4">
+              <label className="label">{lang === 'ar' ? 'الحاجيات من المعدات وتهيئة المقرات' : 'Besoin en matériels et aménagement des locaux'}</label>
+              <textarea className="input" rows={2} value={contactForm.equipmentNeeds} onChange={e => setContactForm({ ...contactForm, equipmentNeeds: e.target.value })} />
+            </div>
+          </div>
 
           <button onClick={handleSaveContact} disabled={saving === 'contact'} className="btn-primary">
             {saving === 'contact' ? t('common.loading') : t('common.save')}

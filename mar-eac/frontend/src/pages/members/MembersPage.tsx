@@ -1,3 +1,4 @@
+import { MemberOpaFields, EMPTY_OPA, opaFromMember } from '../../components/members/MemberOpaFields';
 import React, { useEffect, useState } from 'react';
 import { Plus, Search, Pencil, Trash2, Users, UserCheck, FileSpreadsheet, Clock, CheckCircle2, Receipt, Loader2, ExternalLink, CreditCard, RefreshCw, AlertCircle } from 'lucide-react';
 import { membersApi, exportApi } from '../../lib/api';
@@ -30,7 +31,7 @@ export const MembersPage: React.FC = () => {
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [renewingId, setRenewingId] = useState<string | null>(null);
   const [downloadingCardId, setDownloadingCardId] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: '', phone: '', email: '', role: 'MEMBER', joinDate: '' });
+  const [form, setForm] = useState({ name: '', phone: '', email: '', role: 'MEMBER', joinDate: '', ...EMPTY_OPA });
   const [formError, setFormError] = useState('');
 
   const load = async () => {
@@ -88,14 +89,14 @@ export const MembersPage: React.FC = () => {
 
   const openAdd = () => {
     setEditMember(null);
-    setForm({ name: '', phone: '', email: '', role: 'MEMBER', joinDate: '' });
+    setForm({ name: '', phone: '', email: '', role: 'MEMBER', joinDate: '', ...EMPTY_OPA });
     setFormError('');
     setShowModal(true);
   };
 
   const openEdit = (m: any) => {
     setEditMember(m);
-    setForm({ name: m.name, phone: m.phone || '', email: m.email || '', role: m.role, joinDate: m.joinDate?.split('T')[0] || '' });
+    setForm({ name: m.name, phone: m.phone || '', email: m.email || '', role: m.role, joinDate: m.joinDate?.split('T')[0] || '', ...opaFromMember(m) });
     setFormError('');
     setShowModal(true);
   };
@@ -383,6 +384,7 @@ export const MembersPage: React.FC = () => {
             <label className="label">{t('members.joinDate')}</label>
             <input className="input" type="date" value={form.joinDate} onChange={(e) => setForm({ ...form, joinDate: e.target.value })} />
           </div>
+          <MemberOpaFields form={form} setForm={setForm} isAr={lang === 'ar'} />
         </div>
       </Modal>
 

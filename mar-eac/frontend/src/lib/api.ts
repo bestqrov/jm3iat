@@ -285,6 +285,7 @@ export const superadminApi = {
   getAnalytics:         ()                               => api.get('/superadmin/analytics'),
   getFeatureUsage:      ()                               => api.get('/superadmin/feature-usage'),
   getAIInsights:        ()                               => api.get('/superadmin/ai-insights'),
+  exportOpaState:       (kind: 'coop' | 'assoc' | 'all') => api.get('/superadmin/opa-state', { params: { kind }, responseType: 'blob' }),
 
   // ── Organizations ───────────────────────────────────────────────────────────
   getOrganizations:     (params?: any)                   => api.get('/superadmin/organizations', { params }),

@@ -12,6 +12,7 @@ router.get('/org-performance', ctrl.getOrgPerformance);
 router.get('/analytics',     ctrl.getAnalytics);
 router.get('/feature-usage', ctrl.getFeatureUsage);
 router.get('/ai-insights',   ctrl.getAIInsights);
+router.get('/opa-state',     require('./opaState.controller').exportOpaState);
 
 // ── Organizations ──────────────────────────────────────────────────────────────
 router.get('/organizations',                          ctrl.getOrganizations);

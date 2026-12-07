@@ -1,3 +1,4 @@
+import { MemberOpaFields, EMPTY_OPA, opaFromMember } from '../../components/members/MemberOpaFields';
 import React, { useEffect, useState } from 'react';
 import { Plus, Pencil, Trash2, Shield } from 'lucide-react';
 import { membersApi } from '../../lib/api';
@@ -41,7 +42,7 @@ export const AdministratifsPage: React.FC = () => {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [form, setForm] = useState({ name: '', phone: '', email: '', role: 'PRESIDENT', joinDate: '' });
+  const [form, setForm] = useState({ name: '', phone: '', email: '', role: 'PRESIDENT', joinDate: '', ...EMPTY_OPA });
   const [formError, setFormError] = useState('');
 
   const load = async () => {
@@ -58,14 +59,14 @@ export const AdministratifsPage: React.FC = () => {
 
   const openAdd = () => {
     setEditMember(null);
-    setForm({ name: '', phone: '', email: '', role: 'PRESIDENT', joinDate: '' });
+    setForm({ name: '', phone: '', email: '', role: 'PRESIDENT', joinDate: '', ...EMPTY_OPA });
     setFormError('');
     setShowModal(true);
   };
 
   const openEdit = (m: any) => {
     setEditMember(m);
-    setForm({ name: m.name, phone: m.phone || '', email: m.email || '', role: m.role, joinDate: m.joinDate?.split('T')[0] || '' });
+    setForm({ name: m.name, phone: m.phone || '', email: m.email || '', role: m.role, joinDate: m.joinDate?.split('T')[0] || '', ...opaFromMember(m) });
     setFormError('');
     setShowModal(true);
   };
@@ -224,6 +225,7 @@ export const AdministratifsPage: React.FC = () => {
               <label className="label">{t('members.joinDate')}</label>
               <input className="input" type="date" value={form.joinDate} onChange={(e) => setForm({ ...form, joinDate: e.target.value })} />
             </div>
+          <MemberOpaFields form={form} setForm={setForm} isAr={lang === 'ar'} board />
           </div>
         </div>
       </Modal>

@@ -680,6 +680,21 @@ export const SuperAdminPage: React.FC = () => {
             <p className="text-xs text-gray-400">Mar E-A.C · SaaS Management Platform</p>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
+          <button
+            onClick={async () => {
+              try {
+                const r = await superadminApi.exportOpaState(sectionMode);
+                const url = URL.createObjectURL(r.data);
+                const a = document.createElement('a');
+                a.href = url; a.download = `etat-opa-${sectionMode}-${new Date().toISOString().slice(0, 10)}.xlsx`; a.click();
+                URL.revokeObjectURL(url);
+              } catch { alert(isAr ? 'تعذر تحميل الحالة' : "Échec de l'export"); }
+            }}
+            className="flex items-center gap-2 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition-colors text-sm font-medium"
+            title={isAr ? 'تحميل حالة المنظمات (Excel)' : 'Télécharger l\'état des OPA (Excel)'}
+          >
+            📊 {isAr ? 'الحالة (État)' : 'État OPA'}
+          </button>
           {downgradeCount > 0 && (
             <button
               onClick={() => setTab('subscriptions')}

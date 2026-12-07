@@ -321,7 +321,12 @@ const updateOrganization = async (req, res) => {
       bankName, bankAccount, bankRib, membershipFee, assocType, mandateDuration,
       whatsapp, facebook, instagram, tiktok, youtube,
       ice, registreCommerce, identifiantFiscal, capitalSocial, partsValeur, coopType,
+      legalForm, opaType, activityType, mainActivity, law11212Date, tribunalRegNumber,
+      groupementType, groupementName, province, cercle, communeRurale, douar,
+      coordX, coordY, onssaAgreement, equipmentBenefited, equipmentNeeds,
     } = req.body;
+    const num = (v) => (v === undefined ? undefined : (v === '' || v === null ? null : (Number.isFinite(parseFloat(v)) ? parseFloat(v) : null)));
+    const bool = (v) => (v === undefined ? undefined : (v === '' || v === null ? null : v === true || v === 'true'));
     const orgId = req.user.organizationId;
 
     if (email) {
@@ -343,6 +348,11 @@ const updateOrganization = async (req, res) => {
         capitalSocial: capitalSocial !== undefined ? (parseFloat(capitalSocial) || null) : undefined,
         partsValeur: partsValeur !== undefined ? (parseFloat(partsValeur) || null) : undefined,
         ...(coopType !== undefined ? { coopType } : {}),
+        legalForm, opaType, activityType, mainActivity, tribunalRegNumber,
+        groupementType, groupementName, province, cercle, communeRurale, douar, equipmentNeeds,
+        coordX: num(coordX), coordY: num(coordY),
+        onssaAgreement: bool(onssaAgreement), equipmentBenefited: bool(equipmentBenefited),
+        law11212Date: law11212Date === undefined ? undefined : (law11212Date ? new Date(law11212Date) : null),
         ...(email ? { email } : {}),
         foundingDate: foundingDate ? new Date(foundingDate) : undefined,
         bureauCreationDate: bureauCreationDate ? new Date(bureauCreationDate) : undefined,

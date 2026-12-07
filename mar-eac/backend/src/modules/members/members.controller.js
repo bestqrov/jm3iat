@@ -8,6 +8,21 @@ const { generateMemberCard, buildMemberCard } = require('../../utils/memberCardP
 
 const UNIQUE_ROLES = ['PRESIDENT', 'TREASURER'];
 
+// Optional profile fields used by the OPA state export
+const profileFields = (b) => {
+  const out = {};
+  const int = (v) => (v === '' || v === null ? null : (parseInt(v) || null));
+  const bool = (v) => (v === '' || v === null ? null : v === true || v === 'true');
+  if (b.gender !== undefined) out.gender = b.gender || null;
+  if (b.birthYear !== undefined) out.birthYear = int(b.birthYear);
+  if (b.cin !== undefined) out.cin = b.cin || null;
+  if (b.profession !== undefined) out.profession = b.profession || null;
+  if (b.electionYear !== undefined) out.electionYear = int(b.electionYear);
+  if (b.cnssAffiliated !== undefined) out.cnssAffiliated = bool(b.cnssAffiliated);
+  if (b.isLegalEntity !== undefined) out.isLegalEntity = bool(b.isLegalEntity);
+  return out;
+};
+
 // ── WhatsApp helper (Evolution API) ─────────────────────────────────────────
 const sendWA = async (phone, text, orgInstance) => {
   const rows = await prisma.platformSettings.findMany({
@@ -90,6 +105,7 @@ const create = async (req, res) => {
         email,
         role: role || 'MEMBER',
         joinDate: joinDate ? new Date(joinDate) : new Date(),
+        ...profileFields(req.body),
       },
     });
 
@@ -137,6 +153,7 @@ const update = async (req, res) => {
         role: role ?? existing.role,
         isActive: isActive !== undefined ? isActive : existing.isActive,
         joinDate: joinDate ? new Date(joinDate) : existing.joinDate,
+        ...profileFields(req.body),
       },
     });
 

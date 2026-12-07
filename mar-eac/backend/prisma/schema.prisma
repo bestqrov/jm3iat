@@ -89,6 +89,24 @@ model Organization {
   capitalSocial     Float?
   partsValeur       Float?
   coopType          String?
+  // ── Fiche OPA (état ministère) ──────────────────
+  legalForm          String?   // COOPERATIVE | ASSOCIATION | GIE | UNION | FEDERATION
+  opaType            String?   // Type de l'OPA
+  activityType       String?   // Type d'activité (Agricole, Artisanat…)
+  mainActivity       String?   // Activité principale
+  law11212Date       DateTime? // Date d'adaptation à la loi 112.12
+  tribunalRegNumber  String?   // N° d'enregistrement au tribunal
+  groupementType     String?   // Regroupement / forme juridique du groupement d'appartenance
+  groupementName     String?
+  province           String?
+  cercle             String?
+  communeRurale      String?
+  douar              String?
+  coordX             Float?
+  coordY             Float?
+  onssaAgreement     Boolean?
+  equipmentBenefited Boolean?
+  equipmentNeeds     String?
   // Conversion flow: NONE (default) | PENDING_CONVERSION | CONVERTED
   conversionStatus        String?   @default("NONE")
   signupAs                String?   // "COOPERATIVE" when registered from the cooperatives page (not an activation)
@@ -162,6 +180,14 @@ model Member {
   lastRenewalYear   Int?
   lastRenewalDate   DateTime?
   renewalRemindedAt DateTime?
+  // ── Fiche OPA ───────────────────────────────────
+  gender         String?   // M | F
+  birthYear      Int?
+  cin            String?
+  profession     String?
+  cnssAffiliated Boolean?
+  isLegalEntity  Boolean?  // personne morale adhérente
+  electionYear   Int?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
