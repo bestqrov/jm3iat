@@ -126,6 +126,8 @@ export const CoopPage: React.FC = () => {
   const validTabs: Tab[] = ['dashboard','board','projects','shares','stock','invoices','reports','production','ventes','contacts'];
   const initialTab = (searchParams.get('tab') as Tab | null);
   const [tab, setTab] = useState<Tab>(validTabs.includes(initialTab as Tab) ? initialTab as Tab : 'dashboard');
+  // Follow ?tab= when a menu link changes it while the page is open
+  useEffect(() => { const q = searchParams.get('tab') as Tab | null; if (q && validTabs.includes(q)) setTab(q); }, [searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
   const [showTypeSelector, setShowTypeSelector] = useState(false);
   const [savingType, setSavingType] = useState(false);
   const [submitting, setSubmitting] = useState(false);
