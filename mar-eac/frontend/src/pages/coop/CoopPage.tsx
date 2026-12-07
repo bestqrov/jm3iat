@@ -188,6 +188,13 @@ export const CoopPage: React.FC = () => {
   const [stockFilter, setStockFilter] = useState('');
   const [invoiceTypeFilter, setInvoiceTypeFilter] = useState('');
   const [error, setError] = useState('');
+  // Server message in the current language
+  const apiError = (e: any) => (ar && e?.response?.data?.messageAr) || e?.response?.data?.message || (ar ? 'حدث خطأ' : 'Erreur');
+  const ModalError = () => error ? (
+    <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-3 text-red-700 dark:text-red-400 text-sm flex items-center gap-2">
+      <AlertCircle size={16} />{error}
+    </div>
+  ) : null;
   const [boardForm, setBoardForm] = useState({ title: '', sessionType: 'ORDINARY', date: '', location: '', agenda: '', pvContent: '' });
   const [projectForm, setProjectForm] = useState({ title: '', type: 'INTERNE', description: '', partnerName: '', budget: '', startDate: '', endDate: '', status: 'PLANNED' });
   const [decisionForm, setDecisionForm] = useState({ description: '', assignedTo: '', dueDate: '' });
@@ -319,6 +326,7 @@ export const CoopPage: React.FC = () => {
     if (inv) { setEditInvoice(inv); setInvoiceForm({ type: inv.type, clientName: inv.clientName, clientPhone: inv.clientPhone || '', clientAddress: inv.clientAddress || '', date: inv.date?.slice(0,10) || '', dueDate: inv.dueDate?.slice(0,10) || '', notes: inv.notes || '', saleId: (inv as any).saleId || '', items: inv.items.map(i => ({ ...i })) }); }
     else     { setEditInvoice(null); setInvoiceForm({ type: 'FACTURE', clientName: '', clientPhone: '', clientAddress: '', date: '', dueDate: '', notes: '', saleId: '', items: [] }); if (!sales.length) loadVentes(); }
     setNewItem({ productId: '', description: '', quantity: '1', unitPrice: '' });
+    setError('');
     setInvoiceModal(true);
   };
 
@@ -334,17 +342,26 @@ export const CoopPage: React.FC = () => {
 
   const saveInvoice = async () => {
     if (submitting) return;
+    setError('');
+    let invItems = invoiceForm.items;
+    if (newItem.description && newItem.unitPrice) {
+      const qty = parseFloat(newItem.quantity) || 1, price = parseFloat(newItem.unitPrice) || 0;
+      invItems = [...invItems, { productId: newItem.productId || undefined, description: newItem.description, quantity: qty, unitPrice: price, subtotal: qty * price }];
+      setInvoiceForm(f => ({ ...f, items: invItems })); setNewItem({ productId: '', description: '', quantity: '1', unitPrice: '' });
+    }
+    if (!invItems.length) { setError(ar ? 'أضف سطراً واحداً على الأقل ثم اضغط +' : 'Ajoutez au moins une ligne puis +'); return; }
     setSubmitting(true);
     try {
       // Lines of a paid or cancelled invoice are locked server-side
       const locked = editInvoice && ['PAID', 'CANCELLED'].includes(editInvoice.status);
-      const { items, saleId, ...rest } = invoiceForm;
+      const { items: _i, saleId, ...rest } = invoiceForm;
+      const items = invItems;
       const base = editInvoice ? rest : { ...rest, saleId: saleId || undefined };
       const payload = locked ? base : { ...base, items };
       if (editInvoice) await coopApi.updateInvoice(editInvoice.id, payload);
       else await coopApi.createInvoice(payload);
       setInvoiceModal(false); reload();
-    } catch (e: any) { setError(e.response?.data?.message || 'Error'); } finally { setSubmitting(false); }
+    } catch (e: any) { setError(apiError(e)); } finally { setSubmitting(false); }
   };
 
   const deleteInvoice = async (id: string) => {
@@ -513,6 +530,7 @@ export const CoopPage: React.FC = () => {
     if (s) { setEditSale(s); setSaleForm({ clientId: s.clientId || '', clientName: s.clientName, date: s.date?.slice(0,10) || '', paymentMethod: s.paymentMethod || 'CASH', discount: String(s.discount), paidAmount: String(s.paidAmount), notes: s.notes || '', items: s.items.map(i => ({ ...i })) }); }
     else   { setEditSale(null); setSaleForm({ clientId: '', clientName: '', date: '', paymentMethod: 'CASH', discount: '0', paidAmount: '0', notes: '', items: [] }); }
     setNewSaleItem({ productId: '', description: '', quantity: '1', unitPrice: '' });
+    setError('');
     setSaleModal(true);
   };
 
@@ -527,15 +545,26 @@ export const CoopPage: React.FC = () => {
 
   const saveSale = async () => {
     if (submitting) return;
+    setError('');
+    // A line filled in but not added with "+" is added automatically
+    let items = saleForm.items;
+    if ((newSaleItem.productId || newSaleItem.description) && newSaleItem.unitPrice) {
+      const qty = parseFloat(newSaleItem.quantity) || 1, price = parseFloat(newSaleItem.unitPrice) || 0;
+      const product = products.find(p => p.id === newSaleItem.productId);
+      items = [...items, { productId: newSaleItem.productId || undefined, description: newSaleItem.description || product?.name || '', quantity: qty, unitPrice: price, subtotal: qty * price, product: product ? { name: product.name, unit: product.unit } : undefined } as any];
+      setSaleForm(f => ({ ...f, items })); setNewSaleItem({ productId: '', description: '', quantity: '1', unitPrice: '' });
+    }
+    if (!items.length) { setError(ar ? 'أضف منتوجاً واحداً على الأقل: اختر المنتوج، الكمية والثمن ثم اضغط +' : 'Ajoutez au moins un article : produit, quantité et prix puis +'); return; }
+    if (!saleForm.clientId && !saleForm.clientName.trim()) { setError(ar ? 'اختر الزبون أو اكتب اسمه' : 'Choisissez ou saisissez le client'); return; }
     setSubmitting(true);
     try {
       // Lines can only change while the sale is a draft
-      const { items, ...rest } = saleForm as any;
+      const { items: _old, ...rest } = saleForm as any;
       const payload = editSale && editSale.status !== 'DRAFT' ? rest : { ...rest, items };
       if (editSale) await coopApi.updateSale(editSale.id, payload);
       else await coopApi.createSale(payload);
       setSaleModal(false); loadVentes();
-    } catch (e: any) { setError(e.response?.data?.message || 'Error'); } finally { setSubmitting(false); }
+    } catch (e: any) { setError(apiError(e)); } finally { setSubmitting(false); }
   };
 
   const updateSaleStatus = async (id: string, status: string) => {
@@ -2113,6 +2142,7 @@ export const CoopPage: React.FC = () => {
               <textarea value={invoiceForm.notes} onChange={e => setInvoiceForm(f => ({ ...f, notes: e.target.value }))} rows={2} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
             </div>
 
+            <ModalError />
             <button onClick={saveInvoice} disabled={submitting} className="disabled:opacity-60 w-full py-2 bg-indigo-600 text-white rounded-xl font-medium text-sm hover:bg-indigo-700">{ar ? 'حفظ' : 'Enregistrer'}</button>
           </div>
         </Modal>
@@ -2290,6 +2320,7 @@ export const CoopPage: React.FC = () => {
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{ar ? 'ملاحظات' : 'Notes'}</label>
               <textarea value={saleForm.notes} onChange={e => setSaleForm(f => ({ ...f, notes: e.target.value }))} rows={2} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
             </div>
+            <ModalError />
             <button onClick={saveSale} disabled={submitting} className="disabled:opacity-60 w-full py-2 bg-emerald-600 text-white rounded-xl font-medium text-sm hover:bg-emerald-700">{ar ? 'حفظ' : 'Enregistrer'}</button>
           </div>
         </Modal>
