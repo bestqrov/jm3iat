@@ -104,6 +104,8 @@ export const DashboardPage: React.FC = () => {
   const sub    = organization?.subscription;
   const mods   = organization?.modules ?? [];
   const theme  = getDashTheme(mods);
+  // Registered as a cooperative: activation is pending, so never present it as an association to convert
+  const signedUpAsCoop = (organization as any)?.signupAs === 'COOPERATIVE';
   const isAr   = lang === 'ar';
 
   const hasWater     = hasModule('WATER');
@@ -278,18 +280,23 @@ export const DashboardPage: React.FC = () => {
               <span className="text-sm text-gray-500 dark:text-gray-400">{organization?.name}</span>
               <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
                 {theme.icon}
-                {isAr ? theme.labelAr : theme.labelFr}
+                {signedUpAsCoop ? (isAr ? 'تعاونية' : 'Coopérative') : (isAr ? theme.labelAr : theme.labelFr)}
               </span>
               {sub?.status === 'TRIAL' && trialDays !== null && (
                 <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
                   {t('dashboard.trialEnds')} {trialDays} {t('dashboard.days')}
                 </span>
               )}
+              {signedUpAsCoop && (
+                <span className="text-xs px-2 py-0.5 rounded-full font-medium bg-teal-50 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300">
+                  {isAr ? 'فضاء التعاونية في طور التفعيل من طرف فريق المنصة' : 'Espace coopérative en cours d\'activation par l\'équipe'}
+                </span>
+              )}
             </div>
           </div>
           <div className="flex items-center gap-3">
             {/* Convert to cooperative button */}
-            <button
+            {!signedUpAsCoop && <button
               onClick={() => setShowComingSoon(true)}
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold shadow-sm transition-all border ${
                 isPro
@@ -301,7 +308,7 @@ export const DashboardPage: React.FC = () => {
               {isAr ? 'تحويل إلى تعاونية' : 'Convertir en coopérative'}
               {isPro && (showCoopSection ? <ChevronDown size={14} /> : <ChevronRight size={14} />)}
               {!isPro && <Crown size={13} className="text-yellow-500" />}
-            </button>
+            </button>}
 
             <div
               className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm"
@@ -314,7 +321,7 @@ export const DashboardPage: React.FC = () => {
       </div>
 
       {/* ── Cooperative conversion panel (PRO only) ── */}
-      {showCoopSection && isPro && (
+      {showCoopSection && isPro && !signedUpAsCoop && (
         <div className="rounded-2xl border-2 border-emerald-300 dark:border-emerald-700 bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-950/40 dark:to-teal-950/40 overflow-hidden shadow-lg">
           {/* Panel header */}
           <div className="bg-gradient-to-r from-emerald-500 to-teal-500 px-6 py-4 flex items-center justify-between">
