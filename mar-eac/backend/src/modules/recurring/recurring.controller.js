@@ -21,7 +21,7 @@ const create = async (req, res) => {
     if (!description || !String(description).trim()) return res.status(400).json({ message: 'description required', messageAr: 'الوصف مطلوب' });
     if (!positive(amount)) return res.status(400).json({ message: 'Amount must be greater than 0', messageAr: 'المبلغ يجب أن يكون أكبر من 0' });
     if (type && !['INCOME', 'EXPENSE'].includes(type)) return res.status(400).json({ message: 'Invalid type' });
-    if (startDate && isNaN(new Date(startDate))) return res.status(400).json({ message: 'Invalid date', messageAr: 'التاريخ غير صالح' });
+    if (!startDate || isNaN(new Date(startDate))) return res.status(400).json({ message: 'Invalid date', messageAr: 'التاريخ غير صالح' });
     const item = await prisma.recurringPayment.create({
       data: {
         organizationId: orgId(req), description, amount: parseFloat(amount),
@@ -37,8 +37,24 @@ const create = async (req, res) => {
 
 const update = async (req, res) => {
   try {
+    const b = req.body || {};
+    const data = {};
+    for (const k of ['description', 'category', 'frequency', 'notes']) if (b[k] !== undefined) data[k] = b[k];
+    for (const k of ['isActive', 'autoCreate']) if (b[k] !== undefined) data[k] = !!b[k];
+    if (b.type !== undefined) {
+      if (!['INCOME', 'EXPENSE'].includes(b.type)) return res.status(400).json({ message: 'Invalid type' });
+      data.type = b.type;
+    }
+    if (b.amount !== undefined) {
+      if (!positive(b.amount)) return res.status(400).json({ message: 'Amount must be greater than 0', messageAr: 'المبلغ يجب أن يكون أكبر من 0' });
+      data.amount = parseFloat(b.amount);
+    }
+    for (const k of ['startDate', 'nextDueDate']) if (b[k] !== undefined) {
+      if (isNaN(new Date(b[k]))) return res.status(400).json({ message: 'Invalid date', messageAr: 'التاريخ غير صالح' });
+      data[k] = new Date(b[k]);
+    }
     const item = await prisma.recurringPayment.updateMany({
-      where: { id: req.params.id, organizationId: orgId(req) }, data: req.body,
+      where: { id: req.params.id, organizationId: orgId(req) }, data,
     });
     res.json(item);
   } catch (err) { serverError(res, err); }

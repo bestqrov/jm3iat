@@ -50,7 +50,6 @@ const register = async (req, res) => {
           code: promoCode.toUpperCase(),
           isActive: true,
           OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-          OR: [{ maxUses: null }, { maxUses: { gt: prisma.promoCode.fields.usedCount } }],
         },
         include: { seller: true },
       });
@@ -84,7 +83,7 @@ const register = async (req, res) => {
           regionAr: regionPair(orgRegion).ar,
           assocType: assocType || 'REGULAR',
           trialEndsAt,
-          modules: Array.isArray(modules) ? modules : [],
+          modules: Array.isArray(modules) ? modules.filter((m) => SIGNUP_MODULES.includes(m)) : [],
           signupAs: signupAs === 'COOPERATIVE' ? 'COOPERATIVE' : null,
           bureauCreationDate: bureauCreationDate ? new Date(bureauCreationDate) : undefined,
         },
@@ -390,6 +389,10 @@ const uploadLogo = async (req, res) => {
   }
 };
 
+// Modules a new organization may pick itself (COOP and paid add-ons are granted by the platform)
+const SIGNUP_MODULES = ['PROJECTS', 'TRANSPORT', 'PRODUCTIVE', 'WATER'];
+const PLAN_TIED_MODULES = ['PROJECTS', 'TRANSPORT', 'PRODUCTIVE', 'WATER'];
+
 const PLAN_LEVELS = { BASIC: 1, STANDARD: 2, PREMIUM: 3 };
 
 const PLAN_ALLOWED_MODULES = {
@@ -402,7 +405,7 @@ const PLAN_ALLOWED_MODULES = {
 const applyPlanChange = async (orgId, plan) => {
   const allowed = PLAN_ALLOWED_MODULES[plan];
   const org = await prisma.organization.findUnique({ where: { id: orgId }, select: { modules: true } });
-  const newModules = (org?.modules ?? []).filter((m) => allowed.includes(m));
+  const newModules = (org?.modules ?? []).filter((m) => !PLAN_TIED_MODULES.includes(m) || allowed.includes(m));
   await prisma.organization.update({ where: { id: orgId }, data: { modules: newModules } });
 
   const expiresAt = new Date();

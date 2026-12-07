@@ -1,3 +1,5 @@
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[c]);
+const { BOARD_ROLES } = require('../../utils/boardRoles');
 // Founding a cooperative from scratch (law 112.12, art. 7, 8, 11) with the ODCO model statuts.
 // State lives in organization.coopCreation: { active, manual: {stepKey: ISO date}, statuts: {...} }.
 const prisma = require('../../config/database');
@@ -17,7 +19,7 @@ async function computeCreationSteps(org) {
   const s = st.statuts;
   const [members, board, women] = await Promise.all([
     prisma.member.findMany({ where: { organizationId: org.id, isActive: true }, select: { name: true, cin: true, address: true } }),
-    prisma.member.findMany({ where: { organizationId: org.id, isActive: true, role: { not: 'MEMBER' } }, select: { role: true, cin: true } }),
+    prisma.member.findMany({ where: { organizationId: org.id, isActive: true, role: { in: BOARD_ROLES } }, select: { role: true, cin: true } }),
     boardWomenStatus(org.id),
   ]);
   const founders = members.filter((m) => m.name && m.cin && m.address).length;
@@ -146,8 +148,8 @@ const requestCreationAssistance = async (req, res) => {
         const { sendEmail } = require('../../utils/mailer');
         await sendEmail(to, `🌱 Assistance création coopérative : ${org.name}`, `
           <div dir="rtl" style="font-family:Arial,sans-serif">
-            <h3>طلب مواكبة لتأسيس تعاونية: ${org.name}</h3>
-            <p>البريد: ${admin?.email || org.email}<br/>الهاتف: ${org.phone || '—'}</p>
+            <h3>طلب مواكبة لتأسيس تعاونية: ${esc(org.name)}</h3>
+            <p>البريد: ${esc(admin?.email || org.email)}<br/>الهاتف: ${esc(org.phone || "—")}</p>
             <p>المراحل المتبقية:</p><ul>${missing.map((x) => `<li>${x}</li>`).join('')}</ul>
           </div>`);
       }

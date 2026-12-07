@@ -2,6 +2,7 @@ const router = require('express').Router();
 const ctrl = require('./auth.controller');
 const { auth } = require('../../middleware/auth');
 const { tenant } = require('../../middleware/tenant');
+const { requireOrgRole, requireAdmin } = require('../../middleware/permission');
 const upload = require('../../utils/multer');
 const multer = require('multer');
 
@@ -22,11 +23,11 @@ router.post('/forgot-password', ctrl.forgotPassword);
 router.post('/reset-password', ctrl.resetPassword);
 router.get('/me', auth, ctrl.getMe);
 router.put('/profile', auth, ctrl.updateProfile);
-router.put('/organization', auth, tenant, ctrl.updateOrganization);
-router.post('/organization/logo', auth, tenant, logoUpload.single('logo'), ctrl.uploadLogo);
-router.post('/subscription/upgrade', auth, ctrl.upgradeSubscription);
+router.put('/organization', auth, tenant, requireOrgRole(), ctrl.updateOrganization);
+router.post('/organization/logo', auth, tenant, requireOrgRole(), logoUpload.single('logo'), ctrl.uploadLogo);
+router.post('/subscription/upgrade', auth, requireAdmin, ctrl.upgradeSubscription);
 router.post('/subscription/cancel-downgrade', auth, ctrl.cancelDowngrade);
-router.post('/addon/toggle', auth, tenant, ctrl.toggleAddon);
-router.post('/request-conversion', auth, tenant, ctrl.requestConversion);
+router.post('/addon/toggle', auth, tenant, requireAdmin, ctrl.toggleAddon);
+router.post('/request-conversion', auth, tenant, requireOrgRole(), ctrl.requestConversion);
 
 module.exports = router;

@@ -1,9 +1,10 @@
+const { BOARD_ROLES } = require('./boardRoles');
 // Legal quota: the bureau (board) must include at least one woman.
 const prisma = require('../config/database');
 
 const boardWomenStatus = async (organizationId) => {
   const board = await prisma.member.findMany({
-    where: { organizationId, isActive: true, role: { not: 'MEMBER' } },
+    where: { organizationId, isActive: true, role: { in: BOARD_ROLES } },
     select: { gender: true },
   });
   const women = board.filter((m) => m.gender === 'F').length;

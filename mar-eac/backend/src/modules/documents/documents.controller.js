@@ -40,6 +40,11 @@ const upload = async (req, res) => {
     if (!req.file) return res.status(400).json({ message: 'No file uploaded' });
 
     const { title, type, meetingId, projectId, documentDate } = req.body;
+    const orgId = req.organization.id;
+    if (meetingId && !(await prisma.meeting.findFirst({ where: { id: meetingId, organizationId: orgId } })))
+      return res.status(400).json({ message: 'Invalid meeting', messageAr: 'الاجتماع غير موجود' });
+    if (projectId && !(await prisma.project.findFirst({ where: { id: projectId, organizationId: orgId } })))
+      return res.status(400).json({ message: 'Invalid project', messageAr: 'المشروع غير موجود' });
 
     const doc = await prisma.document.create({
       data: {

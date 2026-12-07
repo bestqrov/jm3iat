@@ -4,7 +4,7 @@ const ExcelJS = require('exceljs');
 const prisma = require('../../config/database');
 const { serverError } = require('../../utils/httpError');
 
-const BOARD_EXCLUDED = ['MEMBER'];
+const { BOARD_ROLES } = require('../../utils/boardRoles');
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('fr-FR') : '');
 const yesNo = (b) => (b === true ? 'Oui' : b === false ? 'Non' : '');
 const GENDER = { M: 'Homme', F: 'Femme' };
@@ -48,7 +48,7 @@ const buildRow = (org, members, lastAg, adminEmail) => {
   const year = new Date().getFullYear();
   const active = members.filter((m) => m.isActive);
   const isYoung = (m) => m.birthYear && year - m.birthYear < 40;
-  const board = active.filter((m) => !BOARD_EXCLUDED.includes(m.role));
+  const board = active.filter((m) => BOARD_ROLES.includes(m.role) && !m.isLegalEntity);
   const pres = active.find((m) => m.role === 'PRESIDENT');
   const physical = active.filter((m) => !m.isLegalEntity);
   const women = physical.filter((m) => m.gender === 'F').length;

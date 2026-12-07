@@ -1,3 +1,5 @@
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[c]);
+const { BOARD_ROLES } = require('../../utils/boardRoles');
 // Adaptation of cooperatives to law 112.12: a checklist computed from real data,
 // plus a request for assistance that alerts the platform team.
 const prisma = require('../../config/database');
@@ -14,7 +16,7 @@ const MIN_PART = 100;      // art. 26
 async function computeLawSteps(org) {
   const yearAgo = new Date(Date.now() - 365 * 86400000);
   const [board, members, lastAg, caCount, women] = await Promise.all([
-    prisma.member.findMany({ where: { organizationId: org.id, isActive: true, role: { not: 'MEMBER' } }, select: { role: true, cin: true } }),
+    prisma.member.findMany({ where: { organizationId: org.id, isActive: true, role: { in: BOARD_ROLES } }, select: { role: true, cin: true } }),
     prisma.member.findMany({ where: { organizationId: org.id, isActive: true }, select: { cin: true, gender: true } }),
     prisma.meeting.findFirst({ where: { organizationId: org.id, meetingType: 'GA', date: { lte: new Date() } }, orderBy: { date: 'desc' }, select: { date: true } }),
     prisma.meeting.count({ where: { organizationId: org.id, meetingType: 'CA', date: { gte: yearAgo, lte: new Date() } } }),
@@ -85,8 +87,8 @@ const requestAssistance = async (req, res) => {
         const { sendEmail } = require('../../utils/mailer');
         await sendEmail(to, `🤝 Assistance loi 112.12 : ${org.name}`, `
           <div dir="rtl" style="font-family:Arial,sans-serif">
-            <h3>طلب مواكبة للملاءمة مع القانون 112.12: ${org.name}</h3>
-            <p>البريد: ${admin?.email || org.email}<br/>الهاتف: ${org.phone || '—'}</p>
+            <h3>طلب مواكبة للملاءمة مع القانون 112.12: ${esc(org.name)}</h3>
+            <p>البريد: ${esc(admin?.email || org.email)}<br/>الهاتف: ${esc(org.phone || "—")}</p>
             <p>الخطوات الناقصة:</p><ul>${missing.map((m) => `<li>${m}</li>`).join('')}</ul>
           </div>`);
       }

@@ -305,8 +305,10 @@ const createSale = async (req, res) => {
     let totalAmount = 0;
     const validatedItems = [];
 
+    const wanted = {};
     for (const item of items) {
       const { productId, quantity, unitPrice } = item;
+      wanted[productId] = (wanted[productId] || 0) + (parseFloat(quantity) || 0);
       if (!productId || !(Number(quantity) > 0) || !(Number(unitPrice) >= 0) || unitPrice === '' || unitPrice === undefined) {
         return res.status(400).json({ message: 'Each item needs productId, quantity > 0 and a valid unitPrice', messageAr: 'كل سطر يحتاج منتوجاً وكمية أكبر من 0 وثمناً صالحاً' });
       }
@@ -316,7 +318,7 @@ const createSale = async (req, res) => {
       if (!product) return res.status(404).json({ message: `Product not found: ${productId}` });
 
       const stock = await computeStock(productId);
-      if (parseFloat(quantity) > stock) {
+      if (wanted[productId] > stock) {
         return res.status(400).json({
           message: `Stock insuffisant pour "${product.name}". Stock actuel: ${stock} ${product.unit}`,
         });
