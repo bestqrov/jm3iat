@@ -24,6 +24,16 @@ describe('POST /api/meetings', () => {
   });
 });
 
+describe('women quota', () => {
+  it('refuses a meeting while the bureau has no woman (403 WOMEN_QUOTA)', async () => {
+    const { token: t } = await createOrg({ withWoman: false });
+    const res = await request(app).post('/api/meetings').set({ Authorization: `Bearer ${t}` })
+      .send({ title: 'اجتماع', date: new Date().toISOString() });
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('WOMEN_QUOTA');
+  });
+});
+
 describe('GET /api/meetings', () => {
   it('returns array (200)', async () => {
     await request(app).post('/api/meetings').set(auth()).send({ title: 'اجتماع', date: new Date() });
