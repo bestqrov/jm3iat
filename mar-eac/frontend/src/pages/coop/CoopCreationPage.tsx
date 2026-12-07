@@ -125,7 +125,7 @@ export const CoopCreationPage: React.FC = () => {
                     {s.article !== '—' && <span className="text-[10px] px-1.5 py-0.5 rounded bg-green-50 text-green-800">{ar ? `المادة ${s.article}` : `Art. ${s.article}`}</span>}
                   </div>
                   {s.docs?.length > 0 && !s.done && (
-                    <ul className="mt-1 text-xs text-gray-500 list-disc ps-5">{s.docs.map((d: string) => <li key={d}>{d}</li>)}</ul>
+                    <ul className="mt-1 text-xs text-gray-500 list-disc ps-5">{((!ar && s.docsFr) || s.docs).map((d: string) => <li key={d}>{d}</li>)}</ul>
                   )}
                   {!s.auto && !s.done && <p className="text-[11px] text-gray-400 mt-1">{ar ? 'ضع علامة عند الإنجاز' : 'Cochez une fois fait'}</p>}
                 </div>
