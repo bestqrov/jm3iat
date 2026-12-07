@@ -108,7 +108,7 @@ describe('Role permissions', () => {
 });
 
 describe('Cooperative signups in super admin lists', () => {
-  it('coop-page signups appear under cooperatives (pending), not associations, and are not activated', async () => {
+  it('coop-page signups appear under cooperatives, not associations, and are activated at once', async () => {
     const bcrypt = require('bcryptjs');
     await prisma.user.create({ data: { email: 'sa2@x.ma', password: await bcrypt.hash('Admin12345', 12), name: 'SA', role: 'SUPER_ADMIN' } });
     const sa = (await request(app).post('/api/auth/login').send({ email: 'sa2@x.ma', password: 'Admin12345' })).body.token;
@@ -116,11 +116,11 @@ describe('Cooperative signups in super admin lists', () => {
     await request(app).post('/api/auth/register').send({ orgName: 'جمعية', orgEmail: 'j@x.ma', adminName: 'a', adminEmail: 'ja@x.ma', password: 'Test12345' });
     const coops = (await request(app).get('/api/superadmin/organizations?kind=coop').set(H(sa))).body.data;
     const assocs = (await request(app).get('/api/superadmin/organizations?kind=assoc').set(H(sa))).body.data;
-    const pending = (await request(app).get('/api/superadmin/organizations?kind=coop&coopState=pending').set(H(sa))).body.data;
+    const active = (await request(app).get('/api/superadmin/organizations?kind=coop&coopState=active').set(H(sa))).body.data;
     expect(coops.map((o) => o.name)).toEqual(['تعاونية']);
     expect(assocs.map((o) => o.name)).toEqual(['جمعية']);
-    expect(pending).toHaveLength(1);
-    expect(pending[0].conversionStatus).not.toBe('CONVERTED');
-    expect(pending[0].modules).not.toContain('COOP');
+    expect(active).toHaveLength(1);
+    expect(active[0].conversionStatus).toBe('CONVERTED');
+    expect(active[0].modules).toContain('COOP');
   });
 });

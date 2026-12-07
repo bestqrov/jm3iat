@@ -83,7 +83,11 @@ const register = async (req, res) => {
           regionAr: regionPair(orgRegion).ar,
           assocType: assocType || 'REGULAR',
           trialEndsAt,
-          modules: Array.isArray(modules) ? modules.filter((m) => SIGNUP_MODULES.includes(m)) : [],
+          // A cooperative sign-up gets its cooperative space straight away (same as the super admin's activation)
+          ...(signupAs === 'COOPERATIVE'
+            ? { modules: [...new Set([...(Array.isArray(modules) ? modules.filter((m) => SIGNUP_MODULES.includes(m)) : []), 'COOP'])],
+                conversionStatus: 'CONVERTED', conversionApprovedAt: new Date() }
+            : { modules: Array.isArray(modules) ? modules.filter((m) => SIGNUP_MODULES.includes(m)) : [] }),
           signupAs: signupAs === 'COOPERATIVE' ? 'COOPERATIVE' : null,
           bureauCreationDate: bureauCreationDate ? new Date(bureauCreationDate) : undefined,
         },
