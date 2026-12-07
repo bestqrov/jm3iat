@@ -634,4 +634,6 @@ export const commerceApi = {
 export const onboardingApi = {
   get:      () => api.get('/onboarding'),
   complete: () => api.post('/onboarding/complete'),
+  getLawAdaptation:   () => api.get('/onboarding/law-112-12'),
+  requestLawAssistance: (note?: string) => api.post('/onboarding/law-112-12/assistance', { note }),
 };

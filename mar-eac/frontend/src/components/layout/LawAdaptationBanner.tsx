@@ -1,0 +1,75 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { Scale, CheckCircle2, Circle, ChevronDown, ChevronUp, LifeBuoy } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
+import { useLanguage } from '../../contexts/LanguageContext';
+import { onboardingApi } from '../../lib/api';
+
+// Cooperatives not yet adapted to law 112.12: alert + guided checklist + assistance request.
+export const LawAdaptationBanner: React.FC = () => {
+  const { user } = useAuth();
+  const { lang } = useLanguage();
+  const { pathname } = useLocation();
+  const ar = lang === 'ar';
+  const [info, setInfo] = useState<any>(null);
+  const [open, setOpen] = useState(false);
+  const [sending, setSending] = useState(false);
+  const skip = !user || (user as any).role === 'SUPER_ADMIN' || !(user as any).organizationId;
+
+  const load = () => onboardingApi.getLawAdaptation().then((r) => setInfo(r.data)).catch(() => {});
+  useEffect(() => { if (!skip) load(); }, [skip, pathname]);
+
+  if (skip || !info?.applies || info.adapted) return null;
+  const steps: any[] = info.steps || [];
+  const done = steps.filter((s) => s.done).length;
+
+  const askHelp = async () => {
+    setSending(true);
+    try { await onboardingApi.requestLawAssistance(); await load(); } finally { setSending(false); }
+  };
+
+  return (
+    <div className="mb-4 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 p-4">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+        <Scale className="text-amber-600 flex-shrink-0" size={22} />
+        <div className="flex-1 text-sm">
+          <p className="font-semibold text-amber-900 dark:text-amber-200">
+            {ar ? 'تعاونيتك لم تتم ملاءمتها بعد مع القانون 112.12' : "Votre coopérative n'est pas encore adaptée à la loi 112.12"}
+          </p>
+          <p className="text-xs text-amber-800 dark:text-amber-300 mt-0.5">
+            {ar ? `لا تقلق، سنواكبك خطوة بخطوة حتى تُكمل كل شيء. التقدم: ${done}/${steps.length}`
+                : `Pas d'inquiétude : nous vous accompagnons pas à pas jusqu'à la fin. Progression : ${done}/${steps.length}`}
+          </p>
+          <div className="mt-2 h-1.5 rounded-full bg-amber-200 dark:bg-amber-900 overflow-hidden">
+            <div className="h-full bg-amber-500" style={{ width: `${steps.length ? (done / steps.length) * 100 : 0}%` }} />
+          </div>
+        </div>
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <button onClick={() => setOpen(!open)} className="flex items-center gap-1 px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium">
+            {ar ? 'دليل الملاءمة' : 'Guide d’adaptation'}{open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          </button>
+          {info.assistanceRequestedAt ? (
+            <span className="text-xs px-3 py-2 rounded-lg bg-white dark:bg-gray-800 text-emerald-700 dark:text-emerald-400 border border-emerald-200">
+              {ar ? '✓ تم طلب المواكبة، سنتواصل معك قريباً' : '✓ Assistance demandée, nous vous contactons bientôt'}
+            </span>
+          ) : (
+            <button onClick={askHelp} disabled={sending} className="flex items-center gap-1 px-3 py-2 rounded-lg border border-amber-400 text-amber-800 dark:text-amber-200 text-xs font-medium hover:bg-white dark:hover:bg-gray-800">
+              <LifeBuoy size={14} />{ar ? 'اطلب المواكبة' : 'Demander une assistance'}
+            </button>
+          )}
+        </div>
+      </div>
+      {open && (
+        <ol className="mt-4 space-y-2">
+          {steps.map((s, i) => (
+            <li key={s.key} className="flex items-center gap-3 bg-white dark:bg-gray-800 rounded-lg px-3 py-2 text-sm">
+              {s.done ? <CheckCircle2 size={18} className="text-emerald-600 flex-shrink-0" /> : <Circle size={18} className="text-gray-300 flex-shrink-0" />}
+              <span className={`flex-1 ${s.done ? 'text-gray-400 line-through' : 'text-gray-800 dark:text-gray-200'}`}>{i + 1}. {ar ? s.ar : s.fr}</span>
+              {!s.done && <Link to={s.link} className="text-xs text-amber-700 dark:text-amber-300 font-medium hover:underline">{ar ? 'أكمل ←' : 'Compléter →'}</Link>}
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+};
