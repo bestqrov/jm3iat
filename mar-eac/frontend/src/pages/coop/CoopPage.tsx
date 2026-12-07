@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Package, ArrowDownUp, Users, FileText, FolderDown,
   BarChart2, Plus, Trash2, Edit2, X,
   TrendingUp, AlertCircle, CheckCircle, Clock, Store,
-  Briefcase, CalendarDays, ChevronDown, ChevronRight,
+  Briefcase, CalendarDays, ChevronDown, ChevronRight, Eye, Printer,
 } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { notifyError } from '../../lib/notify';
@@ -13,6 +13,7 @@ import { coopApi, membersApi, authApi } from '../../lib/api';
 import { translations } from '../../i18n';
 import { SkeletonStats, SkeletonList } from '../../components/ui/Skeleton';
 import { QuantityDialog } from '../../components/ui/QuantityDialog';
+import { InvoicePreviewModal, printInvoice } from '../../components/coop/InvoiceDocument';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -181,6 +182,7 @@ export const CoopPage: React.FC = () => {
   const [productForm, setProductForm] = useState({ name: '', nameAr: '', unit: 'unité', category: '', description: '' });
   const [movementForm, setMovementForm] = useState({ productId: '', type: 'IN', quantity: '', unitPrice: '', date: '', reference: '', notes: '' });
   const [shareForm, setShareForm] = useState({ memberId: '', memberName: '', sharesCount: '', sharesPaid: '', paidAt: '', notes: '' });
+  const [previewInvoice, setPreviewInvoice] = useState<Invoice | null>(null);
   const [invoiceForm, setInvoiceForm] = useState({ type: 'FACTURE', clientName: '', clientPhone: '', clientAddress: '', date: '', dueDate: '', notes: '', saleId: '', items: [] as InvoiceItem[] });
   const [newItem, setNewItem] = useState({ productId: '', description: '', quantity: '1', unitPrice: '' });
   const [stockFilter, setStockFilter] = useState('');
@@ -1365,6 +1367,8 @@ export const CoopPage: React.FC = () => {
                         </div>
                       </td>
                       <td className="p-3 flex gap-1 justify-end">
+                        <button onClick={() => setPreviewInvoice(inv)} title={ar ? 'معاينة' : 'Aperçu'} className="p-1 rounded hover:bg-blue-50 dark:hover:bg-blue-900/20 text-blue-600"><Eye size={14} /></button>
+                        <button onClick={() => printInvoice(inv as any, organization)} title={ar ? 'طباعة' : 'Imprimer'} className="p-1 rounded hover:bg-blue-50 dark:hover:bg-blue-900/20 text-blue-700"><Printer size={14} /></button>
                         <button onClick={() => openInvoiceModal(inv)} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500"><Edit2 size={14} /></button>
                         <button onClick={() => deleteInvoice(inv.id)} className="p-1 rounded hover:bg-red-100 dark:hover:bg-red-900/20 text-red-500"><Trash2 size={14} /></button>
                       </td>
@@ -1375,6 +1379,10 @@ export const CoopPage: React.FC = () => {
             </div>
           )}
         </div>
+      )}
+
+      {previewInvoice && (
+        <InvoicePreviewModal invoice={previewInvoice as any} org={organization} ar={ar} onClose={() => setPreviewInvoice(null)} />
       )}
 
       {/* ── BOARD MEETINGS (مجلس الإدارة) ──────────────────────────── */}
