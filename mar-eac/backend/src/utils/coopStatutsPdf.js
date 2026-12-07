@@ -32,7 +32,29 @@ function drawWord(doc, word, xRight, y) {
   }
   return xRight - x;
 }
+const isArabic = (w) => /[\u0600-\u06FF]/.test(w);
+// Group consecutive non-Arabic words (French names, numbers) into one run, so that
+// "Coopérative Al Amal" keeps its left-to-right order inside the RTL line.
+// Only Latin words are grouped; numbers stay separate so dates like "1436 (21" keep RTL order.
+const isLatin = (w) => !isArabic(w) && /[A-Za-zÀ-ÿ]/.test(w);
+const toRuns = (words) => words.reduce((runs, w) => {
+  const last = runs[runs.length - 1];
+  const isNum = (x) => /^[\d.,/-]+$/.test(x);
+  // Latin words join each other, and plain numbers join a Latin run ("Douar Tighmi 12", "12 Rue Atlas")
+  if (last && ((isLatin(w) && (isLatin(last) || isNum(last.split(' ').pop()))) || (isNum(w) && isLatin(last)))) runs[runs.length - 1] = `${last} ${w}`;
+  else runs.push(w);
+  return runs;
+}, []);
 const wordWidth = (doc, w) => doc.widthOfString(shape(w));
+// Draws a line of words from xRight leftwards; returns nothing.
+function drawLine(doc, words, xRight, y, space) {
+  let x = xRight;
+  for (const run of toRuns(words)) x -= drawWord(doc, run, x, y) + space;
+}
+const lineWidth = (doc, words, space) => {
+  const runs = toRuns(words);
+  return runs.reduce((a, r) => a + wordWidth(doc, r), 0) + space * (runs.length - 1);
+};
 
 // Right-aligned paragraph, laid out word by word from the right edge.
 function para(doc, text, { font = FONT, size = 12, gap = 4, indent = 0, align = 'right' } = {}) {
@@ -41,19 +63,18 @@ function para(doc, text, { font = FONT, size = 12, gap = 4, indent = 0, align = 
   const space = doc.widthOfString(' ') * 1.2;
   const width = CW - indent;
   const lines = [];
-  let cur = [], curW = 0;
+  let cur = [];
   for (const w of words) {
-    const ww = wordWidth(doc, w);
-    if (cur.length && curW + space + ww > width) { lines.push([cur, curW]); cur = [w]; curW = ww; }
-    else { curW += (cur.length ? space : 0) + ww; cur.push(w); }
+    if (cur.length && lineWidth(doc, [...cur, w], space) > width) { lines.push([cur, lineWidth(doc, cur, space)]); cur = [w]; }
+    else cur.push(w);
   }
-  if (cur.length) lines.push([cur, curW]);
+  if (cur.length) lines.push([cur, lineWidth(doc, cur, space)]);
   const lh = doc.currentLineHeight(true) + 2;
   for (const [l, lw] of lines) {
     if (doc.y > 780) doc.addPage();
     const y = doc.y;
-    let x = align === 'center' ? M + (CW + lw) / 2 : W - M - indent;
-    for (const w of l) x -= drawWord(doc, w, x, y) + space;
+    const x = align === 'center' ? M + (CW + lw) / 2 : W - M - indent;
+    drawLine(doc, l, x, y, space);
     doc.y = y + lh;
   }
   doc.x = M;
@@ -77,9 +98,7 @@ function table(doc, headers, rows, widths) {
       doc.font(bold ? BOLD : FONT).fontSize(10);
       const ws = String(c || '-').split(/\s+/).filter(Boolean);
       const sp = doc.widthOfString(' ') * 1.2;
-      const tw = ws.reduce((a, w) => a + wordWidth(doc, w), 0) + sp * (ws.length - 1);
-      let xr = x + (widths[i] + tw) / 2;
-      ws.forEach((w) => { xr -= drawWord(doc, w, xr, y + 5) + sp; });
+      drawLine(doc, ws, x + (widths[i] + lineWidth(doc, ws, sp)) / 2, y + 5, sp);
     });
     doc.y = y + rowH;
   };
