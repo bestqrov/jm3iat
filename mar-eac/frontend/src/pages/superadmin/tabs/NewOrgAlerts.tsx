@@ -9,7 +9,7 @@ export const NewOrgAlerts: React.FC<{ isAr: boolean; kind?: 'ASSOC' | 'COOP' }> 
   const load = () => superadminApi.getAlerts(true).then((r) => setAlerts(r.data.alerts)).catch(() => {});
   useEffect(() => { load(); }, []);
 
-  const shown = alerts.filter((a) => ['ONBOARDING_COMPLETED', 'LAW_ADAPTATION_HELP'].includes(a.type) && (!kind || a.data?.kind === kind));
+  const shown = alerts.filter((a) => ['ONBOARDING_COMPLETED', 'LAW_ADAPTATION_HELP', 'COOP_CREATION_HELP'].includes(a.type) && (!kind || a.data?.kind === kind));
   if (!shown.length) return null;
 
   const markRead = async (id: string) => { await superadminApi.markAlertRead(id); load(); };
@@ -34,6 +34,7 @@ export const NewOrgAlerts: React.FC<{ isAr: boolean; kind?: 'ASSOC' | 'COOP' }> 
                   <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${x.kind === 'COOP' ? 'bg-teal-100 text-teal-700' : 'bg-indigo-100 text-indigo-700'}`}>
                     {x.kind === 'COOP' ? (isAr ? 'تعاونية' : 'Coopérative') : (isAr ? 'جمعية' : 'Association')}
                   </span>
+                  {a.type === 'COOP_CREATION_HELP' && <span className="text-[11px] px-2 py-0.5 rounded-full font-medium bg-green-100 text-green-800">{isAr ? 'طلب مواكبة التأسيس' : 'Assistance création'}</span>}
                   {a.type === 'LAW_ADAPTATION_HELP' && <span className="text-[11px] px-2 py-0.5 rounded-full font-medium bg-amber-100 text-amber-800">{isAr ? 'طلب مواكبة 112.12' : 'Assistance loi 112.12'}</span>}
                   <span className="font-semibold text-gray-900 dark:text-white">{x.orgName}</span>
                   {x.city && <span className="text-xs text-gray-400">· {x.city}</span>}
@@ -49,7 +50,7 @@ export const NewOrgAlerts: React.FC<{ isAr: boolean; kind?: 'ASSOC' | 'COOP' }> 
                     {x.partner ? <>{isAr ? 'عن طريق الشريك:' : 'Via le partenaire :'} <b>{x.partner.name}</b> <span className="text-xs text-gray-400">({x.partner.code})</span></> : <span className="text-gray-400">{isAr ? 'بدون شريك' : 'Sans partenaire'}</span>}
                   </span>
                 </div>
-                {a.type === 'LAW_ADAPTATION_HELP' && x.missing?.length > 0 && (
+                {['LAW_ADAPTATION_HELP', 'COOP_CREATION_HELP'].includes(a.type) && x.missing?.length > 0 && (
                   <ul className="mt-2 text-xs text-amber-800 dark:text-amber-300 list-disc ps-5">{x.missing.map((m: string) => <li key={m}>{m}</li>)}</ul>
                 )}
               </div>

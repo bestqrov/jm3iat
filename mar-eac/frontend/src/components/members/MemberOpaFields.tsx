@@ -1,8 +1,8 @@
 // Optional member profile fields needed for the OPA state (gender, age, CNSS…)
-export const EMPTY_OPA = { gender: '', birthYear: '', cin: '', profession: '', cnssAffiliated: '', isLegalEntity: '', electionYear: '' };
+export const EMPTY_OPA = { address: '', gender: '', birthYear: '', cin: '', profession: '', cnssAffiliated: '', isLegalEntity: '', electionYear: '' };
 
 export const opaFromMember = (m: any) => ({
-  gender: m.gender || '', birthYear: m.birthYear ? String(m.birthYear) : '', cin: m.cin || '',
+  address: m.address || '', gender: m.gender || '', birthYear: m.birthYear ? String(m.birthYear) : '', cin: m.cin || '',
   profession: m.profession || '', electionYear: m.electionYear ? String(m.electionYear) : '',
   cnssAffiliated: m.cnssAffiliated == null ? '' : String(m.cnssAffiliated),
   isLegalEntity: m.isLegalEntity == null ? '' : String(m.isLegalEntity),
@@ -26,6 +26,10 @@ export function MemberOpaFields({ form, setForm, isAr, board }: { form: any; set
       <div>
         <label className="label">{isAr ? 'رقم البطاقة الوطنية' : 'CIN'}</label>
         <input className="input" value={form.cin} onChange={set('cin')} />
+      </div>
+      <div className="col-span-2">
+        <label className="label">{isAr ? 'العنوان' : 'Adresse'}</label>
+        <input className="input" value={form.address} onChange={set('address')} />
       </div>
       <div>
         <label className="label">{isAr ? 'المهنة' : 'Profession'}</label>

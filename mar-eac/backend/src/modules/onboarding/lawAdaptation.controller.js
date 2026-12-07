@@ -53,7 +53,7 @@ async function computeLawSteps(org) {
 const getLawAdaptation = async (req, res) => {
   try {
     const org = await prisma.organization.findUnique({ where: { id: req.organization.id } });
-    if (!isCoopOrg(org)) return res.json({ applies: false });
+    if (!isCoopOrg(org) || org.coopCreation?.active) return res.json({ applies: false, founding: !!org.coopCreation?.active });
     const steps = await computeLawSteps(org);
     const pending = await prisma.adminAlert.findFirst({
       where: { type: 'LAW_ADAPTATION_HELP', organizationId: org.id, isRead: false }, select: { createdAt: true },

@@ -636,4 +636,8 @@ export const onboardingApi = {
   complete: () => api.post('/onboarding/complete'),
   getLawAdaptation:   () => api.get('/onboarding/law-112-12'),
   requestLawAssistance: (note?: string) => api.post('/onboarding/law-112-12/assistance', { note }),
+  getCoopCreation:    () => api.get('/onboarding/coop-creation'),
+  saveCoopCreation:   (data: any) => api.put('/onboarding/coop-creation', data),
+  downloadStatuts:    () => api.get('/onboarding/coop-creation/statuts', { responseType: 'blob' }),
+  requestCreationAssistance: () => api.post('/onboarding/coop-creation/assistance'),
 };

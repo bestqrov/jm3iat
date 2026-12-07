@@ -17,6 +17,7 @@ const profileFields = (b) => {
   if (b.birthYear !== undefined) out.birthYear = int(b.birthYear);
   if (b.cin !== undefined) out.cin = b.cin || null;
   if (b.profession !== undefined) out.profession = b.profession || null;
+  if (b.address !== undefined) out.address = b.address || null;
   if (b.electionYear !== undefined) out.electionYear = int(b.electionYear);
   if (b.cnssAffiliated !== undefined) out.cnssAffiliated = bool(b.cnssAffiliated);
   if (b.isLegalEntity !== undefined) out.isLegalEntity = bool(b.isLegalEntity);

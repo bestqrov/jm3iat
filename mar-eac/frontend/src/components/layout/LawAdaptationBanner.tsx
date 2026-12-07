@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Scale, CheckCircle2, Circle, ChevronDown, ChevronUp, LifeBuoy, Download } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Scale, Sprout, CheckCircle2, Circle, ChevronDown, ChevronUp, LifeBuoy, Download } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { onboardingApi } from '../../lib/api';
@@ -12,6 +12,7 @@ export const LawAdaptationBanner: React.FC = () => {
   const { user } = useAuth();
   const { lang } = useLanguage();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const ar = lang === 'ar';
   const [info, setInfo] = useState<any>(null);
   const [open, setOpen] = useState(false);
@@ -21,7 +22,19 @@ export const LawAdaptationBanner: React.FC = () => {
   const load = () => onboardingApi.getLawAdaptation().then((r) => setInfo(r.data)).catch(() => {});
   useEffect(() => { if (!skip) load(); }, [skip, pathname]);
 
-  if (skip || !info?.applies || info.adapted) return null;
+  if (skip || !info || pathname === '/coop-creation') return null;
+  // Founding in progress: point to the founding wizard instead
+  if (info.founding) return (
+    <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-green-300 dark:border-green-800 bg-green-50 dark:bg-green-900/20 p-4">
+      <Sprout className="text-green-600 flex-shrink-0" size={22} />
+      <p className="flex-1 text-sm font-semibold text-green-900 dark:text-green-200">
+        {ar ? 'تعاونيتك في طور التأسيس — تابع المراحل خطوة بخطوة' : 'Votre coopérative est en cours de constitution — suivez les étapes'}
+      </p>
+      <Link to="/coop-creation" className="px-3 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-medium">{ar ? 'مسار التأسيس' : 'Parcours de création'}</Link>
+    </div>
+  );
+  if (!info.applies || info.adapted) return null;
+  const startFounding = async () => { await onboardingApi.saveCoopCreation({ active: true }); navigate('/coop-creation'); };
   const steps: any[] = info.steps || [];
   const done = steps.filter((s) => s.done).length;
 
@@ -47,6 +60,9 @@ export const LawAdaptationBanner: React.FC = () => {
           </div>
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
+          <button onClick={startFounding} className="flex items-center gap-1 px-3 py-2 rounded-lg border border-green-400 text-green-800 dark:text-green-300 text-xs font-medium hover:bg-white dark:hover:bg-gray-800">
+            <Sprout size={14} />{ar ? 'تعاونية جديدة؟ مسار التأسيس' : 'Nouvelle coopérative ? Créer'}
+          </button>
           <button onClick={() => setOpen(!open)} className="flex items-center gap-1 px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium">
             {ar ? 'دليل الملاءمة' : 'Guide d’adaptation'}{open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </button>

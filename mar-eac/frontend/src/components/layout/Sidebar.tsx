@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Users, Calendar, DollarSign, FileText,
-  Briefcase, Droplets, BarChart2, Bell, Shield, Settings,
+  Briefcase, Droplets, BarChart2, Bell, Shield, Settings, Sprout,
   LogOut, Sun, Moon, X, Globe, UserCog, ShoppingBag,
   Building2, FolderKanban, Layers, CreditCard, Bus,
   Activity, RefreshCw, Trophy, Landmark, Wallet, ClipboardList,
@@ -219,6 +219,7 @@ export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ is
         { to: '/coop/board',      icon: <CalendarDays size={18} />,   label: isAr ? 'مجلس الإدارة' : 'Conseil d\'admin' },
         { to: '/coop/projects',   icon: <Briefcase size={18} />,      label: isAr ? 'المشاريع'     : 'Projets' },
         { to: '/finance',         icon: <DollarSign size={18} />,     label: t('nav.finance') },
+        { to: '/coop-creation',   icon: <Sprout size={18} />,         label: isAr ? 'مسار التأسيس' : 'Création' },
         { to: '/settings',        icon: <Settings size={18} />,       label: t('nav.settings') },
       ],
     },

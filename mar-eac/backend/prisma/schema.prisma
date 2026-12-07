@@ -107,6 +107,7 @@ model Organization {
   onssaAgreement     Boolean?
   equipmentBenefited Boolean?
   equipmentNeeds     String?
+  coopCreation       Json?     // founding wizard: { active, steps: {key: ISO date}, statuts: {...} }
   // Conversion flow: NONE (default) | PENDING_CONVERSION | CONVERTED
   conversionStatus        String?   @default("NONE")
   signupAs                String?   // "COOPERATIVE" when registered from the cooperatives page (not an activation)
@@ -188,6 +189,7 @@ model Member {
   cnssAffiliated Boolean?
   isLegalEntity  Boolean?  // personne morale adhérente
   electionYear   Int?
+  address        String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
