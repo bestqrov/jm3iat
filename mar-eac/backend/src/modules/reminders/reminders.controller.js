@@ -2,10 +2,13 @@ const prisma = require('../../config/database');
 const { serverError } = require('../../utils/httpError');
 const cron = require('node-cron');
 
+// Reminders the user has not cleared (older documents have no dismissedAt at all)
+const VISIBLE = { OR: [{ dismissedAt: { isSet: false } }, { dismissedAt: null }] };
+
 const getAll = async (req, res) => {
   try {
     const { unread } = req.query;
-    const where = { organizationId: req.organization.id };
+    const where = { organizationId: req.organization.id, ...VISIBLE };
     if (unread === 'true') where.isRead = false;
 
     const reminders = await prisma.reminder.findMany({
@@ -22,7 +25,7 @@ const getAll = async (req, res) => {
 const getUnreadCount = async (req, res) => {
   try {
     const count = await prisma.reminder.count({
-      where: { organizationId: req.organization.id, isRead: false },
+      where: { organizationId: req.organization.id, isRead: false, ...VISIBLE },
     });
     res.json({ count });
   } catch (err) {
@@ -55,6 +58,19 @@ const markAllRead = async (req, res) => {
       data: { isRead: true },
     });
     res.json({ message: 'All reminders marked as read' });
+  } catch (err) {
+    serverError(res, err);
+  }
+};
+
+// Marks every reminder as read and clears them from the list
+const clearAll = async (req, res) => {
+  try {
+    const r = await prisma.reminder.updateMany({
+      where: { organizationId: req.organization.id, ...VISIBLE },
+      data: { isRead: true, dismissedAt: new Date() },
+    });
+    res.json({ cleared: r.count });
   } catch (err) {
     serverError(res, err);
   }
@@ -253,4 +269,4 @@ const scheduleBureauExpiryReminders = () => {
   console.log('[Cron] Bureau expiry scheduler started');
 };
 
-module.exports = { getAll, getUnreadCount, markRead, markAllRead, create, remove, scheduleMonthlyReminders, scheduleBureauExpiryReminders };
+module.exports = { getAll, getUnreadCount, markRead, markAllRead, clearAll, create, remove, scheduleMonthlyReminders, scheduleBureauExpiryReminders };

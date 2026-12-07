@@ -41,6 +41,12 @@ export const RemindersPage: React.FC = () => {
     load();
   };
 
+  const handleClearAll = async () => {
+    if (!confirm(lang === 'ar' ? 'تعيين كل التذكيرات كمقروءة وحذفها من اللائحة؟' : 'Marquer tous les rappels comme lus et les supprimer de la liste ?')) return;
+    await remindersApi.clearAll();
+    load();
+  };
+
   const handleDelete = async (id: string) => {
     if (!confirm(lang === 'ar' ? 'حذف هذا التذكير؟' : 'Supprimer ce rappel ?')) return;
     await remindersApi.delete(id);
@@ -75,6 +81,9 @@ export const RemindersPage: React.FC = () => {
           <div className="flex gap-2">
             {unreadCount > 0 && (
               <button onClick={handleMarkAllRead} className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-white text-sm font-medium transition-colors backdrop-blur-sm border border-white/30"><CheckCheck size={15} />{t('reminders.markAllRead')}</button>
+            )}
+            {reminders.length > 0 && (
+              <button onClick={handleClearAll} className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-white text-sm font-medium transition-colors backdrop-blur-sm border border-white/30"><Trash2 size={15} />{lang === 'ar' ? 'قراءة الكل وحذفها' : 'Tout lire et supprimer'}</button>
             )}
             <button onClick={() => setShowModal(true)} className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white text-amber-700 hover:bg-amber-50 text-sm font-semibold transition-colors shadow"><Plus size={15} />{t('reminders.createReminder')}</button>
           </div>

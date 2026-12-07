@@ -243,6 +243,7 @@ export const remindersApi = {
   getCount: () => api.get('/reminders/count'),
   markRead: (id: string) => api.put(`/reminders/${id}/read`),
   markAllRead: () => api.put('/reminders/read-all'),
+  clearAll: () => api.post('/reminders/clear-all'),
   create: (data: any) => api.post('/reminders', data),
   delete: (id: string) => api.delete(`/reminders/${id}`),
 };

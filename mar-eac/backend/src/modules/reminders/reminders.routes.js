@@ -10,6 +10,7 @@ router.get('/count', ctrl.getUnreadCount);
 router.get('/', ctrl.getAll);
 router.post('/', ctrl.create);
 router.put('/read-all', ctrl.markAllRead);
+router.post('/clear-all', ctrl.clearAll);
 router.put('/:id/read', ctrl.markRead);
 router.delete('/:id', ctrl.remove);
 
