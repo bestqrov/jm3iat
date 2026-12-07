@@ -728,7 +728,7 @@ export const SuperAdminPage: React.FC = () => {
 
           {/* ════════════ DASHBOARD TABS ════════════ */}
           {activeTab === 'assoc-dashboard' && <><NewOrgAlerts isAr={isAr} kind="ASSOC" /><AssocDashboardTab onNavigate={handleSectionNavigate} /></>}
-          {activeTab === 'coop-dashboard'  && <><NewOrgAlerts isAr={isAr} kind="COOP" /><CoopDashboardTab  onNavigate={handleSectionNavigate} /></>}
+          {activeTab === 'coop-dashboard'  && <><NewOrgAlerts isAr={isAr} kind="COOP" variant="help" /><NewOrgAlerts isAr={isAr} kind="COOP" /><CoopDashboardTab  onNavigate={handleSectionNavigate} /></>}
 
           {/* ════════════ ORGS TAB ════════════ */}
           {isOrgsTab && (
