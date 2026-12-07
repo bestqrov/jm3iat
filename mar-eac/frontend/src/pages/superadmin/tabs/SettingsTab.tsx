@@ -84,6 +84,7 @@ export const SettingsTab: React.FC = () => {
     smtp_pass:           { label: 'Mot de passe d\'application Gmail', labelAr: 'كلمة مرور تطبيق Gmail', type: 'password' },
     smtp_from:           { label: 'Nom expéditeur (affiché)', labelAr: 'اسم المُرسِل (يظهر للمستلم)', type: 'text', placeholder: 'Mar E-A.C' },
     email_from:          { label: 'Email expéditeur (fallback)', labelAr: 'بريد المُرسِل (احتياطي)', type: 'email' },
+    alert_whatsapp_numbers: { label: 'WhatsApp des alertes (demandes d’accompagnement) — plusieurs numéros séparés par des virgules', labelAr: 'أرقام واتساب لاستقبال التنبيهات (طلبات المواكبة) — يمكن عدة أرقام مفصولة بفاصلة', type: 'text', placeholder: '212600000000, 212700000000' },
     auto_trial_reminder: { label: 'Rappel automatique fin d\'essai', labelAr: 'تذكير تلقائي بنهاية التجربة', type: 'boolean' },
     trial_reminder_days: { label: 'Rappel avant expiration (jours)', labelAr: 'التذكير قبل الانتهاء (أيام)', type: 'number' },
   };

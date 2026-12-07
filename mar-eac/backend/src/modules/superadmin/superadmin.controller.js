@@ -1825,10 +1825,6 @@ const sendTrialExpiryReminders = async () => {
 const getPlatformSettings = async (req, res) => {
   try {
     const settings = await prisma.platformSettings.findMany();
-    const obj = {};
-    for (const s of settings) {
-      obj[s.key] = { value: s.value, category: s.category };
-    }
 
     // Return defaults if not set
     const defaults = {
@@ -1837,6 +1833,7 @@ const getPlatformSettings = async (req, res) => {
       default_currency: { value: 'MAD', category: 'BILLING' },
       support_email:     { value: 'support@mar-eac.ma', category: 'GENERAL' },
       support_whatsapp:  { value: '', category: 'GENERAL' },
+      alert_whatsapp_numbers: { value: '', category: 'NOTIFICATIONS' },
       evolution_api_url: { value: process.env.EVOLUTION_API_URL || '', category: 'INTEGRATIONS' },
       evolution_api_key: { value: process.env.EVOLUTION_API_KEY || '', category: 'INTEGRATIONS' },
       whatsapp_api_key: { value: '', category: 'INTEGRATIONS' },
@@ -1851,6 +1848,11 @@ const getPlatformSettings = async (req, res) => {
       trial_reminder_days: { value: '3', category: 'NOTIFICATIONS' },
     };
 
+    // Saved settings keep the category of their default (saving stores everything as GENERAL)
+    const obj = {};
+    for (const s of settings) {
+      obj[s.key] = { value: s.value, category: defaults[s.key]?.category || s.category };
+    }
     res.json({ ...defaults, ...obj });
   } catch (err) {
     serverError(res, err);

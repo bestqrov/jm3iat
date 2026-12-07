@@ -152,6 +152,8 @@ const requestCreationAssistance = async (req, res) => {
           </div>`);
       }
     } catch (_) { /* email is best-effort */ }
+    const { notifyPlatformWhatsApp, helpRequestText } = require('../../utils/platformWhatsApp');
+    notifyPlatformWhatsApp(helpRequestText('طلب مواكبة لتأسيس تعاونية', org, admin, missing)).catch(() => {});
     res.json({ ok: true });
   } catch (err) { serverError(res, err); }
 };
