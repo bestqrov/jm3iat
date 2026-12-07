@@ -18,7 +18,7 @@ import { InvoicePreviewModal, printInvoice } from '../../components/coop/Invoice
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 interface Product { id: string; name: string; nameAr?: string; unit: string; category?: string; description?: string; currentStock: number; isActive: boolean; }
-interface Movement { id: string; productId: string; type: 'IN'|'OUT'|'ADJUST'; quantity: number; unitPrice?: number; date: string; reference?: string; notes?: string; product?: { name: string; unit: string }; }
+interface Movement { id: string; productId: string; type: 'IN'|'OUT'|'ADJUST'; quantity: number; unitPrice?: number; date: string; reference?: string; notes?: string; supplierId?: string; product?: { name: string; unit: string }; }
 interface Share { id: string; memberId: string; memberName: string; sharesCount: number; sharesPaid: number; paidAt?: string; notes?: string; }
 interface InvoiceItem { id?: string; productId?: string; description: string; quantity: number; unitPrice: number; subtotal: number; }
 interface Invoice { id: string; type: 'DEVIS'|'FACTURE'|'BL'; number: string; clientName: string; clientPhone?: string; clientAddress?: string; status: string; totalAmount: number; date: string; dueDate?: string; notes?: string; items: InvoiceItem[]; }
@@ -45,7 +45,8 @@ interface CoopProduction {
   inputs: ProductionInput[];
 }
 
-interface CoopClient { id: string; name: string; phone?: string; email?: string; address?: string; city?: string; notes?: string; }
+type ContactKind = 'CLIENT' | 'SUPPLIER' | 'BOTH';
+interface CoopClient { id: string; kind?: ContactKind; ice?: string; name: string; phone?: string; email?: string; address?: string; city?: string; notes?: string; }
 interface SaleItem { productId?: string; description: string; quantity: number; unitPrice: number; subtotal: number; product?: { name: string; unit: string } }
 interface CoopSale {
   id: string; saleNumber: string; clientId?: string; clientName: string;
@@ -54,7 +55,7 @@ interface CoopSale {
   client?: CoopClient; items: SaleItem[];
 }
 
-type Tab = 'dashboard'|'board'|'projects'|'shares'|'stock'|'invoices'|'reports'|'production'|'ventes';
+type Tab = 'dashboard'|'board'|'projects'|'shares'|'stock'|'invoices'|'reports'|'production'|'ventes'|'contacts';
 
 // ── Modal wrapper ─────────────────────────────────────────────────────────────
 
@@ -122,7 +123,7 @@ export const CoopPage: React.FC = () => {
   const isConverted = (organization as any)?.conversionStatus === 'CONVERTED';
   const currentYear = new Date().getFullYear();
 
-  const validTabs: Tab[] = ['dashboard','board','projects','shares','stock','invoices','reports','production','ventes'];
+  const validTabs: Tab[] = ['dashboard','board','projects','shares','stock','invoices','reports','production','ventes','contacts'];
   const initialTab = (searchParams.get('tab') as Tab | null);
   const [tab, setTab] = useState<Tab>(validTabs.includes(initialTab as Tab) ? initialTab as Tab : 'dashboard');
   const [showTypeSelector, setShowTypeSelector] = useState(false);
@@ -180,7 +181,7 @@ export const CoopPage: React.FC = () => {
 
   // Form states
   const [productForm, setProductForm] = useState({ name: '', nameAr: '', unit: 'unité', category: '', description: '' });
-  const [movementForm, setMovementForm] = useState({ productId: '', type: 'IN', quantity: '', unitPrice: '', date: '', reference: '', notes: '' });
+  const [movementForm, setMovementForm] = useState({ productId: '', type: 'IN', quantity: '', unitPrice: '', date: '', reference: '', notes: '', supplierId: '' });
   const [shareForm, setShareForm] = useState({ memberId: '', memberName: '', sharesCount: '', sharesPaid: '', paidAt: '', notes: '' });
   const [previewInvoice, setPreviewInvoice] = useState<Invoice | null>(null);
   const [invoiceForm, setInvoiceForm] = useState({ type: 'FACTURE', clientName: '', clientPhone: '', clientAddress: '', date: '', dueDate: '', notes: '', saleId: '', items: [] as InvoiceItem[] });
@@ -199,13 +200,17 @@ export const CoopPage: React.FC = () => {
   const [projectForm, setProjectForm] = useState({ title: '', type: 'INTERNE', description: '', partnerName: '', budget: '', startDate: '', endDate: '', status: 'PLANNED' });
   const [decisionForm, setDecisionForm] = useState({ description: '', assignedTo: '', dueDate: '' });
   const [productionForm, setProductionForm] = useState({ productId: '', productName: '', plannedQty: '', productionCost: '', startDate: '', endDate: '', notes: '', inputs: [] as {description:string;productId:string;quantity:string;unit:string;unitPrice:string}[] });
-  const [clientForm, setClientForm] = useState({ name: '', phone: '', email: '', address: '', city: '', notes: '' });
+  const [clientForm, setClientForm] = useState({ kind: 'CLIENT' as ContactKind, name: '', ice: '', phone: '', email: '', address: '', city: '', notes: '' });
+  const [contactFilter, setContactFilter] = useState<'ALL' | 'CLIENT' | 'SUPPLIER'>('ALL');
+  const isClient = (c: CoopClient) => (c.kind || 'CLIENT') !== 'SUPPLIER';
+  const isSupplier = (c: CoopClient) => c.kind === 'SUPPLIER' || c.kind === 'BOTH';
   const [saleForm, setSaleForm] = useState({ clientId: '', clientName: '', date: '', paymentMethod: 'CASH', discount: '0', paidAmount: '0', notes: '', items: [] as SaleItem[] });
   const [newSaleItem, setNewSaleItem] = useState({ productId: '', description: '', quantity: '1', unitPrice: '' });
 
   const reload = useCallback(async () => {
     setLoading(true);
     try {
+      coopApi.getClients().then(r => setClients(r.data)).catch(() => {});
       const [s, p, m, sh, inv, mb] = await Promise.all([
         coopApi.getStats(),
         coopApi.getProducts(),
@@ -249,7 +254,7 @@ export const CoopPage: React.FC = () => {
   useEffect(() => { if (tab === 'board') loadBoard(); }, [tab, loadBoard]);
   useEffect(() => { if (tab === 'projects') loadProjects(); }, [tab, loadProjects]);
   useEffect(() => { if (tab === 'production') loadProductions(); }, [tab, loadProductions]);
-  useEffect(() => { if (tab === 'ventes') loadVentes(); }, [tab, loadVentes]);
+  useEffect(() => { if (tab === 'ventes' || tab === 'contacts') loadVentes(); }, [tab, loadVentes]);
 
   // Reload stats whenever the page becomes visible (user returns from another tab/page)
   useEffect(() => {
@@ -291,7 +296,7 @@ export const CoopPage: React.FC = () => {
   const saveMovement = async () => {
     try {
       await coopApi.createMovement(movementForm);
-      setMovementModal(false); setMovementForm({ productId: '', type: 'IN', quantity: '', unitPrice: '', date: '', reference: '', notes: '' }); reload();
+      setMovementModal(false); setMovementForm({ productId: '', type: 'IN', quantity: '', unitPrice: '', date: '', reference: '', notes: '', supplierId: '' }); reload();
     } catch (e: any) { setError(e.response?.data?.message || 'Error'); }
   };
 
@@ -463,6 +468,7 @@ export const CoopPage: React.FC = () => {
     { key: 'dashboard',  label: ar ? 'لوحة القيادة'  : 'Tableau de bord',  icon: <LayoutDashboard size={16} /> },
     { key: 'production', label: ar ? 'الإنتاج'        : 'Production',        icon: <Package size={16} /> },
     { key: 'ventes',     label: ar ? 'المبيعات'       : 'Ventes',            icon: <Store size={16} /> },
+    { key: 'contacts',   label: ar ? 'الزبناء والموردون' : 'Clients & Fournisseurs', icon: <Users size={16} /> },
     { key: 'board',      label: ar ? 'مجلس الإدارة'  : 'Conseil d\'Admin',  icon: <CalendarDays size={16} /> },
     { key: 'projects',   label: ar ? 'المشاريع'       : 'Projets',           icon: <Briefcase size={16} /> },
     { key: 'shares',     label: t('coop.tabs.shares'),    icon: <Users size={16} /> },
@@ -505,9 +511,10 @@ export const CoopPage: React.FC = () => {
 
   // ── Client handlers ───────────────────────────────────────────────────────
 
-  const openClientModal = (c?: CoopClient) => {
-    if (c) { setEditClient(c); setClientForm({ name: c.name, phone: c.phone || '', email: c.email || '', address: c.address || '', city: c.city || '', notes: c.notes || '' }); }
-    else   { setEditClient(null); setClientForm({ name: '', phone: '', email: '', address: '', city: '', notes: '' }); }
+  const openClientModal = (c?: CoopClient, kindForNew: ContactKind = 'CLIENT') => {
+    if (c) { setEditClient(c); setClientForm({ kind: c.kind || 'CLIENT', name: c.name, ice: c.ice || '', phone: c.phone || '', email: c.email || '', address: c.address || '', city: c.city || '', notes: c.notes || '' }); }
+    else   { setEditClient(null); setClientForm({ kind: kindForNew, name: '', ice: '', phone: '', email: '', address: '', city: '', notes: '' }); }
+    setError('');
     setClientModal(true);
   };
 
@@ -515,13 +522,14 @@ export const CoopPage: React.FC = () => {
     try {
       if (editClient) await coopApi.updateClient(editClient.id, clientForm);
       else await coopApi.createClient(clientForm);
-      setClientModal(false); loadVentes();
-    } catch (e: any) { setError(e.response?.data?.message || 'Error'); }
+      setClientModal(false); loadVentes(); coopApi.getClients().then(r => setClients(r.data)).catch(() => {});
+    } catch (e: any) { setError(apiError(e)); }
   };
 
   const deleteClient = async (id: string) => {
-    if (!confirm(ar ? 'حذف العميل؟' : 'Supprimer ce client ?')) return;
-    await coopApi.deleteClient(id); loadVentes();
+    if (!confirm(ar ? 'حذف هذا الاسم؟' : 'Supprimer ce contact ?')) return;
+    try { await coopApi.deleteClient(id); loadVentes(); coopApi.getClients().then(r => setClients(r.data)).catch(() => {}); }
+    catch (e: any) { setError(apiError(e)); }
   };
 
   // ── Sale handlers ─────────────────────────────────────────────────────────
@@ -1142,7 +1150,7 @@ export const CoopPage: React.FC = () => {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {clients.map(cl => {
+                  {clients.filter(isClient).map(cl => {
                     const clientSales = sales.filter(s => s.clientId === cl.id);
                     const totalSpent = clientSales.filter(s => s.status === 'COMPLETED').reduce((a, s) => a + s.totalAmount, 0);
                     return (
@@ -1169,6 +1177,66 @@ export const CoopPage: React.FC = () => {
               )}
             </div>
           )}
+        </div>
+      )}
+
+      {/* ── CONTACTS: clients & suppliers ─────────────────────────────── */}
+      {tab === 'contacts' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex gap-1 bg-gray-100 dark:bg-gray-800 rounded-xl p-1">
+              {([['ALL', ar ? 'الكل' : 'Tous'], ['CLIENT', ar ? 'الزبناء' : 'Clients'], ['SUPPLIER', ar ? 'الموردون' : 'Fournisseurs']] as const).map(([k, l]) => (
+                <button key={k} onClick={() => setContactFilter(k)} className={`px-3 py-1.5 rounded-lg text-sm font-medium ${contactFilter === k ? 'bg-white dark:bg-gray-700 shadow text-gray-900 dark:text-white' : 'text-gray-500'}`}>
+                  {l} ({k === 'ALL' ? clients.length : clients.filter(k === 'CLIENT' ? isClient : isSupplier).length})
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <button onClick={() => openClientModal(undefined, 'CLIENT')} className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-medium hover:bg-indigo-700"><Plus size={16} />{ar ? 'زبون' : 'Client'}</button>
+              <button onClick={() => openClientModal(undefined, 'SUPPLIER')} className="flex items-center gap-2 px-4 py-2 bg-amber-600 text-white rounded-xl text-sm font-medium hover:bg-amber-700"><Plus size={16} />{ar ? 'مورد' : 'Fournisseur'}</button>
+            </div>
+          </div>
+          {(() => {
+            const list = clients.filter(c => contactFilter === 'ALL' || (contactFilter === 'CLIENT' ? isClient(c) : isSupplier(c)));
+            if (!list.length) return (
+              <div className="text-center py-16 text-gray-400"><Users size={40} className="mx-auto mb-2 opacity-30" /><p>{ar ? 'لا توجد أسماء بعد — أضف زبوناً أو مورداً' : 'Aucun contact — ajoutez un client ou un fournisseur'}</p></div>
+            );
+            return (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {list.map(c => {
+                  const k = c.kind || 'CLIENT';
+                  const salesTotal = sales.filter(s => s.clientId === c.id && s.status === 'COMPLETED').reduce((a, s) => a + s.totalAmount, 0);
+                  const entries = movements.filter(m => m.supplierId === c.id);
+                  const bought = entries.reduce((a, m) => a + m.quantity * (m.unitPrice || 0), 0);
+                  return (
+                    <div key={c.id} className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="font-semibold text-gray-900 dark:text-white text-sm truncate">{c.name}</span>
+                            <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${k === 'SUPPLIER' ? 'bg-amber-100 text-amber-700' : k === 'BOTH' ? 'bg-purple-100 text-purple-700' : 'bg-indigo-100 text-indigo-700'}`}>
+                              {k === 'SUPPLIER' ? (ar ? 'مورد' : 'Fournisseur') : k === 'BOTH' ? (ar ? 'زبون ومورد' : 'Les deux') : (ar ? 'زبون' : 'Client')}
+                            </span>
+                          </div>
+                          {c.phone && <div className="text-xs text-gray-500 mt-0.5">{c.phone}</div>}
+                          {c.city && <div className="text-xs text-gray-400">{c.city}</div>}
+                          {c.ice && <div className="text-xs text-gray-400">ICE {c.ice}</div>}
+                          <div className="mt-2 flex flex-wrap gap-3 text-xs">
+                            {isClient(c) && salesTotal > 0 && <span className="text-emerald-600 font-medium">{ar ? 'مبيعات' : 'Ventes'}: {fmt(salesTotal)} MAD</span>}
+                            {isSupplier(c) && entries.length > 0 && <span className="text-amber-700 font-medium">{ar ? 'مشتريات' : 'Achats'}: {entries.length}{bought > 0 ? ` · ${fmt(bought)} MAD` : ''}</span>}
+                          </div>
+                        </div>
+                        <div className="flex gap-1 flex-shrink-0">
+                          <button onClick={() => openClientModal(c)} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500"><Edit2 size={14} /></button>
+                          <button onClick={() => deleteClient(c.id)} className="p-1.5 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/20 text-red-500"><Trash2 size={14} /></button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
         </div>
       )}
 
@@ -1320,7 +1388,7 @@ export const CoopPage: React.FC = () => {
                         }`}>{m.type === 'IN' ? (ar ? 'دخول' : 'Entrée') : m.type === 'OUT' ? (ar ? 'خروج' : 'Sortie') : (ar ? 'تسوية' : 'Ajustement')}</span>
                       </td>
                       <td className="p-3 text-center font-semibold text-gray-900 dark:text-white">{fmt(m.quantity)} {m.product?.unit}</td>
-                      <td className="p-3 text-center text-gray-500">{m.reference || '—'}</td>
+                      <td className="p-3 text-center text-gray-500">{m.reference || '—'}{m.supplierId && <div className="text-xs text-indigo-600">{clients.find(c => c.id === m.supplierId)?.name}</div>}</td>
                       <td className="p-3">
                         <button onClick={() => deleteMovement(m.id)} className="p-1 rounded hover:bg-red-100 dark:hover:bg-red-900/20 text-red-500"><Trash2 size={14} /></button>
                       </td>
@@ -2024,6 +2092,18 @@ export const CoopPage: React.FC = () => {
                 <input type="date" value={movementForm.date} onChange={e => setMovementForm(f => ({ ...f, date: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
               </div>
             </div>
+            {movementForm.type === 'IN' && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{ar ? 'المورد' : 'Fournisseur'}</label>
+                <div className="flex gap-2">
+                  <select value={movementForm.supplierId} onChange={e => setMovementForm(f => ({ ...f, supplierId: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm">
+                    <option value="">{ar ? '-- بدون مورد --' : '-- Aucun --'}</option>
+                    {clients.filter(isSupplier).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                  <button type="button" onClick={() => openClientModal(undefined, 'SUPPLIER')} title={ar ? 'مورد جديد' : 'Nouveau fournisseur'} className="px-3 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100"><Plus size={16} /></button>
+                </div>
+              </div>
+            )}
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('coop.movements.reference')}</label>
               <input value={movementForm.reference} onChange={e => setMovementForm(f => ({ ...f, reference: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
@@ -2102,6 +2182,12 @@ export const CoopPage: React.FC = () => {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('coop.invoices.client')} *</label>
+                {clients.some(isClient) && (
+                  <select value="" onChange={e => { const c = clients.find(x => x.id === e.target.value); if (c) setInvoiceForm(f => ({ ...f, clientName: c.name, clientPhone: c.phone || '', clientAddress: [c.address, c.city].filter(Boolean).join(', ') })); }} className="w-full mb-1 border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-1.5 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-xs">
+                    <option value="">{ar ? '-- اختر من الزبناء --' : '-- Choisir un client enregistré --'}</option>
+                    {clients.filter(isClient).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                )}
                 <input value={invoiceForm.clientName} onChange={e => setInvoiceForm(f => ({ ...f, clientName: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
               </div>
               <div>
@@ -2213,8 +2299,14 @@ export const CoopPage: React.FC = () => {
 
       {/* ── Client Modal ── */}
       {clientModal && (
-        <Modal title={editClient ? (ar ? 'تعديل العميل' : 'Modifier le client') : (ar ? 'عميل جديد' : 'Nouveau client')} onClose={() => setClientModal(false)}>
+        <Modal title={editClient ? (ar ? 'تعديل' : 'Modifier') : (clientForm.kind === 'SUPPLIER' ? (ar ? 'مورد جديد' : 'Nouveau fournisseur') : (ar ? 'زبون جديد' : 'Nouveau client'))} onClose={() => setClientModal(false)}>
           <div className="space-y-3">
+            <div className="grid grid-cols-3 gap-2">
+              {([['CLIENT', ar ? 'زبون' : 'Client'], ['SUPPLIER', ar ? 'مورد' : 'Fournisseur'], ['BOTH', ar ? 'زبون ومورد' : 'Les deux']] as [ContactKind, string][]).map(([k, l]) => (
+                <button key={k} type="button" onClick={() => setClientForm(f => ({ ...f, kind: k }))}
+                  className={`py-2 rounded-xl text-sm font-medium border ${clientForm.kind === k ? 'bg-indigo-600 text-white border-indigo-600' : 'border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300'}`}>{l}</button>
+              ))}
+            </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{ar ? 'الاسم *' : 'Nom *'}</label>
               <input value={clientForm.name} onChange={e => setClientForm(f => ({ ...f, name: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
@@ -2230,6 +2322,10 @@ export const CoopPage: React.FC = () => {
               </div>
             </div>
             <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">ICE</label>
+              <input value={clientForm.ice} onChange={e => setClientForm(f => ({ ...f, ice: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
+            </div>
+            <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{ar ? 'البريد الإلكتروني' : 'Email'}</label>
               <input type="email" value={clientForm.email} onChange={e => setClientForm(f => ({ ...f, email: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
             </div>
@@ -2241,6 +2337,7 @@ export const CoopPage: React.FC = () => {
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{ar ? 'ملاحظات' : 'Notes'}</label>
               <textarea value={clientForm.notes} onChange={e => setClientForm(f => ({ ...f, notes: e.target.value }))} rows={2} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
             </div>
+            <ModalError />
             <button onClick={saveClient} className="w-full py-2 bg-indigo-600 text-white rounded-xl font-medium text-sm hover:bg-indigo-700">{ar ? 'حفظ' : 'Enregistrer'}</button>
           </div>
         </Modal>
@@ -2255,7 +2352,7 @@ export const CoopPage: React.FC = () => {
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{ar ? 'العميل' : 'Client'}</label>
                 <select value={saleForm.clientId} onChange={e => { const cl = clients.find(c => c.id === e.target.value); setSaleForm(f => ({ ...f, clientId: e.target.value, clientName: cl?.name || f.clientName })); }} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm">
                   <option value="">{ar ? '-- اختر عميلاً --' : '-- Choisir un client --'}</option>
-                  {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  {clients.filter(isClient).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </div>
               <div>

@@ -268,7 +268,7 @@ exports.getMovements = async (req, res) => {
 
 exports.createMovement = async (req, res) => {
   try {
-    const { productId, type, quantity, unitPrice, date, reference, notes } = req.body;
+    const { productId, type, quantity, unitPrice, date, reference, notes, supplierId } = req.body;
     if (!productId || !type) return bad(res, 'productId and type required', 'المنتوج والنوع مطلوبان');
     if (!['IN', 'OUT', 'ADJUST'].includes(type)) return bad(res, 'Invalid type');
     const q = num(quantity);
@@ -277,6 +277,7 @@ exports.createMovement = async (req, res) => {
     }
     if (date && isNaN(new Date(date))) return bad(res, 'Invalid date', 'التاريخ غير صالح');
     if (!(await refsOwned('coopStockProduct', [productId], req))) return badRef(res);
+    if (supplierId && !(await refsOwned('coopClient', [supplierId], req))) return badRef(res);
     if (type === 'OUT') {
       const s = await findShortage(orgId(req), [{ productId, quantity: q }]);
       if (s) return shortageResponse(res, s);
@@ -291,6 +292,7 @@ exports.createMovement = async (req, res) => {
         date: date ? new Date(date) : new Date(),
         reference,
         notes,
+        supplierId: type === 'IN' && supplierId ? supplierId : null,
       },
     });
     res.status(201).json(movement);
@@ -986,25 +988,32 @@ exports.deleteProduction = async (req, res) => {
 // CLIENTS
 // ══════════════════════════════════════════════════════════════════════════════
 
+// Contacts are clients, suppliers or both. Old records have no kind: they are clients.
+const CONTACT_KINDS = ['CLIENT', 'SUPPLIER', 'BOTH'];
+const kindOf = (c) => c.kind || 'CLIENT';
+
 exports.getClients = async (req, res) => {
   try {
     const clients = await prisma.coopClient.findMany({
       where: { organizationId: orgId(req) },
       orderBy: { name: 'asc' },
     });
-    res.json(clients);
+    const { kind } = req.query; // CLIENT or SUPPLIER: also returns BOTH
+    const list = clients.map((c) => ({ ...c, kind: kindOf(c) }));
+    res.json(kind ? list.filter((c) => c.kind === kind || c.kind === 'BOTH') : list);
   } catch (err) { serverError(res, err); }
 };
 
 exports.createClient = async (req, res) => {
   try {
-    const { name, phone, email, address, city, notes } = req.body;
-    if (!name || !String(name).trim()) return bad(res, 'name required', 'اسم الزبون مطلوب');
+    const { name, phone, email, address, city, notes, ice, kind } = req.body;
+    if (!name || !String(name).trim()) return bad(res, 'name required', 'الاسم مطلوب');
+    if (kind !== undefined && !CONTACT_KINDS.includes(kind)) return bad(res, 'Invalid kind');
     const sameC = await prisma.coopClient.findMany({ where: { organizationId: orgId(req) }, select: { id: true, name: true, phone: true, email: true } });
     const dupC = findDuplicate(sameC, { name, phone, email });
     if (dupC) return duplicateResponse(res, dupC);
     const client = await prisma.coopClient.create({
-      data: { organizationId: orgId(req), name, phone: phone || null, email: email || null, address: address || null, city: city || null, notes: notes || null },
+      data: { organizationId: orgId(req), kind: kind || 'CLIENT', name, ice: ice || null, phone: phone || null, email: email || null, address: address || null, city: city || null, notes: notes || null },
     });
     res.json(client);
   } catch (err) { serverError(res, err); }
@@ -1013,13 +1022,15 @@ exports.createClient = async (req, res) => {
 exports.updateClient = async (req, res) => {
   try {
     if (!(await owned('coopClient', req, res))) return;
-    const { name, phone, email, address, city, notes } = req.body;
+    const { name, phone, email, address, city, notes, ice, kind } = req.body;
+    if (name !== undefined && !String(name).trim()) return bad(res, 'name required', 'الاسم مطلوب');
+    if (kind !== undefined && !CONTACT_KINDS.includes(kind)) return bad(res, 'Invalid kind');
     const sameC = await prisma.coopClient.findMany({ where: { organizationId: orgId(req) }, select: { id: true, name: true, phone: true, email: true } });
     const dupC = findDuplicate(sameC, { name, phone, email }, req.params.id);
     if (dupC) return duplicateResponse(res, dupC);
     const client = await prisma.coopClient.update({
       where: { id: req.params.id },
-      data: { name, phone: phone || null, email: email || null, address: address || null, city: city || null, notes: notes || null },
+      data: { name, ...(kind && { kind }), ...(ice !== undefined && { ice: ice || null }), phone: phone || null, email: email || null, address: address || null, city: city || null, notes: notes || null },
     });
     res.json(client);
   } catch (err) { serverError(res, err); }
@@ -1030,6 +1041,9 @@ exports.deleteClient = async (req, res) => {
     if (!(await owned('coopClient', req, res))) return;
     if (await prisma.coopSale.count({ where: { clientId: req.params.id } })) {
       return bad(res, 'This client has sales and cannot be deleted', 'لهذا الزبون مبيعات ولا يمكن حذفه');
+    }
+    if (await prisma.coopStockMovement.count({ where: { supplierId: req.params.id } })) {
+      return bad(res, 'This supplier has stock entries and cannot be deleted', 'لهذا المورد حركات مخزون ولا يمكن حذفه');
     }
     await prisma.coopClient.delete({ where: { id: req.params.id } });
     res.json({ ok: true });

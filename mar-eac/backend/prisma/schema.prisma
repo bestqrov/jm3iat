@@ -1186,6 +1186,7 @@ model CoopStockMovement {
   date           DateTime @default(now())
   reference      String?
   notes          String?
+  supplierId     String?  @db.ObjectId // CoopClient of kind SUPPLIER/BOTH, for stock entries (IN)
   createdAt      DateTime @default(now())
 
   organization Organization     @relation(fields: [organizationId], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -1401,7 +1402,9 @@ model CoopProductionInput {
 model CoopClient {
   id             String   @id @default(auto()) @map("_id") @db.ObjectId
   organizationId String   @db.ObjectId
+  kind           String?  @default("CLIENT") // CLIENT | SUPPLIER | BOTH (empty on old records = CLIENT)
   name           String
+  ice            String?
   phone          String?
   email          String?
   address        String?
