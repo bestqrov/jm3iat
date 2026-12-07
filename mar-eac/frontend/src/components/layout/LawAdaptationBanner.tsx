@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Scale, CheckCircle2, Circle, ChevronDown, ChevronUp, LifeBuoy } from 'lucide-react';
+import { Scale, CheckCircle2, Circle, ChevronDown, ChevronUp, LifeBuoy, Download } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { onboardingApi } from '../../lib/api';
+
+export const LAW_PDF = '/guide/loi-112-12-cooperatives.pdf';
 
 // Cooperatives not yet adapted to law 112.12: alert + guided checklist + assistance request.
 export const LawAdaptationBanner: React.FC = () => {
@@ -64,11 +66,18 @@ export const LawAdaptationBanner: React.FC = () => {
           {steps.map((s, i) => (
             <li key={s.key} className="flex items-center gap-3 bg-white dark:bg-gray-800 rounded-lg px-3 py-2 text-sm">
               {s.done ? <CheckCircle2 size={18} className="text-emerald-600 flex-shrink-0" /> : <Circle size={18} className="text-gray-300 flex-shrink-0" />}
+              {s.article && s.article !== '—' && <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 flex-shrink-0">{ar ? `المادة ${s.article}` : `Art. ${s.article}`}</span>}
               <span className={`flex-1 ${s.done ? 'text-gray-400 line-through' : 'text-gray-800 dark:text-gray-200'}`}>{i + 1}. {ar ? s.ar : s.fr}</span>
               {!s.done && <Link to={s.link} className="text-xs text-amber-700 dark:text-amber-300 font-medium hover:underline">{ar ? 'أكمل ←' : 'Compléter →'}</Link>}
             </li>
           ))}
         </ol>
+      )}
+      {open && (
+        <a href={LAW_PDF} target="_blank" rel="noopener noreferrer" download
+          className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-amber-800 dark:text-amber-200 hover:underline">
+          <Download size={14} />{ar ? 'تحميل نص القانون 112.12 المتعلق بالتعاونيات (PDF)' : 'Télécharger le texte de la loi 112.12 (PDF)'}
+        </a>
       )}
     </div>
   );

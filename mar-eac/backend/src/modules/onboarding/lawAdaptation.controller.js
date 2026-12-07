@@ -7,31 +7,45 @@ const { boardWomenStatus } = require('../../utils/womenQuota');
 const isCoopOrg = (org) => org.conversionStatus === 'CONVERTED' || org.signupAs === 'COOPERATIVE';
 const MIN_MEMBERS = 5; // law 112.12: at least five founding members
 
+// Each step cites the article of law 112.12 it comes from.
+const MIN_CAPITAL = 1000;  // art. 26
+const MIN_PART = 100;      // art. 26
+
 async function computeLawSteps(org) {
-  const [roles, members, lastAg, women] = await Promise.all([
-    prisma.member.findMany({ where: { organizationId: org.id, isActive: true, role: { in: ['PRESIDENT', 'TREASURER'] } }, select: { role: true } }),
+  const yearAgo = new Date(Date.now() - 365 * 86400000);
+  const [board, members, lastAg, caCount, women] = await Promise.all([
+    prisma.member.findMany({ where: { organizationId: org.id, isActive: true, role: { not: 'MEMBER' } }, select: { role: true, cin: true } }),
     prisma.member.findMany({ where: { organizationId: org.id, isActive: true }, select: { cin: true, gender: true } }),
     prisma.meeting.findFirst({ where: { organizationId: org.id, meetingType: 'GA', date: { lte: new Date() } }, orderBy: { date: 'desc' }, select: { date: true } }),
+    prisma.meeting.count({ where: { organizationId: org.id, meetingType: 'CA', date: { gte: yearAgo, lte: new Date() } } }),
     boardWomenStatus(org.id),
   ]);
-  const has = (r) => roles.some((m) => m.role === r);
-  const yearAgo = new Date(Date.now() - 365 * 86400000);
+  const has = (r) => board.some((m) => m.role === r);
   const complete = members.filter((m) => m.cin && m.gender).length;
+  const boardOk = board.length >= 3 && board.length <= 12 && board.length % 3 === 0;
+  const needsBoard = members.length > 50; // art. 47: more than 50 members => board of directors mandatory
   return [
-    { key: 'members', done: members.length >= MIN_MEMBERS && complete === members.length, link: '/members',
-      ar: `${MIN_MEMBERS} أعضاء على الأقل مع رقم البطاقة الوطنية والجنس لكل عضو (${complete}/${members.length})`,
-      fr: `Au moins ${MIN_MEMBERS} adhérents avec CIN et genre renseignés (${complete}/${members.length})` },
-    { key: 'board', done: has('PRESIDENT') && has('TREASURER') && women.ok, link: '/administratifs',
-      ar: 'مجلس الإدارة: رئيس وأمين مال وامرأة واحدة على الأقل', fr: "Conseil d'administration : président, trésorier et au moins une femme" },
-    { key: 'capital', done: !!(org.capitalSocial && org.partsValeur), link: '/settings',
-      ar: 'رأس المال وقيمة الحصة الاجتماعية', fr: 'Capital social et valeur de la part' },
-    { key: 'ag', done: !!(lastAg && lastAg.date >= yearAgo), link: '/meetings',
-      ar: 'عقد جمع عام خلال 12 شهراً الأخيرة للمصادقة على القانون الأساسي الجديد', fr: 'AG tenue dans les 12 derniers mois pour adopter les nouveaux statuts' },
-    { key: 'registration', done: !!(org.tribunalRegNumber || org.registreCommerce), link: '/settings',
-      ar: 'التسجيل في السجل المحلي للتعاونيات (المحكمة)', fr: 'Immatriculation au registre local des coopératives (tribunal)' },
-    { key: 'identifiers', done: !!(org.identifiantFiscal && org.ice), link: '/settings',
+    { key: 'members', article: '14 · 17', done: members.length >= MIN_MEMBERS && complete === members.length, link: '/members',
+      ar: `${MIN_MEMBERS} أعضاء على الأقل، مع رقم البطاقة الوطنية والجنس لكل عضو في سجل الأعضاء (${complete}/${members.length})`,
+      fr: `Au moins ${MIN_MEMBERS} membres, CIN et genre renseignés au registre des membres (${complete}/${members.length})` },
+    { key: 'board', article: '47 · 50 · 56', done: has('PRESIDENT') && (!needsBoard || boardOk) && board.every((m) => m.cin) && women.ok, link: '/administratifs',
+      ar: `أجهزة التسيير: رئيس، وبطاقة وطنية لكل عضو، وامرأة على الأقل${needsBoard ? '، ومجلس إدارة من 3 إلى 12 عضواً (عدد قابل للقسمة على 3) لأن عدد الأعضاء يفوق 50' : ''} (الحالي: ${board.length})`,
+      fr: `Organes de gestion : président, CIN de chaque membre, au moins une femme${needsBoard ? ', et un conseil de 3 à 12 membres (multiple de 3) car plus de 50 membres' : ''} (actuel : ${board.length})` },
+    { key: 'capital', article: '26', done: (org.capitalSocial || 0) >= MIN_CAPITAL && (org.partsValeur || 0) >= MIN_PART, link: '/settings',
+      ar: `رأس المال لا يقل عن ${MIN_CAPITAL} درهم، وقيمة الحصة لا تقل عن ${MIN_PART} درهم`,
+      fr: `Capital d'au moins ${MIN_CAPITAL} MAD et part sociale d'au moins ${MIN_PART} MAD` },
+    { key: 'ag', article: '41 · 108', done: !!(lastAg && lastAg.date >= yearAgo), link: '/meetings',
+      ar: 'جمع عام خلال 12 شهراً الأخيرة (مرة في السنة على الأقل)، يصادق على النظام الأساسي الملائم',
+      fr: 'AG tenue dans les 12 derniers mois (au moins une fois par an), adoptant les statuts mis en conformité' },
+    { key: 'ca', article: '57', done: caCount >= 2, link: '/meetings',
+      ar: `اجتماعان على الأقل لمجلس الإدارة خلال السنة (${caCount}/2)`,
+      fr: `Au moins deux réunions du conseil d'administration par an (${caCount}/2)` },
+    { key: 'registration', article: '9 · 11 · 108', done: !!(org.tribunalRegNumber || org.registreCommerce), link: '/settings',
+      ar: 'التسجيل في السجل المحلي للتعاونيات لدى كتابة الضبط بالمحكمة الابتدائية، داخل 30 يوماً بعد الجمع العام',
+      fr: "Immatriculation au registre local des coopératives (greffe du tribunal de première instance), dans les 30 jours suivant l'AG" },
+    { key: 'identifiers', article: '—', done: !!(org.identifiantFiscal && org.ice), link: '/settings',
       ar: 'المعرف الجبائي (IF) والمعرف الموحد (ICE)', fr: 'Identifiant fiscal (IF) et ICE' },
-    { key: 'adapted', done: !!org.law11212Date, link: '/settings',
+    { key: 'adapted', article: '108', done: !!org.law11212Date, link: '/settings',
       ar: 'إدخال تاريخ الملاءمة مع القانون 112.12 في بطاقة OPA', fr: "Saisir la date d'adaptation à la loi 112.12 (Fiche OPA)" },
   ];
 }

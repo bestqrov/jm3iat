@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, Menu, CreditCard, MapPin, BookOpen } from 'lucide-react';
+import { Bell, Menu, CreditCard, MapPin, BookOpen, Scale } from 'lucide-react';
+import { LAW_PDF } from './LawAdaptationBanner';
 import { GUIDE_URL } from './GuideBanner';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
@@ -80,6 +81,15 @@ export const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
         >
           <BookOpen size={20} />
         </a>
+
+        {/* Cooperatives: text of law 112.12 */}
+        {((organization as any)?.conversionStatus === 'CONVERTED' || (organization as any)?.signupAs === 'COOPERATIVE') && (
+          <a href={LAW_PDF} target="_blank" rel="noopener noreferrer"
+            className="relative p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+            title={lang === 'ar' ? 'القانون 112.12 المتعلق بالتعاونيات' : 'Loi 112.12 relative aux coopératives'}>
+            <Scale size={20} />
+          </a>
+        )}
 
         {/* Electronic card button */}
         {organization && (
