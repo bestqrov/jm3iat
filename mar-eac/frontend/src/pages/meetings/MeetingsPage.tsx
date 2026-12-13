@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Calendar, MapPin, Users, ChevronRight, Trash2, Eye } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { meetingsApi, membersApi } from '../../lib/api';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Modal } from '../../components/ui/Modal';
@@ -22,6 +22,7 @@ const MEETING_TYPES = [
 
 export const MeetingsPage: React.FC = () => {
   const { t, lang } = useLanguage();
+  const location = useLocation();
   const [meetings, setMeetings] = useState<any[]>([]);
   const [stats, setStats] = useState<any>({});
   const [status, setStatus] = useState('');
@@ -60,6 +61,15 @@ export const MeetingsPage: React.FC = () => {
       setAllMembers(res.data);
     } finally { setLoadingMembers(false); }
   };
+
+  // Opened from a "complete" button: ?add=1&type=<meeting type>
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (!params.get('add')) return;
+    const type = MEETING_TYPES.find((m) => m.value === params.get('type'));
+    if (type) setForm((f) => ({ ...f, meetingType: type.value }));
+    openCreateModal();
+  }, [location.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleCreate = async () => {
     if (!form.title || !form.date) return;
@@ -200,7 +210,7 @@ export const MeetingsPage: React.FC = () => {
           )}
           <div>
             <label className="label">{t('meetings.meetingTitle')} *</label>
-            <input className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+            <input data-field="meetingTitle" className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
           </div>
           <div>
             <label className="label">{lang === 'ar' ? 'نوع الاجتماع' : 'Type de réunion'}</label>

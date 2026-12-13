@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { CalendarDays, Plus, Edit2, Trash2, X, CheckCircle, ChevronDown, ChevronRight, AlertCircle, Users, Pencil } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { coopApi, membersApi } from '../../lib/api';
@@ -75,6 +76,7 @@ const Modal: React.FC<{ title: string; onClose: () => void; children: React.Reac
 
 export const CoopBoardPage: React.FC = () => {
   const { lang } = useLanguage();
+  const location = useLocation();
   const { organization } = useAuth();
   const ar = lang === 'ar';
 
@@ -170,6 +172,11 @@ export const CoopBoardPage: React.FC = () => {
     else   { setEditMeeting(null); setBoardForm({ title: '', sessionType: 'ORDINARY', date: '', location: '', agenda: '', pvContent: '' }); }
     setBoardModal(true);
   };
+
+  // Opened from a "complete" button: ?add=1
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('add')) openBoardModal();
+  }, [location.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const saveMeeting = async () => {
     try {
@@ -505,7 +512,7 @@ export const CoopBoardPage: React.FC = () => {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{ar ? 'التاريخ *' : 'Date *'}</label>
-                <input type="date" value={boardForm.date} onChange={e => setBoardForm(f => ({ ...f, date: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
+                <input data-field="boardDate" type="date" value={boardForm.date} onChange={e => setBoardForm(f => ({ ...f, date: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
               </div>
             </div>
             <div>

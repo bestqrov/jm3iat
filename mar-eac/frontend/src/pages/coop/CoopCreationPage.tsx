@@ -68,7 +68,7 @@ export const CoopCreationPage: React.FC = () => {
   const set = (k: string) => (e: any) => setForm({ ...form, [k]: e.target.value });
 
   const field = (k: string, labelAr: string, labelFr: string, type = 'text', hintAr = '', hintFr = '') => (
-    <div key={k}>
+    <div key={k} data-field={k}>
       <label className="label">{ar ? labelAr : labelFr}</label>
       {LISTS.includes(k)
         ? <textarea className="input" rows={3} value={form[k] || ''} onChange={set(k)} placeholder={ar ? 'سطر لكل بند' : 'Une ligne par point'} />
@@ -129,9 +129,7 @@ export const CoopCreationPage: React.FC = () => {
                   )}
                   {!s.auto && !s.done && <p className="text-[11px] text-gray-400 mt-1">{ar ? 'ضع علامة عند الإنجاز' : 'Cochez une fois fait'}</p>}
                 </div>
-                {!s.done && s.link && (s.link.startsWith('/coop-creation')
-                  ? <a href="#statuts" className="text-xs text-green-700 font-medium hover:underline">{ar ? 'أكمل ←' : 'Compléter →'}</a>
-                  : <Link to={s.link} className="text-xs text-green-700 font-medium hover:underline">{ar ? 'أكمل ←' : 'Compléter →'}</Link>)}
+                {!s.done && s.link && <Link to={s.link} className="text-xs text-green-700 font-medium hover:underline">{ar ? 'أكمل ←' : 'Compléter →'}</Link>}
               </div>
             </li>
           ))}

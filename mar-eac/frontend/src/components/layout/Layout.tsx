@@ -9,6 +9,7 @@ import { WomenQuotaBanner } from './WomenQuotaBanner';
 import { LawAdaptationBanner } from './LawAdaptationBanner';
 import { OnboardingAssistant } from './OnboardingAssistant';
 import { AlertTriangle, X, Zap, Clock } from 'lucide-react';
+import { useFocusField } from '../../hooks/useFocusField';
 import { getTrialDaysRemaining, arabicDays } from '../../lib/utils';
 
 export const Layout: React.FC = () => {
@@ -16,6 +17,7 @@ export const Layout: React.FC = () => {
   const { t, lang } = useLanguage();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [bannerDismissed, setBannerDismissed] = useState(false);
+  useFocusField();
 
   if (isLoading) {
     return (

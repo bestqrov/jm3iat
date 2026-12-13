@@ -6,6 +6,7 @@ const prisma = require('../../config/database');
 const { serverError } = require('../../utils/httpError');
 const { generateStatuts } = require('../../utils/coopStatutsPdf');
 const { boardWomenStatus } = require('../../utils/womenQuota');
+const { focusLink, addMemberLink, editMemberLink, boardLink } = require('../../utils/setupLinks');
 
 const MANUAL = ['name', 'bank', 'authority', 'registers']; // steps the cooperative confirms itself
 const STATUTS_KEYS = ['foundingCity', 'foundingDate', 'nameFr', 'seat', 'purposes', 'capital', 'partValue', 'paidAmount',
@@ -18,17 +19,23 @@ async function computeCreationSteps(org) {
   const st = loadState(org);
   const s = st.statuts;
   const [members, board, women] = await Promise.all([
-    prisma.member.findMany({ where: { organizationId: org.id, isActive: true }, select: { name: true, cin: true, address: true } }),
-    prisma.member.findMany({ where: { organizationId: org.id, isActive: true, role: { in: BOARD_ROLES } }, select: { role: true, cin: true } }),
+    prisma.member.findMany({ where: { organizationId: org.id, isActive: true }, select: { id: true, role: true, name: true, cin: true, address: true } }),
+    prisma.member.findMany({ where: { organizationId: org.id, isActive: true, role: { in: BOARD_ROLES } }, select: { id: true, role: true, cin: true, gender: true } }),
     boardWomenStatus(org.id),
   ]);
   const founders = members.filter((m) => m.name && m.cin && m.address).length;
   const capital = Number(s.capital) || 0, part = Number(s.partValue) || 0, paid = Number(s.paidAmount) || 0;
   const roles = new Set(board.map((b) => b.role));
-  const statutsReady = !!(s.foundingCity && s.seat && s.purposes?.length && s.boardSize && s.liability && s.minParts);
+  const missingStatuts = { foundingCity: !s.foundingCity, seat: !s.seat, minParts: !s.minParts, boardSize: !s.boardSize,
+    liability: !s.liability, purposes: !s.purposes?.length };
+  const statutsReady = !Object.values(missingStatuts).some(Boolean);
+  const incomplete = members.find((x) => !x.name || !x.cin || !x.address);
+  const foundersLink = incomplete
+    ? editMemberLink(incomplete, [!incomplete.name && 'memberName', !incomplete.cin && 'memberCin', !incomplete.address && 'memberAddress'].filter(Boolean))
+    : addMemberLink();
   const m = (k) => !!st.manual[k];
   return [
-    { key: 'founders', article: '14 · 5', auto: true, done: founders >= 5 && founders === members.length, link: '/members',
+    { key: 'founders', article: '14 · 5', auto: true, done: founders >= 5 && founders === members.length, link: foundersLink,
       ar: `المؤسسون: 5 أشخاص على الأقل، لكل واحد الاسم الكامل والعنوان ورقم البطاقة الوطنية (${founders}/${Math.max(5, members.length)})`,
       fr: `Fondateurs : au moins 5 personnes avec nom, adresse et CIN (${founders}/${Math.max(5, members.length)})`,
       docs: ['نسخ البطاقات الوطنية لجميع المؤسسين'], docsFr: ['Copies des CIN de tous les fondateurs'] },
@@ -38,13 +45,14 @@ async function computeCreationSteps(org) {
       docs: ['طلب التسمية (3 اقتراحات)', 'شهادة المصادقة على التسمية'], docsFr: ['Demande de dénomination (3 propositions)', 'Certificat négatif (approbation du nom)'] },
     { key: 'board', article: '50 · 56', auto: true,
       done: roles.has('PRESIDENT') && roles.has('VICE_PRESIDENT') && roles.has('SECRETARY') && roles.has('TREASURER') && board.length >= 3 && board.length <= 12 && board.length % 3 === 0 && board.every((b) => b.cin) && women.ok,
-      link: '/administratifs',
+      link: boardLink(board, ['PRESIDENT', 'VICE_PRESIDENT', 'SECRETARY', 'TREASURER'], women.ok),
       ar: `مجلس الإدارة: 3 أو 6 أو 9 أو 12 عضواً، منهم رئيس ونائب الرئيس وكاتب وأمين المال، بالبطاقة الوطنية لكل واحد، وامرأة على الأقل (الحالي: ${board.length})`,
       fr: `Conseil : 3, 6, 9 ou 12 membres dont président, vice-président, secrétaire et trésorier, CIN de chacun, au moins une femme (actuel : ${board.length})` },
-    { key: 'statuts', article: '5', auto: true, done: statutsReady, link: '/coop-creation#statuts',
+    { key: 'statuts', article: '5', auto: true, done: statutsReady, link: focusLink('/coop-creation', missingStatuts),
       ar: 'تعبئة النظام الأساسي (نموذج ODCO): المقر، الغرض، شروط الانخراط، الالتزامات… ثم تحميله وتوقيعه من طرف جميع المؤسسين',
       fr: 'Remplir les statuts (modèle ODCO) puis les faire signer par tous les fondateurs' },
-    { key: 'capital', article: '26', auto: true, done: capital >= 1000 && part >= 100 && paid >= capital / 4, link: '/coop-creation#statuts',
+    { key: 'capital', article: '26', auto: true, done: capital >= 1000 && part >= 100 && paid >= capital / 4,
+      link: focusLink('/coop-creation', { capital: capital < 1000, partValue: part < 100, paidAmount: !paid || paid < capital / 4 }),
       ar: `رأس المال: 1000 درهم على الأقل، الحصة 100 درهم على الأقل، وتحرير الربع على الأقل عند الاكتتاب (${paid}/${Math.ceil(capital / 4) || 250} درهم)`,
       fr: `Capital ≥ 1000 MAD, part ≥ 100 MAD, au moins un quart libéré à la souscription (${paid}/${Math.ceil(capital / 4) || 250} MAD)` },
     { key: 'bank', article: '8', auto: false, done: m('bank'),
@@ -55,7 +63,7 @@ async function computeCreationSteps(org) {
       ar: 'إيداع نسخة من الوثائق لدى السلطة الإدارية المحلية لمقر التعاونية وأخذ الوصل في الحال',
       fr: "Dépôt d'une copie du dossier auprès de l'autorité locale du siège et retrait du récépissé",
       docs: ['وصل السلطة المحلية'], docsFr: ['Récépissé de l\'autorité locale'] },
-    { key: 'registration', article: '9 · 11', auto: true, done: !!(org.tribunalRegNumber || org.registreCommerce), link: '/settings',
+    { key: 'registration', article: '9 · 11', auto: true, done: !!(org.tribunalRegNumber || org.registreCommerce), link: '/settings?focus=tribunalRegNumber',
       ar: 'طلب التسجيل في السجل المحلي للتعاونيات لدى كتابة الضبط بالمحكمة الابتدائية (3 نسخ) — ثم إدخال رقم التسجيل في بطاقة OPA',
       fr: "Demande d'immatriculation au registre local des coopératives (greffe du TPI, 3 exemplaires), puis saisir le numéro dans la Fiche OPA",
       docs: ['استمارة طلب التسجيل', 'النظام الأساسي موقع ومصادق عليه', 'قائمة الأعضاء: عدد الحصص المكتتبة ورأس المال المكتتب والمبلغ المحرر لكل عضو',
@@ -63,7 +71,7 @@ async function computeCreationSteps(org) {
       docsFr: ["Formulaire de demande d'immatriculation", 'Statuts signés et légalisés',
         'Liste des membres : parts souscrites, capital souscrit et montant libéré par membre',
         'Copies des CIN des membres et des membres des organes de gestion', 'Attestation bancaire', "Récépissé de l'autorité locale", 'Certificat négatif'] },
-    { key: 'identifiers', article: '—', auto: true, done: !!(org.identifiantFiscal && org.ice), link: '/settings',
+    { key: 'identifiers', article: '—', auto: true, done: !!(org.identifiantFiscal && org.ice), link: focusLink('/settings', { ice: !org.ice, identifiantFiscal: !org.identifiantFiscal }),
       ar: 'بعد التسجيل: المعرف الجبائي (IF) والمعرف الموحد (ICE)', fr: 'Après immatriculation : identifiant fiscal (IF) et ICE' },
     { key: 'registers', article: '17 · 45 · 59', auto: false, done: m('registers'),
       ar: 'ترقيم وتوقيع سجل الأعضاء وسجل محاضر الجموع العامة وسجل محاضر مجلس الإدارة من طرف كتابة الضبط',

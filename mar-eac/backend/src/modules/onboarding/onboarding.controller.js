@@ -1,5 +1,6 @@
 const prisma = require('../../config/database');
 const { serverError } = require('../../utils/httpError');
+const { focusLink, addMemberLink, addBoardLink } = require('../../utils/setupLinks');
 
 // The assistant is for organizations registered once it was released
 const ONBOARDING_SINCE = new Date('2026-11-30T00:00:00Z');
@@ -19,21 +20,25 @@ async function computeSteps(org) {
   const has = (r) => roles.some((m) => m.role === r);
   const memberCount = await prisma.member.count({ where: { organizationId: org.id } });
 
+  // The Arabic settings form fills cityAr / addressAr
+  const missingProfile = { phone: !org.phone, city: !(org.city || org.cityAr), address: !(org.address || org.addressAr) };
+  const missingRole = ['PRESIDENT', 'TREASURER', 'SECRETARY'].find((r) => !has(r));
+
   const steps = [
     {
-      key: 'profile', link: '/settings',
-      done: !!(org.phone && org.city && org.address),
+      key: 'profile', link: focusLink('/settings', missingProfile),
+      done: !Object.values(missingProfile).some(Boolean),
       ar: { title: coop ? 'معلومات التعاونية' : 'معلومات الجمعية', hint: 'الهاتف، المدينة والعنوان (والشعار إن وُجد) — تظهر في التقارير والوثائق.' },
       fr: { title: coop ? 'Informations de la coopérative' : "Informations de l'association", hint: 'Téléphone, ville et adresse (et logo) — affichés dans les rapports et documents.' },
     },
     {
-      key: 'bureau', link: '/administratifs',
-      done: has('PRESIDENT') && has('TREASURER') && has('SECRETARY'),
+      key: 'bureau', link: addBoardLink(missingRole),
+      done: !missingRole,
       ar: { title: coop ? 'مجلس الإدارة' : 'المكتب المسيّر', hint: 'أضف الرئيس وأمين المال والكاتب من «المنخرطون / الأعضاء» واختر دور كل واحد.' },
       fr: { title: coop ? "Conseil d'administration" : 'Bureau', hint: 'Ajoutez le président, le trésorier et le secrétaire depuis « Membres » en choisissant leur fonction.' },
     },
     {
-      key: 'members', link: '/members',
+      key: 'members', link: addMemberLink(),
       done: memberCount >= 5,
       ar: { title: coop ? 'المتعاونون' : 'المنخرطون', hint: 'سجّل 5 أعضاء على الأقل لتبدأ الاجتماعات والتقارير بشكل صحيح.' },
       fr: { title: coop ? 'Coopérateurs' : 'Adhérents', hint: 'Enregistrez au moins 5 membres pour des réunions et rapports corrects.' },
@@ -42,14 +47,14 @@ async function computeSteps(org) {
 
   if (coop) {
     steps.push({
-      key: 'capital', link: '/settings',
+      key: 'capital', link: '/settings?focus=partsValeur',
       done: !!(org.partsValeur && org.partsValeur > 0),
       ar: { title: 'قيمة الحصة الاجتماعية', hint: 'حدّد قيمة الحصة (ورأس المال) في الإعدادات ليُحتسب رأس المال تلقائياً.' },
       fr: { title: 'Valeur de la part sociale', hint: 'Indiquez la valeur de la part (et le capital) dans Paramètres pour calculer le capital.' },
     });
   } else {
     steps.push({
-      key: 'fee', link: '/settings',
+      key: 'fee', link: '/settings?focus=membershipFee',
       done: !!(org.membershipFee && org.membershipFee > 0),
       ar: { title: 'واجب الانخراط السنوي', hint: 'حدّد مبلغ الاشتراك السنوي ليُسجَّل تلقائياً في المالية عند كل قبول أو تجديد.' },
       fr: { title: 'Cotisation annuelle', hint: 'Fixez le montant de la cotisation : il sera enregistré dans les finances à chaque adhésion ou renouvellement.' },
@@ -59,7 +64,7 @@ async function computeSteps(org) {
   if ((org.modules || []).includes('WATER')) {
     const tariff = await prisma.waterTariff.findUnique({ where: { organizationId: org.id } });
     steps.push({
-      key: 'water', link: '/water',
+      key: 'water', link: '/water?tab=tariff&focus=waterFixedFee',
       done: !!tariff,
       ar: { title: 'تسعيرة الماء', hint: 'حدّد التسعيرة في «تدبير الماء ← التسعيرة» لتُحسب الفواتير بشكل صحيح.' },
       fr: { title: "Tarif de l'eau", hint: "Définissez le tarif dans « Gestion de l'eau → Tarification » pour des factures correctes." },

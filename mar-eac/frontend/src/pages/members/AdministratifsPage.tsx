@@ -1,5 +1,6 @@
 import { MemberOpaFields, EMPTY_OPA, opaFromMember } from '../../components/members/MemberOpaFields';
 import React, { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Plus, Pencil, Trash2, Shield } from 'lucide-react';
 import { membersApi } from '../../lib/api';
 import { useLanguage } from '../../contexts/LanguageContext';
@@ -35,6 +36,7 @@ const roleIcon: Record<string, string> = {
 
 export const AdministratifsPage: React.FC = () => {
   const { t, lang } = useLanguage();
+  const location = useLocation();
   const [members, setMembers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -57,9 +59,9 @@ export const AdministratifsPage: React.FC = () => {
 
   useEffect(() => { load(); }, []);
 
-  const openAdd = () => {
+  const openAdd = (role = 'PRESIDENT') => {
     setEditMember(null);
-    setForm({ name: '', phone: '', email: '', role: 'PRESIDENT', joinDate: '', ...EMPTY_OPA });
+    setForm({ name: '', phone: '', email: '', role, joinDate: '', ...EMPTY_OPA });
     setFormError('');
     setShowModal(true);
   };
@@ -70,6 +72,15 @@ export const AdministratifsPage: React.FC = () => {
     setFormError('');
     setShowModal(true);
   };
+
+  // Opened from a "complete" button: ?add=1&role=<ROLE> or ?edit=<member id>
+  useEffect(() => {
+    if (loading) return;
+    const params = new URLSearchParams(location.search);
+    const member = members.find((m) => m.id === params.get('edit'));
+    if (member) openEdit(member);
+    else if (params.get('add')) openAdd(BOARD_ROLES.find((r) => r === params.get('role')));
+  }, [location.key, loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSave = async () => {
     if (!form.name.trim()) { setFormError(t('common.required')); return; }
@@ -113,7 +124,7 @@ export const AdministratifsPage: React.FC = () => {
               : 'Membres dirigeants de l\'association'}
           </p>
         </div>
-        <button onClick={openAdd} className="btn-primary">
+        <button onClick={() => openAdd()} className="btn-primary">
           <Plus size={16} />{addLabel}
         </button>
       </div>
@@ -127,7 +138,7 @@ export const AdministratifsPage: React.FC = () => {
         <EmptyState
           icon={<Shield size={28} />}
           title={lang === 'ar' ? 'لا يوجد أعضاء إداريون' : 'Aucun membre du bureau'}
-          action={<button onClick={openAdd} className="btn-primary"><Plus size={16} />{addLabel}</button>}
+          action={<button onClick={() => openAdd()} className="btn-primary"><Plus size={16} />{addLabel}</button>}
         />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -200,7 +211,7 @@ export const AdministratifsPage: React.FC = () => {
           )}
           <div>
             <label className="label">{t('members.memberName')} *</label>
-            <input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            <input data-field="memberName" className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>

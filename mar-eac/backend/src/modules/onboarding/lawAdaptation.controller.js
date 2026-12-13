@@ -5,6 +5,7 @@ const { BOARD_ROLES } = require('../../utils/boardRoles');
 const prisma = require('../../config/database');
 const { serverError } = require('../../utils/httpError');
 const { boardWomenStatus } = require('../../utils/womenQuota');
+const { focusLink, addMemberLink, editMemberLink, boardLink } = require('../../utils/setupLinks');
 
 const isCoopOrg = (org) => org.conversionStatus === 'CONVERTED' || org.signupAs === 'COOPERATIVE';
 const MIN_MEMBERS = 5; // law 112.12: at least five founding members
@@ -12,13 +13,14 @@ const MIN_MEMBERS = 5; // law 112.12: at least five founding members
 // Each step cites the article of law 112.12 it comes from.
 const MIN_CAPITAL = 1000;  // art. 26
 const MIN_PART = 100;      // art. 26
+const GA_TYPES = ['GA', 'GA_ANNUAL', 'GA_CONSTITUTIVE', 'GA_EXTRAORDINARY'];
 
 async function computeLawSteps(org) {
   const yearAgo = new Date(Date.now() - 365 * 86400000);
   const [board, members, lastAg, caCount, women] = await Promise.all([
-    prisma.member.findMany({ where: { organizationId: org.id, isActive: true, role: { in: BOARD_ROLES } }, select: { role: true, cin: true } }),
-    prisma.member.findMany({ where: { organizationId: org.id, isActive: true }, select: { cin: true, gender: true } }),
-    prisma.meeting.findFirst({ where: { organizationId: org.id, meetingType: 'GA', status: { not: 'CANCELLED' }, date: { lte: new Date() } }, orderBy: { date: 'desc' }, select: { date: true } }),
+    prisma.member.findMany({ where: { organizationId: org.id, isActive: true, role: { in: BOARD_ROLES } }, select: { id: true, role: true, cin: true, gender: true } }),
+    prisma.member.findMany({ where: { organizationId: org.id, isActive: true }, select: { id: true, role: true, cin: true, gender: true } }),
+    prisma.meeting.findFirst({ where: { organizationId: org.id, meetingType: { in: GA_TYPES }, status: { not: 'CANCELLED' }, date: { lte: new Date() } }, orderBy: { date: 'desc' }, select: { date: true } }),
     prisma.meeting.count({ where: { organizationId: org.id, meetingType: 'CA', status: { not: 'CANCELLED' }, date: { gte: yearAgo, lte: new Date() } } }),
     boardWomenStatus(org.id),
   ]);
@@ -26,28 +28,33 @@ async function computeLawSteps(org) {
   const complete = members.filter((m) => m.cin && m.gender).length;
   const boardOk = board.length >= 3 && board.length <= 12 && board.length % 3 === 0;
   const needsBoard = members.length > 50; // art. 47: more than 50 members => board of directors mandatory
+  const incomplete = members.find((m) => !m.cin || !m.gender);
+  const membersLink = incomplete
+    ? editMemberLink(incomplete, [!incomplete.cin && 'memberCin', !incomplete.gender && 'memberGender'].filter(Boolean))
+    : addMemberLink();
   return [
-    { key: 'members', article: '14 · 17', done: members.length >= MIN_MEMBERS && complete === members.length, link: '/members',
+    { key: 'members', article: '14 · 17', done: members.length >= MIN_MEMBERS && complete === members.length, link: membersLink,
       ar: `${MIN_MEMBERS} أعضاء على الأقل، مع رقم البطاقة الوطنية والجنس لكل عضو في سجل الأعضاء (${complete}/${members.length})`,
       fr: `Au moins ${MIN_MEMBERS} membres, CIN et genre renseignés au registre des membres (${complete}/${members.length})` },
-    { key: 'board', article: '47 · 50 · 56', done: has('PRESIDENT') && (!needsBoard || boardOk) && board.every((m) => m.cin) && women.ok, link: '/administratifs',
+    { key: 'board', article: '47 · 50 · 56', done: has('PRESIDENT') && (!needsBoard || boardOk) && board.every((m) => m.cin) && women.ok, link: boardLink(board, ['PRESIDENT'], women.ok),
       ar: `أجهزة التسيير: رئيس، وبطاقة وطنية لكل عضو، وامرأة على الأقل${needsBoard ? '، ومجلس إدارة من 3 إلى 12 عضواً (عدد قابل للقسمة على 3) لأن عدد الأعضاء يفوق 50' : ''} (الحالي: ${board.length})`,
       fr: `Organes de gestion : président, CIN de chaque membre, au moins une femme${needsBoard ? ', et un conseil de 3 à 12 membres (multiple de 3) car plus de 50 membres' : ''} (actuel : ${board.length})` },
-    { key: 'capital', article: '26', done: (org.capitalSocial || 0) >= MIN_CAPITAL && (org.partsValeur || 0) >= MIN_PART, link: '/settings',
+    { key: 'capital', article: '26', done: (org.capitalSocial || 0) >= MIN_CAPITAL && (org.partsValeur || 0) >= MIN_PART,
+      link: focusLink('/settings', { capitalSocial: (org.capitalSocial || 0) < MIN_CAPITAL, partsValeur: (org.partsValeur || 0) < MIN_PART }),
       ar: `رأس المال لا يقل عن ${MIN_CAPITAL} درهم، وقيمة الحصة لا تقل عن ${MIN_PART} درهم`,
       fr: `Capital d'au moins ${MIN_CAPITAL} MAD et part sociale d'au moins ${MIN_PART} MAD` },
-    { key: 'ag', article: '41 · 108', done: !!(lastAg && lastAg.date >= yearAgo), link: '/meetings',
+    { key: 'ag', article: '41 · 108', done: !!(lastAg && lastAg.date >= yearAgo), link: '/meetings?add=1&type=GA_ANNUAL&focus=meetingTitle',
       ar: 'جمع عام خلال 12 شهراً الأخيرة (مرة في السنة على الأقل)، يصادق على النظام الأساسي الملائم',
       fr: 'AG tenue dans les 12 derniers mois (au moins une fois par an), adoptant les statuts mis en conformité' },
-    { key: 'ca', article: '57', done: caCount >= 2, link: '/meetings',
+    { key: 'ca', article: '57', done: caCount >= 2, link: '/coop/board?add=1&focus=boardDate',
       ar: `اجتماعان على الأقل لمجلس الإدارة خلال السنة (${caCount}/2)`,
       fr: `Au moins deux réunions du conseil d'administration par an (${caCount}/2)` },
-    { key: 'registration', article: '9 · 11 · 108', done: !!(org.tribunalRegNumber || org.registreCommerce), link: '/settings',
+    { key: 'registration', article: '9 · 11 · 108', done: !!(org.tribunalRegNumber || org.registreCommerce), link: '/settings?focus=tribunalRegNumber',
       ar: 'التسجيل في السجل المحلي للتعاونيات لدى كتابة الضبط بالمحكمة الابتدائية، داخل 30 يوماً بعد الجمع العام',
       fr: "Immatriculation au registre local des coopératives (greffe du tribunal de première instance), dans les 30 jours suivant l'AG" },
-    { key: 'identifiers', article: '—', done: !!(org.identifiantFiscal && org.ice), link: '/settings',
+    { key: 'identifiers', article: '—', done: !!(org.identifiantFiscal && org.ice), link: focusLink('/settings', { ice: !org.ice, identifiantFiscal: !org.identifiantFiscal }),
       ar: 'المعرف الجبائي (IF) والمعرف الموحد (ICE)', fr: 'Identifiant fiscal (IF) et ICE' },
-    { key: 'adapted', article: '108', done: !!org.law11212Date, link: '/settings',
+    { key: 'adapted', article: '108', done: !!org.law11212Date, link: '/settings?focus=law11212Date',
       ar: 'إدخال تاريخ الملاءمة مع القانون 112.12 في بطاقة OPA', fr: "Saisir la date d'adaptation à la loi 112.12 (Fiche OPA)" },
   ];
 }

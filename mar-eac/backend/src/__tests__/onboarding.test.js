@@ -63,3 +63,29 @@ describe('Registration fills the bureau and both profiles', () => {
     expect(pres.email).toBe('ah@x.ma');
   });
 });
+
+describe('"Complete" buttons lead to the missing field', () => {
+  const link = (steps, key) => steps.find((s) => s.key === key).link;
+
+  it('profile link names only what is missing, and the Arabic fields count', async () => {
+    const A = await createOrg();
+    const h = H(A.token);
+    await prisma.organization.update({ where: { id: A.org.id }, data: { phone: null, city: null, address: null, cityAr: 'تيزنيت' } });
+    let o = (await request(app).get('/api/onboarding').set(h)).body;
+    expect(link(o.steps, 'profile')).toBe('/settings?focus=phone,address');
+    await request(app).put('/api/auth/organization').set(h).send({ phone: '0612000000', addressAr: 'شارع 1' });
+    o = (await request(app).get('/api/onboarding').set(h)).body;
+    expect(o.steps.find((s) => s.key === 'profile').done).toBe(true);
+  });
+});
+
+describe('boardLink', () => {
+  const { boardLink } = require('../utils/setupLinks');
+  const p = { id: 'p', role: 'PRESIDENT', cin: 'A1', gender: 'M' };
+  it('targets the missing role, then the CIN, then the gender, then a new member', () => {
+    expect(boardLink([], ['PRESIDENT'], false)).toBe('/administratifs?add=1&role=PRESIDENT&focus=memberName');
+    expect(boardLink([{ ...p, cin: null }], ['PRESIDENT'], false)).toBe('/administratifs?edit=p&focus=memberCin');
+    expect(boardLink([{ ...p, gender: null }], ['PRESIDENT'], false)).toBe('/administratifs?edit=p&focus=memberGender');
+    expect(boardLink([p], ['PRESIDENT'], false)).toBe('/administratifs?add=1&role=ADVISOR&focus=memberName');
+  });
+});

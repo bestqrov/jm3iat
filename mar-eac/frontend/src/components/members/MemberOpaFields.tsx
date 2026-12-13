@@ -15,7 +15,7 @@ export function MemberOpaFields({ form, setForm, isAr, board }: { form: any; set
     <div className="grid grid-cols-2 gap-3">
       <div>
         <label className="label">{isAr ? 'الجنس' : 'Genre'}</label>
-        <select className="input" value={form.gender} onChange={set('gender')}>
+        <select data-field="memberGender" className="input" value={form.gender} onChange={set('gender')}>
           <option value="">—</option><option value="M">{isAr ? 'ذكر' : 'Homme'}</option><option value="F">{isAr ? 'أنثى' : 'Femme'}</option>
         </select>
       </div>
@@ -25,11 +25,11 @@ export function MemberOpaFields({ form, setForm, isAr, board }: { form: any; set
       </div>
       <div>
         <label className="label">{isAr ? 'رقم البطاقة الوطنية' : 'CIN'}</label>
-        <input className="input" value={form.cin} onChange={set('cin')} />
+        <input data-field="memberCin" className="input" value={form.cin} onChange={set('cin')} />
       </div>
       <div className="col-span-2">
         <label className="label">{isAr ? 'العنوان' : 'Adresse'}</label>
-        <input className="input" value={form.address} onChange={set('address')} />
+        <input data-field="memberAddress" className="input" value={form.address} onChange={set('address')} />
       </div>
       <div>
         <label className="label">{isAr ? 'المهنة' : 'Profession'}</label>

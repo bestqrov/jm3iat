@@ -175,7 +175,8 @@ export const SettingsPage: React.FC = () => {
   const handleSaveOrg = async () => {
     setSaving('org');
     try {
-      await authApi.updateOrganization(lang === 'ar' ? orgFormAr : orgFormFr);
+      await authApi.updateOrganization(lang === 'ar' ? { ...orgFormAr, phone: orgFormFr.phone } : orgFormFr);
+      await refreshUser();
       showSuccess('org');
     } catch { setError('org'); } finally { setSaving(null); }
   };
@@ -225,6 +226,7 @@ export const SettingsPage: React.FC = () => {
     setSaving('contact');
     try {
       await authApi.updateOrganization(contactForm);
+      await refreshUser();
       showSuccess('contact');
     } catch (err: any) {
       setError(err.response?.data?.message || 'contact');
@@ -452,12 +454,12 @@ export const SettingsPage: React.FC = () => {
               </div>
               <div>
                 <label className="label text-right">العنوان</label>
-                <input className="input text-right" value={orgFormAr.addressAr} onChange={(e) => setOrgFormAr({ ...orgFormAr, addressAr: e.target.value })} placeholder="العنوان الكامل" />
+                <input data-field="address" className="input text-right" value={orgFormAr.addressAr} onChange={(e) => setOrgFormAr({ ...orgFormAr, addressAr: e.target.value })} placeholder="العنوان الكامل" />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="label text-right">المدينة</label>
-                  <input className="input text-right" value={orgFormAr.cityAr} onChange={(e) => setOrgFormAr({ ...orgFormAr, cityAr: e.target.value })} placeholder="المدينة" />
+                  <input data-field="city" className="input text-right" value={orgFormAr.cityAr} onChange={(e) => setOrgFormAr({ ...orgFormAr, cityAr: e.target.value })} placeholder="المدينة" />
                 </div>
                 <div>
                   <label className="label text-right">الجهة</label>
@@ -468,6 +470,10 @@ export const SettingsPage: React.FC = () => {
                     ))}
                   </select>
                 </div>
+              </div>
+              <div>
+                <label className="label text-right">الهاتف</label>
+                <input data-field="phone" className="input text-right" type="tel" dir="ltr" value={orgFormFr.phone} onChange={(e) => setOrgFormFr({ ...orgFormFr, phone: e.target.value })} />
               </div>
               <div>
                 <label className="label text-right">وصف مختصر</label>
@@ -483,12 +489,12 @@ export const SettingsPage: React.FC = () => {
               </div>
               <div>
                 <label className="label">Adresse</label>
-                <input className="input" value={orgFormFr.address} onChange={(e) => setOrgFormFr({ ...orgFormFr, address: e.target.value })} />
+                <input data-field="address" className="input" value={orgFormFr.address} onChange={(e) => setOrgFormFr({ ...orgFormFr, address: e.target.value })} />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="label">{t('auth.orgCity')}</label>
-                  <input className="input" value={orgFormFr.city} onChange={(e) => setOrgFormFr({ ...orgFormFr, city: e.target.value })} />
+                  <input data-field="city" className="input" value={orgFormFr.city} onChange={(e) => setOrgFormFr({ ...orgFormFr, city: e.target.value })} />
                 </div>
                 <div>
                   <label className="label">{t('auth.orgRegion')}</label>
@@ -502,7 +508,7 @@ export const SettingsPage: React.FC = () => {
               </div>
               <div>
                 <label className="label">Téléphone</label>
-                <input className="input" type="tel" value={orgFormFr.phone} onChange={(e) => setOrgFormFr({ ...orgFormFr, phone: e.target.value })} />
+                <input data-field="phone" className="input" type="tel" value={orgFormFr.phone} onChange={(e) => setOrgFormFr({ ...orgFormFr, phone: e.target.value })} />
               </div>
               <div>
                 <label className="label">Description courte</label>
@@ -592,6 +598,7 @@ export const SettingsPage: React.FC = () => {
                   {lang === 'ar' ? 'رسوم الانخراط السنوي (درهم)' : 'Cotisation annuelle d\'adhésion (MAD)'}
                 </label>
                 <input
+                  data-field="membershipFee"
                   className="input"
                   type="number"
                   min="0"
@@ -637,23 +644,23 @@ export const SettingsPage: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="label">ICE</label>
-                <input className="input font-mono" value={contactForm.ice} onChange={e => setContactForm({ ...contactForm, ice: e.target.value })} placeholder="000000000000000" maxLength={15} />
+                <input data-field="ice" className="input font-mono" value={contactForm.ice} onChange={e => setContactForm({ ...contactForm, ice: e.target.value })} placeholder="000000000000000" maxLength={15} />
               </div>
               <div>
                 <label className="label">{lang === 'ar' ? 'المعرف الجبائي (IF)' : 'Identifiant Fiscal (IF)'}</label>
-                <input className="input font-mono" value={contactForm.identifiantFiscal} onChange={e => setContactForm({ ...contactForm, identifiantFiscal: e.target.value })} placeholder="00000000" />
+                <input data-field="identifiantFiscal" className="input font-mono" value={contactForm.identifiantFiscal} onChange={e => setContactForm({ ...contactForm, identifiantFiscal: e.target.value })} placeholder="00000000" />
               </div>
               <div>
                 <label className="label">{lang === 'ar' ? 'السجل التجاري (RC)' : 'Registre de Commerce (RC)'}</label>
-                <input className="input font-mono" value={contactForm.registreCommerce} onChange={e => setContactForm({ ...contactForm, registreCommerce: e.target.value })} placeholder="12345" />
+                <input data-field="registreCommerce" className="input font-mono" value={contactForm.registreCommerce} onChange={e => setContactForm({ ...contactForm, registreCommerce: e.target.value })} placeholder="12345" />
               </div>
               <div>
                 <label className="label">{lang === 'ar' ? 'رأس المال الاجتماعي (درهم)' : 'Capital social (MAD)'}</label>
-                <input className="input" type="number" min="0" value={contactForm.capitalSocial} onChange={e => setContactForm({ ...contactForm, capitalSocial: e.target.value })} placeholder="50000" />
+                <input data-field="capitalSocial" className="input" type="number" min="0" value={contactForm.capitalSocial} onChange={e => setContactForm({ ...contactForm, capitalSocial: e.target.value })} placeholder="50000" />
               </div>
               <div>
                 <label className="label">{lang === 'ar' ? 'قيمة الحصة الواحدة (درهم)' : 'Valeur d\'une part sociale (MAD)'}</label>
-                <input className="input" type="number" min="0" value={contactForm.partsValeur} onChange={e => setContactForm({ ...contactForm, partsValeur: e.target.value })} placeholder="100" />
+                <input data-field="partsValeur" className="input" type="number" min="0" value={contactForm.partsValeur} onChange={e => setContactForm({ ...contactForm, partsValeur: e.target.value })} placeholder="100" />
               </div>
             </div>
           </div>
@@ -684,7 +691,7 @@ export const SettingsPage: React.FC = () => {
                 ['onssaAgreement', 'اعتماد ONSSA', 'Agrément ONSSA', 'bool'],
                 ['equipmentBenefited', 'سبق الاستفادة من معدات/تهيئة', 'A déjà bénéficié de matériel/aménagement', 'bool'],
               ] as [string, string, string, string?, string[][]?][]).map(([k, ar, fr, type, opts]) => (
-                <div key={k}>
+                <div key={k} data-field={k}>
                   <label className="label">{lang === 'ar' ? ar : fr}</label>
                   {type === 'select' || type === 'bool' ? (
                     <select className="input" value={(contactForm as any)[k]} onChange={e => setContactForm({ ...contactForm, [k]: e.target.value })}>

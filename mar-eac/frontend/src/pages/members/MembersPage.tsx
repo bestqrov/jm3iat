@@ -1,5 +1,6 @@
 import { MemberOpaFields, EMPTY_OPA, opaFromMember } from '../../components/members/MemberOpaFields';
 import React, { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Plus, Search, Pencil, Trash2, Users, UserCheck, FileSpreadsheet, Clock, CheckCircle2, Receipt, Loader2, ExternalLink, CreditCard, RefreshCw, AlertCircle } from 'lucide-react';
 import { membersApi, exportApi } from '../../lib/api';
 import { useLanguage } from '../../contexts/LanguageContext';
@@ -15,6 +16,7 @@ import { formatDate } from '../../lib/utils';
 
 export const MembersPage: React.FC = () => {
   const { t, lang } = useLanguage();
+  const location = useLocation();
   const { hasModule } = useAuth();
   const { toast } = useToast();
   const isCoop = hasModule('COOP');
@@ -100,6 +102,15 @@ export const MembersPage: React.FC = () => {
     setFormError('');
     setShowModal(true);
   };
+
+  // Opened from a "complete" button: ?add=1 or ?edit=<member id>
+  useEffect(() => {
+    if (loading) return;
+    const params = new URLSearchParams(location.search);
+    const member = members.find((m) => m.id === params.get('edit'));
+    if (member) openEdit(member);
+    else if (params.get('add')) openAdd();
+  }, [location.key, loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSave = async () => {
     if (!form.name.trim()) { setFormError(t('common.required')); return; }
@@ -368,7 +379,7 @@ export const MembersPage: React.FC = () => {
           )}
           <div>
             <label className="label">{t('members.memberName')} *</label>
-            <input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            <input data-field="memberName" className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>

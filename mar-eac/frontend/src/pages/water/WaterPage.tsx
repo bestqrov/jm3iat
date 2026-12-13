@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   Plus, Droplets, Trash2, CheckCircle, Pencil, Wrench,
   BarChart2, AlertTriangle, Phone, MapPin, Hash, RefreshCw,
@@ -154,6 +155,7 @@ export const WaterPage: React.FC = () => {
   const MONTHS = lang === 'ar' ? MONTHS_AR : MONTHS_FR;
 
   // ── State ─────────────────────────────────────────────────────────────────
+  const location = useLocation();
   const [activeTab, setActiveTab] = useState<Tab>(isWaterReader ? 'analytics' : 'dashboard');
   const [summary, setSummary] = useState<any>(null);
   const [installations, setInstallations] = useState<any[]>([]);
@@ -267,6 +269,11 @@ export const WaterPage: React.FC = () => {
     else tasks.push(loadReaders(), loadRepairs(), loadTariff());
     Promise.all(tasks).finally(() => setLoading(false));
   }, []);
+
+  // ?tab=tariff, from the setup assistant
+  useEffect(() => {
+    if (!isWaterReader && new URLSearchParams(location.search).get('tab') === 'tariff') setActiveTab('tariff');
+  }, [location.key]);
 
   // Tab-triggered loads
   useEffect(() => {
@@ -1431,6 +1438,7 @@ export const WaterPage: React.FC = () => {
               </p>
               <input
                 type="number" min="0" step="0.01"
+                data-field="waterFixedFee"
                 className="input w-48"
                 value={tariffDraft.fixedFee}
                 onChange={(e) => setTariffDraft(d => ({ ...d, fixedFee: parseFloat(e.target.value) || 0 }))}
