@@ -41,7 +41,9 @@ const NEEDS_COLUMNS = [
   ['mainActivity', "Domaine d'activité"], ['nbMembers', 'Nombre des Adhérents'],
   ['womenRate', 'Taux de femmes adhérentes'], ['onssa', 'Agrément ONSSA'],
   ['equipmentBenefited', "L'OP a déjà bénéficié du matériels/aménagement"],
+  ['equipmentAidOrigin', "Origine de l'aide matériel/aménagement"],
   ['equipmentNeeds', 'Besoin en matériels et aménagement des locaux'],
+  ['otherNeeds', 'Autre besoin'],
 ];
 
 const buildRow = (org, members, lastAg, adminEmail) => {
@@ -55,8 +57,8 @@ const buildRow = (org, members, lastAg, adminEmail) => {
   return {
     nameFr: org.name, nameAr: org.nameAr || '',
     legalForm: LEGAL_FORM[org.legalForm] || org.legalForm || (org.conversionStatus === 'CONVERTED' || org.signupAs === 'COOPERATIVE' ? 'Coopérative' : 'Association'),
-    opaType: org.opaType || org.coopType || '', activityType: org.activityType || '',
-    mainActivity: org.mainActivity || org.activities || '', email: org.email,
+    opaType: org.opaType || (org.coopType === 'OTHER' && org.coopTypeOther) || org.coopType || '', activityType: org.activityType || '',
+    mainActivity: [org.mainActivity || org.activities, org.secondaryActivity].filter(Boolean).join(' / '), email: org.email,
     creationDate: fmtDate(org.foundingDate), law11212Date: fmtDate(org.law11212Date),
     lastAgDate: fmtDate(lastAg), tribunalRegNumber: org.tribunalRegNumber || org.registreCommerce || '',
     identifiantFiscal: org.identifiantFiscal || '',
@@ -78,6 +80,7 @@ const buildRow = (org, members, lastAg, adminEmail) => {
     womenRate: physical.length ? `${Math.round((women / physical.length) * 100)}%` : '',
     onssa: yesNo(org.onssaAgreement), equipmentBenefited: yesNo(org.equipmentBenefited),
     equipmentNeeds: org.equipmentNeeds || '',
+    equipmentAidOrigin: org.equipmentAidOrigin || '', otherNeeds: org.otherNeeds || '',
   };
 };
 

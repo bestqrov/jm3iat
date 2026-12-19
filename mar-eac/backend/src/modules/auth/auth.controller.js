@@ -327,6 +327,7 @@ const updateOrganization = async (req, res) => {
       legalForm, opaType, activityType, mainActivity, law11212Date, tribunalRegNumber,
       groupementType, groupementName, province, cercle, communeRurale, douar,
       coordX, coordY, onssaAgreement, equipmentBenefited, equipmentNeeds,
+      coopTypeOther, secondaryActivity, equipmentAidOrigin, otherNeeds,
     } = req.body;
     const num = (v) => (v === undefined ? undefined : (v === '' || v === null ? null : (Number.isFinite(parseFloat(v)) ? parseFloat(v) : null)));
     const bool = (v) => (v === undefined ? undefined : (v === '' || v === null ? null : v === true || v === 'true'));
@@ -353,6 +354,7 @@ const updateOrganization = async (req, res) => {
         ...(coopType !== undefined ? { coopType } : {}),
         legalForm, opaType, activityType, mainActivity, tribunalRegNumber,
         groupementType, groupementName, province, cercle, communeRurale, douar, equipmentNeeds,
+        coopTypeOther, secondaryActivity, equipmentAidOrigin, otherNeeds,
         coordX: num(coordX), coordY: num(coordY),
         onssaAgreement: bool(onssaAgreement), equipmentBenefited: bool(equipmentBenefited),
         law11212Date: law11212Date === undefined ? undefined : (law11212Date ? new Date(law11212Date) : null),

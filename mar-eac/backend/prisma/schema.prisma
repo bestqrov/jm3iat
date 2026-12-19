@@ -107,6 +107,10 @@ model Organization {
   onssaAgreement     Boolean?
   equipmentBenefited Boolean?
   equipmentNeeds     String?
+  coopTypeOther      String?   // précision quand coopType = OTHER
+  secondaryActivity  String?   // Activité secondaire ou autre
+  equipmentAidOrigin String?   // Origine de l'aide matériel/aménagement
+  otherNeeds         String?   // Autres besoins
   coopCreation       Json?     // founding wizard: { active, steps: {key: ISO date}, statuts: {...} }
   // Conversion flow: NONE (default) | PENDING_CONVERSION | CONVERTED
   conversionStatus        String?   @default("NONE")

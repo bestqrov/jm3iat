@@ -26,6 +26,12 @@ import { authApi, whatsappApi, backupApi, publicApi } from '../../lib/api';
 import { formatDate, arabicDays } from '../../lib/utils';
 import { notifyError } from '../../lib/notify';
 
+const MOROCCAN_BANKS = [
+  'Attijariwafa Bank', 'Banque Populaire (BP)', 'BMCE Bank of Africa', 'CIH Bank', 'Crédit Agricole du Maroc',
+  'Société Générale Maroc', 'BMCI', 'Crédit du Maroc', 'CDG Capital', 'Al Barid Bank', 'Bank Assafa',
+  'Umnia Bank', 'Al Akhdar Bank', 'Bank Al Yousr', 'BTI Bank', 'Dar Al Amane', 'Arreda (BEST)', 'CFG Bank', 'Citibank Maghreb', 'Autre',
+];
+
 export const SettingsPage: React.FC = () => {
   const { user, organization, refreshUser, hasModule } = useAuth();
   const { t, lang, setLang } = useLanguage();
@@ -93,9 +99,11 @@ export const SettingsPage: React.FC = () => {
     partsValeur: (org as any)?.partsValeur != null ? String((org as any).partsValeur) : '',
     coopType: (org as any)?.coopType || '',
     ...(['legalForm','opaType','activityType','mainActivity','tribunalRegNumber','groupementType','groupementName',
-      'province','cercle','communeRurale','douar','equipmentNeeds'] as const)
+      'province','cercle','communeRurale','douar','equipmentNeeds','coopTypeOther','secondaryActivity','equipmentAidOrigin','otherNeeds'] as const)
       .reduce((o, k) => ({ ...o, [k]: (org as any)?.[k] || '' }), {} as Record<string, string>),
     equipmentNeeds: (org as any)?.equipmentNeeds || '',
+    coopTypeOther: (org as any)?.coopTypeOther || '',
+    otherNeeds: (org as any)?.otherNeeds || '',
     coordX: (org as any)?.coordX != null ? String((org as any).coordX) : '',
     coordY: (org as any)?.coordY != null ? String((org as any).coordY) : '',
     law11212Date: (org as any)?.law11212Date ? String((org as any).law11212Date).slice(0, 10) : '',
@@ -484,16 +492,16 @@ export const SettingsPage: React.FC = () => {
             /* ── French profile fields ── */
             <div className="space-y-4">
               <div>
-                <label className="label">{isCoop ? 'Nom de la coopérative' : t('auth.orgName')}</label>
+                <label className="label">{isCoop ? 'Dénomination' : t('auth.orgName')}</label>
                 <input className="input" value={orgFormFr.name} onChange={(e) => setOrgFormFr({ ...orgFormFr, name: e.target.value })} />
               </div>
               <div>
-                <label className="label">Adresse</label>
+                <label className="label">{isCoop ? 'Siège' : 'Adresse'}</label>
                 <input data-field="address" className="input" value={orgFormFr.address} onChange={(e) => setOrgFormFr({ ...orgFormFr, address: e.target.value })} />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="label">{t('auth.orgCity')}</label>
+                  <label className="label">{isCoop ? 'Collectivité territoriale / Ville' : t('auth.orgCity')}</label>
                   <input data-field="city" className="input" value={orgFormFr.city} onChange={(e) => setOrgFormFr({ ...orgFormFr, city: e.target.value })} />
                 </div>
                 <div>
@@ -511,7 +519,7 @@ export const SettingsPage: React.FC = () => {
                 <input data-field="phone" className="input" type="tel" value={orgFormFr.phone} onChange={(e) => setOrgFormFr({ ...orgFormFr, phone: e.target.value })} />
               </div>
               <div>
-                <label className="label">Description courte</label>
+                <label className="label">{isCoop ? 'Objectif / Activité' : 'Description courte'}</label>
                 <textarea className="input" rows={2} value={orgFormFr.description} onChange={(e) => setOrgFormFr({ ...orgFormFr, description: e.target.value })} />
               </div>
             </div>
@@ -564,12 +572,17 @@ export const SettingsPage: React.FC = () => {
             <div className="space-y-3">
               <div>
                 <label className="label">{lang === 'ar' ? 'اسم البنك' : 'Nom de la banque'}</label>
-                <input
+                <select
                   className="input"
                   value={contactForm.bankName}
                   onChange={(e) => setContactForm({ ...contactForm, bankName: e.target.value })}
-                  placeholder={lang === 'ar' ? 'مثال: بنك المغرب' : 'Ex : Attijariwafa Bank'}
-                />
+                >
+                  <option value="">{lang === 'ar' ? '— اختر البنك —' : '— Choisir la banque —'}</option>
+                  {contactForm.bankName && !MOROCCAN_BANKS.includes(contactForm.bankName) && (
+                    <option value={contactForm.bankName}>{contactForm.bankName}</option>
+                  )}
+                  {MOROCCAN_BANKS.map((b) => <option key={b} value={b}>{b}</option>)}
+                </select>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -640,6 +653,11 @@ export const SettingsPage: React.FC = () => {
                   <option key={ct.key} value={ct.key}>{lang === 'ar' ? ct.ar : ct.fr}</option>
                 ))}
               </select>
+              {contactForm.coopType === 'OTHER' && (
+                <input data-field="coopTypeOther" className="input mt-2" value={contactForm.coopTypeOther}
+                  onChange={e => setContactForm({ ...contactForm, coopTypeOther: e.target.value })}
+                  placeholder={lang === 'ar' ? 'حدد نوع التعاونية' : 'Précisez le type de coopérative'} />
+              )}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
@@ -675,8 +693,8 @@ export const SettingsPage: React.FC = () => {
               {([
                 ['legalForm', 'الشكل القانوني', 'Forme juridique', 'select', [['COOPERATIVE','Coopérative / تعاونية'],['ASSOCIATION','Association / جمعية'],['GIE','GIE'],['UNION','Union / اتحاد'],['FEDERATION','Fédération / جامعة']]],
                 ['opaType', 'نوع المنظمة', "Type de l'OPA"],
-                ['activityType', 'نوع النشاط', "Type d'activité"],
                 ['mainActivity', 'النشاط الرئيسي', 'Activité principale'],
+                ['secondaryActivity', 'النشاط الثانوي أو آخر', 'Activité secondaire ou autre'],
                 ['law11212Date', 'تاريخ الملاءمة مع القانون 112.12', "Date d'adaptation loi 112.12", 'date'],
                 ['tribunalRegNumber', 'رقم التسجيل بالمحكمة', "N° d'enregistrement au tribunal"],
                 ...(!isCoop ? [['identifiantFiscal', 'المعرف الجبائي', 'Identifiant fiscal']] : []),
@@ -690,6 +708,7 @@ export const SettingsPage: React.FC = () => {
                 ['coordY', 'الإحداثية Y', 'Coordonnée Y', 'number'],
                 ['onssaAgreement', 'اعتماد ONSSA', 'Agrément ONSSA', 'bool'],
                 ['equipmentBenefited', 'سبق الاستفادة من معدات/تهيئة', 'A déjà bénéficié de matériel/aménagement', 'bool'],
+                ...(contactForm.equipmentBenefited === 'true' ? [['equipmentAidOrigin', 'مصدر الدعم بالمعدات أو التهيئة', "Origine de l'aide (matériel ou aménagement)"]] : []),
               ] as [string, string, string, string?, string[][]?][]).map(([k, ar, fr, type, opts]) => (
                 <div key={k} data-field={k}>
                   <label className="label">{lang === 'ar' ? ar : fr}</label>
@@ -707,6 +726,10 @@ export const SettingsPage: React.FC = () => {
             <div className="mt-4">
               <label className="label">{lang === 'ar' ? 'الحاجيات من المعدات وتهيئة المقرات' : 'Besoin en matériels et aménagement des locaux'}</label>
               <textarea className="input" rows={2} value={contactForm.equipmentNeeds} onChange={e => setContactForm({ ...contactForm, equipmentNeeds: e.target.value })} />
+            </div>
+            <div className="mt-4">
+              <label className="label">{lang === 'ar' ? 'حاجيات أخرى' : 'Autre besoin'}</label>
+              <textarea className="input" rows={2} value={contactForm.otherNeeds} onChange={e => setContactForm({ ...contactForm, otherNeeds: e.target.value })} />
             </div>
           </div>
 
