@@ -88,6 +88,7 @@ model Organization {
   identifiantFiscal String?
   capitalSocial     Float?
   partsValeur       Float?
+  partsNombre       Int?      // Nombre de parts sociales
   coopType          String?
   // ── Fiche OPA (état ministère) ──────────────────
   legalForm          String?   // COOPERATIVE | ASSOCIATION | GIE | UNION | FEDERATION

@@ -81,7 +81,7 @@ const fr = {
   },
   members: {
     title: 'Membres',
-    addMember: 'Ajouter un membre',
+    addMember: 'Ajouter un adhérent',
     editMember: 'Modifier le membre',
     deleteMember: 'Supprimer le membre',
     memberName: 'Nom complet',

@@ -97,6 +97,7 @@ export const SettingsPage: React.FC = () => {
     identifiantFiscal: (org as any)?.identifiantFiscal || '',
     capitalSocial: (org as any)?.capitalSocial != null ? String((org as any).capitalSocial) : '',
     partsValeur: (org as any)?.partsValeur != null ? String((org as any).partsValeur) : '',
+    partsNombre: (org as any)?.partsNombre != null ? String((org as any).partsNombre) : '',
     coopType: (org as any)?.coopType || '',
     ...(['legalForm','opaType','activityType','mainActivity','tribunalRegNumber','groupementType','groupementName',
       'province','cercle','communeRurale','douar','equipmentNeeds','coopTypeOther','secondaryActivity','equipmentAidOrigin','otherNeeds'] as const)
@@ -675,6 +676,10 @@ export const SettingsPage: React.FC = () => {
               <div>
                 <label className="label">{lang === 'ar' ? 'رأس المال الاجتماعي (درهم)' : 'Capital social (MAD)'}</label>
                 <input data-field="capitalSocial" className="input" type="number" min="0" value={contactForm.capitalSocial} onChange={e => setContactForm({ ...contactForm, capitalSocial: e.target.value })} placeholder="50000" />
+              </div>
+              <div>
+                <label className="label">{lang === 'ar' ? 'عدد الحصص الاجتماعية' : 'Nombre de parts sociales'}</label>
+                <input data-field="partsNombre" className="input" type="number" min="0" step="1" value={contactForm.partsNombre} onChange={e => setContactForm({ ...contactForm, partsNombre: e.target.value })} placeholder="500" />
               </div>
               <div>
                 <label className="label">{lang === 'ar' ? 'قيمة الحصة الواحدة (درهم)' : 'Valeur d\'une part sociale (MAD)'}</label>

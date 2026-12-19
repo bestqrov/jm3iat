@@ -40,8 +40,8 @@ async function computeSteps(org) {
     {
       key: 'members', link: addMemberLink(),
       done: memberCount >= 5,
-      ar: { title: coop ? 'المتعاونون' : 'المنخرطون', hint: 'سجّل 5 أعضاء على الأقل لتبدأ الاجتماعات والتقارير بشكل صحيح.' },
-      fr: { title: coop ? 'Coopérateurs' : 'Adhérents', hint: 'Enregistrez au moins 5 membres pour des réunions et rapports corrects.' },
+      ar: { title: coop ? 'منخرطون آخرون' : 'المنخرطون', hint: 'سجّل 5 أعضاء على الأقل لتبدأ الاجتماعات والتقارير بشكل صحيح.' },
+      fr: { title: coop ? 'Autres adhérents' : 'Adhérents', hint: 'Enregistrez au moins 5 adhérents pour des réunions et rapports corrects.' },
     },
   ];
 

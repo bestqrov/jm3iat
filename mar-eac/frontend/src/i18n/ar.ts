@@ -81,7 +81,7 @@ const ar = {
   },
   members: {
     title: 'الأعضاء',
-    addMember: 'إضافة عضو',
+    addMember: 'إضافة منخرط',
     editMember: 'تعديل العضو',
     deleteMember: 'حذف العضو',
     memberName: 'الاسم الكامل',
