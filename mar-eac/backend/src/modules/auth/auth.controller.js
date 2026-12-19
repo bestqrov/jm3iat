@@ -349,7 +349,9 @@ const updateOrganization = async (req, res) => {
         ...(assocType ? { assocType } : {}),
         whatsapp, facebook, instagram, tiktok, youtube,
         ice, registreCommerce, identifiantFiscal,
-        capitalSocial: capitalSocial !== undefined ? (parseFloat(capitalSocial) || null) : undefined,
+        capitalSocial: (parseInt(partsNombre) && parseFloat(partsValeur))
+          ? Math.round(parseInt(partsNombre) * parseFloat(partsValeur) * 100) / 100
+          : (capitalSocial !== undefined ? (parseFloat(capitalSocial) || null) : undefined),
         partsValeur: partsValeur !== undefined ? (parseFloat(partsValeur) || null) : undefined,
         partsNombre: partsNombre !== undefined ? (parseInt(partsNombre) || null) : undefined,
         ...(coopType !== undefined ? { coopType } : {}),

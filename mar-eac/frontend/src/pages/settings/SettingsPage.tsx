@@ -112,6 +112,12 @@ export const SettingsPage: React.FC = () => {
     equipmentBenefited: (org as any)?.equipmentBenefited == null ? '' : String((org as any).equipmentBenefited),
   });
 
+  // Capital social = nombre de parts × valeur d'une part (when both are known)
+  const withCapital = <T extends { partsNombre: string; partsValeur: string; capitalSocial: string }>(f: T): T => {
+    const n = parseFloat(f.partsNombre), v = parseFloat(f.partsValeur);
+    return Number.isFinite(n) && Number.isFinite(v) ? { ...f, capitalSocial: String(Math.round(n * v * 100) / 100) } : f;
+  };
+
   const [socialForm, setSocialForm] = useState({
     whatsapp:  org?.whatsapp  || '',
     facebook:  org?.facebook  || '',
@@ -675,15 +681,18 @@ export const SettingsPage: React.FC = () => {
               </div>
               <div>
                 <label className="label">{lang === 'ar' ? 'رأس المال الاجتماعي (درهم)' : 'Capital social (MAD)'}</label>
-                <input data-field="capitalSocial" className="input" type="number" min="0" value={contactForm.capitalSocial} onChange={e => setContactForm({ ...contactForm, capitalSocial: e.target.value })} placeholder="50000" />
+                <input data-field="capitalSocial" className="input" type="number" min="0" value={contactForm.capitalSocial} readOnly={!!(contactForm.partsNombre && contactForm.partsValeur)} onChange={e => setContactForm({ ...contactForm, capitalSocial: e.target.value })} placeholder="50000" />
+                {contactForm.partsNombre && contactForm.partsValeur && (
+                  <p className="text-xs text-gray-400 mt-1">{lang === 'ar' ? 'عدد الحصص × قيمة الحصة' : 'Nombre de parts × valeur d\'une part'}</p>
+                )}
               </div>
               <div>
                 <label className="label">{lang === 'ar' ? 'عدد الحصص الاجتماعية' : 'Nombre de parts sociales'}</label>
-                <input data-field="partsNombre" className="input" type="number" min="0" step="1" value={contactForm.partsNombre} onChange={e => setContactForm({ ...contactForm, partsNombre: e.target.value })} placeholder="500" />
+                <input data-field="partsNombre" className="input" type="number" min="0" step="1" value={contactForm.partsNombre} onChange={e => setContactForm(withCapital({ ...contactForm, partsNombre: e.target.value }))} placeholder="500" />
               </div>
               <div>
                 <label className="label">{lang === 'ar' ? 'قيمة الحصة الواحدة (درهم)' : 'Valeur d\'une part sociale (MAD)'}</label>
-                <input data-field="partsValeur" className="input" type="number" min="0" value={contactForm.partsValeur} onChange={e => setContactForm({ ...contactForm, partsValeur: e.target.value })} placeholder="100" />
+                <input data-field="partsValeur" className="input" type="number" min="0" value={contactForm.partsValeur} onChange={e => setContactForm(withCapital({ ...contactForm, partsValeur: e.target.value }))} placeholder="100" />
               </div>
             </div>
           </div>
