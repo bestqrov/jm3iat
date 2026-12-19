@@ -1,7 +1,7 @@
 const prisma = require('../../config/database');
 const { serverError } = require('../../utils/httpError');
 
-const BOARD_ROLES = ['PRESIDENT', 'VICE_PRESIDENT', 'TREASURER', 'VICE_TREASURER', 'SECRETARY', 'VICE_SECRETARY', 'ADVISOR'];
+const BOARD_ROLES = ['PRESIDENT', 'VICE_PRESIDENT', 'TREASURER', 'VICE_TREASURER', 'SECRETARY', 'VICE_SECRETARY', 'ADMINISTRATOR', 'VICE_ADMINISTRATOR', 'BOARD_MEMBER', 'ADVISOR'];
 
 // Loads a voting session only if its meeting belongs to the caller's organization.
 const ownSession = (req, include) => prisma.votingSession.findFirst({

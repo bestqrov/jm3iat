@@ -19,8 +19,8 @@ interface BoardMeeting {
 
 // ── Board member constants ─────────────────────────────────────────────────────
 
-const BOARD_ROLES = ['PRESIDENT', 'VICE_PRESIDENT', 'TREASURER', 'VICE_TREASURER', 'SECRETARY', 'VICE_SECRETARY', 'ADVISOR', 'OFFICE_STAFF'];
-const boardRoleOrder = ['PRESIDENT', 'VICE_PRESIDENT', 'TREASURER', 'VICE_TREASURER', 'SECRETARY', 'VICE_SECRETARY', 'ADVISOR', 'OFFICE_STAFF'];
+const BOARD_ROLES = ['PRESIDENT', 'VICE_PRESIDENT', 'TREASURER', 'VICE_TREASURER', 'SECRETARY', 'VICE_SECRETARY', 'ADMINISTRATOR', 'VICE_ADMINISTRATOR', 'BOARD_MEMBER', 'ADVISOR', 'OFFICE_STAFF'];
+const boardRoleOrder = ['PRESIDENT', 'VICE_PRESIDENT', 'TREASURER', 'VICE_TREASURER', 'SECRETARY', 'VICE_SECRETARY', 'ADMINISTRATOR', 'VICE_ADMINISTRATOR', 'BOARD_MEMBER', 'ADVISOR', 'OFFICE_STAFF'];
 
 const roleBadgeColor: Record<string, string> = {
   PRESIDENT:      'badge-red',
@@ -29,6 +29,9 @@ const roleBadgeColor: Record<string, string> = {
   VICE_TREASURER: 'badge-yellow',
   SECRETARY:      'badge-blue',
   VICE_SECRETARY: 'badge-blue',
+  ADMINISTRATOR:        'badge-purple',
+  VICE_ADMINISTRATOR:        'badge-purple',
+  BOARD_MEMBER:        'badge-gray',
   ADVISOR:        'badge-green',
   OFFICE_STAFF:   'badge-primary',
 };
@@ -40,6 +43,9 @@ const roleIcon: Record<string, string> = {
   VICE_TREASURER: '💰',
   SECRETARY:      '📋',
   VICE_SECRETARY: '📋',
+  ADMINISTRATOR:        '🏛️',
+  VICE_ADMINISTRATOR:        '🏛️',
+  BOARD_MEMBER:        '👥',
   ADVISOR:        '💡',
   OFFICE_STAFF:   '🗂️',
 };
@@ -51,8 +57,11 @@ const roleLabel = (role: string, ar: boolean): string => {
     TREASURER:      ['أمين المال',    'Trésorier(e)'],
     VICE_TREASURER: ['نائب الأمين',   'Vice-Trésorier(e)'],
     SECRETARY:      ['الكاتب العام',  'Secrétaire Général(e)'],
-    VICE_SECRETARY: ['نائب الكاتب',   'Vice-Secrétaire'],
-    ADVISOR:        ['مستشار',        'Conseiller(e)'],
+    VICE_SECRETARY: ['نائب الكاتب',   'Secrétaire adjoint(e)'],
+    ADMINISTRATOR:  ['المتصرف',       'Administrateur(trice)'],
+    VICE_ADMINISTRATOR: ['نائب المتصرف', 'Administrateur(trice) adjoint(e)'],
+    BOARD_MEMBER:   ['عضو مجلس الإدارة', "Membre du conseil d'administration"],
+    ADVISOR:        ['مساعد(ة)',      'Assesseur(e)'],
     OFFICE_STAFF:   ['موظف المكتب',   'Personnel de bureau'],
   };
   return labels[role]?.[ar ? 0 : 1] ?? role;

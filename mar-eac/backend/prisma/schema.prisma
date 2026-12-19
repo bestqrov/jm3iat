@@ -191,6 +191,8 @@ model Member {
   cin            String?
   profession     String?
   cnssAffiliated Boolean?
+  socialCoverage String?   // CNSS | CNOPS
+  affiliationNumber String?
   isLegalEntity  Boolean?  // personne morale adhérente
   electionYear   Int?
   address        String?

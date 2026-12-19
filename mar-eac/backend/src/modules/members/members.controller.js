@@ -20,6 +20,8 @@ const profileFields = (b) => {
   if (b.address !== undefined) out.address = b.address || null;
   if (b.electionYear !== undefined) out.electionYear = int(b.electionYear);
   if (b.cnssAffiliated !== undefined) out.cnssAffiliated = bool(b.cnssAffiliated);
+  if (b.socialCoverage !== undefined) out.socialCoverage = b.socialCoverage || null;
+  if (b.affiliationNumber !== undefined) out.affiliationNumber = b.affiliationNumber || null;
   if (b.isLegalEntity !== undefined) out.isLegalEntity = bool(b.isLegalEntity);
   return out;
 };

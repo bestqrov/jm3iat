@@ -112,7 +112,8 @@ const BOARD_LABELS = [
   ['PRESIDENT', 'رئيس(ة) مجلس الإدارة'], ['VICE_PRESIDENT', 'نائب(ة) رئيس مجلس الإدارة'],
   ['SECRETARY', 'كاتب(ة) مجلس الإدارة'], ['VICE_SECRETARY', 'نائب(ة) كاتب مجلس الإدارة'],
   ['TREASURER', 'أمين(ة) مال مجلس الإدارة'], ['VICE_TREASURER', 'نائب(ة) أمين مال مجلس الإدارة'],
-  ['ADVISOR', 'مستشار(ة)'],
+  ['ADMINISTRATOR', 'المتصرف(ة)'], ['VICE_ADMINISTRATOR', 'نائب(ة) المتصرف'], ['BOARD_MEMBER', 'عضو(ة) مجلس الإدارة'],
+  ['ADVISOR', 'مساعد(ة)'],
 ];
 
 /** st: wizard statuts data; founders: members [{name, address, cin}]; board: members with roles */

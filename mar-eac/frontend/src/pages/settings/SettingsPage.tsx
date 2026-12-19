@@ -913,7 +913,7 @@ export const SettingsPage: React.FC = () => {
           <div>
             <label className="label flex items-center gap-1.5">
               <CalendarDays size={13} className="text-purple-500" />
-              {lang === 'ar' ? 'مدة الانتداب' : 'Durée du mandat'}
+              {lang === 'ar' ? 'مدة انتداب أجهزة التسيير' : 'Durée du mandat des organes de gestion'}
             </label>
             <div className="flex flex-wrap gap-2 mt-1">
               {[1, 2, 3, 4].map((yr) => (
@@ -1009,37 +1009,6 @@ export const SettingsPage: React.FC = () => {
                 value={infoFormFr.activities}
                 onChange={(e) => setInfoFormFr({ ...infoFormFr, activities: e.target.value })}
               />
-            )}
-          </div>
-
-          {/* Administrative history */}
-          <div {...(lang === 'ar' ? { dir: 'rtl' } : {})}>
-            <label className={`label flex items-center gap-1.5 ${lang === 'ar' ? 'justify-end' : ''}`}>
-              <BookOpen size={13} className="text-teal-500" />
-              {lang === 'ar' ? 'التاريخ الإداري' : 'Historique administratif'}
-            </label>
-            {lang === 'ar' ? (
-              <>
-                <textarea
-                  className="input text-right"
-                  rows={5}
-                  placeholder="سجل هنا تاريخ الهيئات الإدارية السابقة، الانتخابات، القرارات المهمة..."
-                  value={infoFormAr.adminHistoryAr}
-                  onChange={(e) => setInfoFormAr({ ...infoFormAr, adminHistoryAr: e.target.value })}
-                />
-                <p className="text-xs text-gray-400 mt-1 text-right">مثال: 2020 - رئيس: محمد أمين، الكاتب: فاطمة...</p>
-              </>
-            ) : (
-              <>
-                <textarea
-                  className="input"
-                  rows={5}
-                  placeholder="Enregistrez ici l'historique des bureaux passés, élections, décisions importantes..."
-                  value={infoFormFr.adminHistory}
-                  onChange={(e) => setInfoFormFr({ ...infoFormFr, adminHistory: e.target.value })}
-                />
-                <p className="text-xs text-gray-400 mt-1">Ex : 2020 – Président : Mohamed Amine, Secrétaire : Fatima...</p>
-              </>
             )}
           </div>
 

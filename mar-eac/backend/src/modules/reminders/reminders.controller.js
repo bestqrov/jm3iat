@@ -219,7 +219,7 @@ const scheduleBureauExpiryReminders = () => {
     console.log('[Cron] Checking bureau expiry dates...');
     try {
       const orgs = await prisma.organization.findMany({
-        where: { bureauCreationDate: { not: null }, conversionStatus: { not: 'CONVERTED' } },
+        where: { bureauCreationDate: { not: null } },
         include: { subscription: true },
       });
 
@@ -254,7 +254,7 @@ const scheduleBureauExpiryReminders = () => {
             organizationId: org.id,
             type: 'BUREAU_EXPIRY',
             title: `⚠️ انتهاء صلاحية المكتب / Expiration du bureau — ${daysLeft} ${daysLeft === 1 ? 'jour' : 'jours'}`,
-            message: `سينتهي مكتب الجمعية ويصبح غير قانوني بعد ${daysLeft} يوم (${expiryStr}). يجب تجديد انتخاب المكتب قبل هذا التاريخ. / Le bureau de l'association deviendra illégal dans ${daysLeft} jour(s) (${expiryStr}). Le bureau doit être renouvelé avant cette date.`,
+            message: `تنتهي مدة انتداب أجهزة التسيير بعد ${daysLeft} يوم (${expiryStr}). يجب تجديدها قبل هذا التاريخ. / Le mandat des organes de gestion expire dans ${daysLeft} jour(s) (${expiryStr}). Ils doivent être renouvelés avant cette date.`,
             scheduledFor: now,
           },
         });

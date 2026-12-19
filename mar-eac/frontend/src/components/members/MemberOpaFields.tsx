@@ -1,10 +1,11 @@
 // Optional member profile fields needed for the OPA state (gender, age, CNSS…)
-export const EMPTY_OPA = { address: '', gender: '', birthYear: '', cin: '', profession: '', cnssAffiliated: '', isLegalEntity: '', electionYear: '' };
+export const EMPTY_OPA = { address: '', gender: '', birthYear: '', cin: '', profession: '', cnssAffiliated: '', socialCoverage: '', affiliationNumber: '', isLegalEntity: '', electionYear: '' };
 
 export const opaFromMember = (m: any) => ({
   address: m.address || '', gender: m.gender || '', birthYear: m.birthYear ? String(m.birthYear) : '', cin: m.cin || '',
   profession: m.profession || '', electionYear: m.electionYear ? String(m.electionYear) : '',
   cnssAffiliated: m.cnssAffiliated == null ? '' : String(m.cnssAffiliated),
+  socialCoverage: m.socialCoverage || '', affiliationNumber: m.affiliationNumber || '',
   isLegalEntity: m.isLegalEntity == null ? '' : String(m.isLegalEntity),
 });
 
@@ -24,7 +25,7 @@ export function MemberOpaFields({ form, setForm, isAr, board }: { form: any; set
         <input className="input" type="number" min="1900" max="2100" value={form.birthYear} onChange={set('birthYear')} />
       </div>
       <div>
-        <label className="label">{isAr ? 'رقم البطاقة الوطنية' : 'CIN'}</label>
+        <label className="label">{isAr ? 'رقم البطاقة الوطنية للتعريف الإلكترونية' : 'CNIE'}</label>
         <input data-field="memberCin" className="input" value={form.cin} onChange={set('cin')} />
       </div>
       <div className="col-span-2">
@@ -36,9 +37,21 @@ export function MemberOpaFields({ form, setForm, isAr, board }: { form: any; set
         <input className="input" value={form.profession} onChange={set('profession')} />
       </div>
       <div>
-        <label className="label">{isAr ? 'منخرط في CNSS' : 'Affilié à la CNSS'}</label>
+        <label className="label">{isAr ? 'منخرط في CNSS/CNOPS' : 'Affilié à la CNSS/CNOPS'}</label>
         <select className="input" value={form.cnssAffiliated} onChange={set('cnssAffiliated')}>{yesNo}</select>
       </div>
+      {form.cnssAffiliated === 'true' && (<>
+        <div>
+          <label className="label">{isAr ? 'الجهة' : 'Organisme'}</label>
+          <select className="input" value={form.socialCoverage} onChange={set('socialCoverage')}>
+            <option value="">—</option><option value="CNSS">CNSS</option><option value="CNOPS">CNOPS</option>
+          </select>
+        </div>
+        <div>
+          <label className="label">{isAr ? 'رقم الانخراط' : "N° d'affiliation"}</label>
+          <input className="input" value={form.affiliationNumber} onChange={set('affiliationNumber')} />
+        </div>
+      </>)}
       <div>
         <label className="label">{isAr ? 'شخص معنوي' : 'Personne morale'}</label>
         <select className="input" value={form.isLegalEntity} onChange={set('isLegalEntity')}>{yesNo}</select>

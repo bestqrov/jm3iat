@@ -28,6 +28,10 @@ const ROLE_AR = {
   VICE_TREASURER: 'نائب الأمين',
   SECRETARY:      'الكاتب العام',
   VICE_SECRETARY: 'نائب الكاتب',
+  ADMINISTRATOR:  'المتصرف',
+  VICE_ADMINISTRATOR: 'نائب المتصرف',
+  BOARD_MEMBER:   'عضو مجلس الإدارة',
+  ADVISOR:        'مساعد(ة)',
   BOARD:          'عضو المكتب',
   MEMBER:         'عضو',
 };

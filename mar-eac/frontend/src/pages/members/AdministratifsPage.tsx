@@ -9,8 +9,8 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { formatDate } from '../../lib/utils';
 
-const BOARD_ROLES = ['PRESIDENT', 'VICE_PRESIDENT', 'TREASURER', 'VICE_TREASURER', 'SECRETARY', 'VICE_SECRETARY', 'ADVISOR', 'OFFICE_STAFF'];
-const boardRoleOrder = ['PRESIDENT', 'VICE_PRESIDENT', 'TREASURER', 'VICE_TREASURER', 'SECRETARY', 'VICE_SECRETARY', 'ADVISOR', 'OFFICE_STAFF'];
+const BOARD_ROLES = ['PRESIDENT', 'VICE_PRESIDENT', 'TREASURER', 'VICE_TREASURER', 'SECRETARY', 'VICE_SECRETARY', 'ADMINISTRATOR', 'VICE_ADMINISTRATOR', 'BOARD_MEMBER', 'ADVISOR', 'OFFICE_STAFF'];
+const boardRoleOrder = ['PRESIDENT', 'VICE_PRESIDENT', 'TREASURER', 'VICE_TREASURER', 'SECRETARY', 'VICE_SECRETARY', 'ADMINISTRATOR', 'VICE_ADMINISTRATOR', 'BOARD_MEMBER', 'ADVISOR', 'OFFICE_STAFF'];
 
 const roleBadgeColor: Record<string, string> = {
   PRESIDENT: 'badge-red',
@@ -19,6 +19,9 @@ const roleBadgeColor: Record<string, string> = {
   VICE_TREASURER: 'badge-yellow',
   SECRETARY: 'badge-blue',
   VICE_SECRETARY: 'badge-blue',
+  ADMINISTRATOR: 'badge-purple',
+  VICE_ADMINISTRATOR: 'badge-purple',
+  BOARD_MEMBER: 'badge-gray',
   ADVISOR: 'badge-green',
   OFFICE_STAFF: 'badge-primary',
 };
@@ -30,6 +33,9 @@ const roleIcon: Record<string, string> = {
   VICE_TREASURER: '💰',
   SECRETARY: '📋',
   VICE_SECRETARY: '📋',
+  ADMINISTRATOR: '🏛️',
+  VICE_ADMINISTRATOR: '🏛️',
+  BOARD_MEMBER: '👥',
   ADVISOR: '💡',
   OFFICE_STAFF: '🗂️',
 };

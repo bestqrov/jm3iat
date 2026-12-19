@@ -25,7 +25,7 @@ interface Invoice { id: string; type: 'DEVIS'|'FACTURE'|'BL'; number: string; cl
 interface Stats { activeProducts: number; membersWithShares: number; totalShares: number; paidShares: number; shareValue: number; capitalSocial: number; totalRevenue: number; pendingRevenue: number; lowStockProducts: number; invoiceCount: number; stockSummary: {id:string;name:string;stock:number;unit:string}[]; }
 interface Member { id: string; name: string; role?: string; }
 
-const BOARD_ROLES = ['PRESIDENT', 'VICE_PRESIDENT', 'TREASURER', 'VICE_TREASURER', 'SECRETARY', 'VICE_SECRETARY', 'ADVISOR', 'OFFICE_STAFF'];
+const BOARD_ROLES = ['PRESIDENT', 'VICE_PRESIDENT', 'TREASURER', 'VICE_TREASURER', 'SECRETARY', 'VICE_SECRETARY', 'ADMINISTRATOR', 'VICE_ADMINISTRATOR', 'BOARD_MEMBER', 'ADVISOR', 'OFFICE_STAFF'];
 interface BoardMeeting {
   id: string; title: string; date: string; location?: string; agenda?: string;
   pvContent?: string; status: string; sessionType?: string;
