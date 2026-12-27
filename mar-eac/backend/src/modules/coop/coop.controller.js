@@ -845,6 +845,52 @@ function invalidProductionNumbers({ plannedQty, actualQty, inputs }) {
   return null;
 }
 
+const RISK_TYPES = ['CLIMATE', 'WATER', 'PESTS', 'QUALITY', 'MARKET', 'FINANCIAL', 'LABOR', 'OTHER'];
+const RISK_LEVELS = ['LOW', 'MEDIUM', 'HIGH'];
+const RISK_SUPPORT = ['ACCOMPAGNEMENT', 'INFORMATION', 'ASSISTANCE', 'ORIENTATION'];
+const text = (v) => (v === undefined || v === null ? '' : String(v).trim()) || null;
+
+// Agricultural campaign fields: "2026/2027", and a year that belongs to it.
+function invalidCampaign(campaign, year) {
+  if (campaign) {
+    const m = /^(\d{4})\/(\d{4})$/.exec(campaign);
+    if (!m || Number(m[2]) !== Number(m[1]) + 1) return ['Campagne agricole invalide (ex: 2026/2027)', 'الموسم الفلاحي غير صالح (مثال: 2026/2027)'];
+    if (year && !m.slice(1).map(Number).includes(Number(year))) return ["L'année ne correspond pas à la campagne agricole", 'السنة لا تنتمي إلى الموسم الفلاحي'];
+  }
+  if (year && !(Number.isInteger(Number(year)) && Number(year) >= 1900 && Number(year) <= 2200)) return ['Année invalide', 'السنة غير صالحة'];
+  return null;
+}
+
+function invalidRisks(risks) {
+  const ok = risks === undefined || (Array.isArray(risks) && risks.every(r => r
+    && RISK_TYPES.includes(r.type)
+    && (r.level === undefined || RISK_LEVELS.includes(r.level))
+    && (r.support === undefined || (Array.isArray(r.support) && r.support.every(x => RISK_SUPPORT.includes(x))))));
+  return ok ? null : ['Risque invalide', 'بيانات المخاطر غير صالحة'];
+}
+
+const productionDetailsError = (body, existing = {}) =>
+  invalidCampaign(
+    body.campaign !== undefined ? text(body.campaign) : existing.campaign,
+    body.year !== undefined ? body.year : existing.year,
+  ) || invalidRisks(body.risks);
+
+// Only the fields present in the body, so partial updates (status change) leave the rest alone.
+function productionDetails({ sector, campaign, year, quality, risks }) {
+  return {
+    ...(sector   !== undefined && { sector: text(sector) }),
+    ...(campaign !== undefined && { campaign: text(campaign) }),
+    ...(year     !== undefined && { year: year ? Number(year) : null }),
+    ...(quality  !== undefined && { quality: text(quality) }),
+    ...(risks    !== undefined && {
+      risks: risks.map(r => ({
+        type: r.type, level: r.level || 'MEDIUM', description: text(r.description),
+        support: [...new Set(r.support || [])], action: text(r.action),
+      })),
+    }),
+  };
+}
+
 exports.getProductions = async (req, res) => {
   try {
     const prods = await prisma.coopProduction.findMany({
@@ -861,6 +907,8 @@ exports.createProduction = async (req, res) => {
     const { productId, productName, plannedQty, productionCost, startDate, endDate, notes, inputs = [] } = req.body;
     const numErr = invalidProductionNumbers({ plannedQty, inputs });
     if (numErr) return bad(res, numErr, 'الكميات أو الأثمنة غير صالحة');
+    const details = productionDetailsError(req.body);
+    if (details) return bad(res, ...details);
     if (!productId && !(productName && String(productName).trim())) return bad(res, 'Product required', 'المنتوج مطلوب');
     if (!(await refsOwned('coopStockProduct', [productId, ...inputs.map(i => i.productId)], req))) return badRef(res);
     const batchNumber = await nextNumber(orgId(req), 'PROD', { model: 'coopProduction', field: 'batchNumber' });
@@ -875,6 +923,7 @@ exports.createProduction = async (req, res) => {
         productName:    productName || 'منتج غير محدد',
         plannedQty:     parseFloat(plannedQty) || 0,
         productionCost: finalCost,
+        ...productionDetails(req.body),
         startDate:      startDate ? new Date(startDate) : null,
         endDate:        endDate   ? new Date(endDate)   : null,
         notes:          notes || null,
@@ -885,6 +934,7 @@ exports.createProduction = async (req, res) => {
             quantity:    parseFloat(inp.quantity) || 0,
             unit:        inp.unit || 'unité',
             unitPrice:   parseFloat(inp.unitPrice) || 0,
+            quality:     text(inp.quality),
           })),
         },
       },
@@ -903,6 +953,8 @@ exports.updateProduction = async (req, res) => {
     if (status !== undefined && !PRODUCTION_STATUSES.includes(status)) return bad(res, 'Invalid status');
     const numErr = invalidProductionNumbers({ plannedQty, actualQty, inputs });
     if (numErr) return bad(res, numErr, 'الكميات أو الأثمنة غير صالحة');
+    const details = productionDetailsError(req.body, existing);
+    if (details) return bad(res, ...details);
 
     const wasCompleted = existing.status === 'COMPLETED';
     const nowCompleted = (status ?? existing.status) === 'COMPLETED';
@@ -943,6 +995,7 @@ exports.updateProduction = async (req, res) => {
         ...(plannedQty     !== undefined && { plannedQty: parseFloat(plannedQty) }),
         ...(actualQty      !== undefined && { actualQty: parseFloat(actualQty) }),
         ...(finalCost      !== undefined && { productionCost: finalCost }),
+        ...productionDetails(req.body),
         ...(startDate      !== undefined && { startDate: startDate ? new Date(startDate) : null }),
         ...(endDate        !== undefined && { endDate: endDate ? new Date(endDate) : null }),
         ...(notes          !== undefined && { notes }),
@@ -956,6 +1009,7 @@ exports.updateProduction = async (req, res) => {
               quantity:    parseFloat(inp.quantity) || 0,
               unit:        inp.unit || 'unité',
               unitPrice:   parseFloat(inp.unitPrice) || 0,
+              quality:     text(inp.quality),
             })),
           },
         }),
