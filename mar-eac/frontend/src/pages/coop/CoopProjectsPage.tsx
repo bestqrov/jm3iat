@@ -22,6 +22,8 @@ interface CoopProject {
   budget?: number;
   startDate?: string;
   endDate?: string;
+  funding?: { fundedAmount: number; totalBudget: number } | null;
+  milestones?: { status: string }[];
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -229,6 +231,12 @@ export const CoopProjectsPage: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {projects.map(proj => {
               const st = sMap[proj.status] || sMap.PLANNED;
+              const target = proj.funding?.totalBudget || proj.budget || 0;
+              const steps = proj.milestones || [];
+              const progress = [
+                ...(steps.length ? [{ label: ar ? 'تقدم المراحل' : 'Avancement', pct: (steps.filter(m => m.status === 'COMPLETED').length / steps.length) * 100, cls: 'bg-teal-500' }] : []),
+                ...(target > 0 ? [{ label: ar ? 'التمويل' : 'Financement', pct: Math.min(100, ((proj.funding?.fundedAmount || 0) / target) * 100), cls: 'bg-emerald-500' }] : []),
+              ];
               return (
                 <div key={proj.id} className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col">
                   <div className="flex items-start justify-between gap-2 mb-3">
@@ -262,6 +270,13 @@ export const CoopProjectsPage: React.FC = () => {
                   {proj.description && (
                     <p className="text-sm text-gray-500 dark:text-gray-400 mb-3 line-clamp-2">{proj.description}</p>
                   )}
+
+                  {progress.map(b => (
+                    <div key={b.label} className="mb-3">
+                      <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400 mb-1"><span>{b.label}</span><span>{Math.round(b.pct)}%</span></div>
+                      <div className="h-1.5 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden"><div className={`h-full rounded-full ${b.cls}`} style={{ width: `${b.pct}%` }} /></div>
+                    </div>
+                  ))}
 
                   <div className="flex items-center gap-3 text-xs text-gray-400 flex-wrap pt-3 border-t border-gray-100 dark:border-gray-700 mt-auto">
                     {proj.budget != null && (

@@ -149,26 +149,29 @@ export const projectsApi = {
 };
 
 // ---- Project Milestones ----
-export const milestonesApi = {
-  getAll: (projectId: string) => api.get(`/projects/${projectId}/milestones`),
-  create: (projectId: string, data: any) => api.post(`/projects/${projectId}/milestones`, data),
-  update: (projectId: string, milestoneId: string, data: any) => api.put(`/projects/${projectId}/milestones/${milestoneId}`, data),
-  delete: (projectId: string, milestoneId: string) => api.delete(`/projects/${projectId}/milestones/${milestoneId}`),
-  generatePlan: (projectId: string) => api.post(`/projects/${projectId}/milestones/generate`),
-  exportReport: (projectId: string, lang?: string) => api.get(`/projects/${projectId}/report`, { responseType: 'blob', params: { lang } }),
-};
+const milestonesFor = (base: string) => ({
+  getAll: (projectId: string) => api.get(`${base}/${projectId}/milestones`),
+  create: (projectId: string, data: any) => api.post(`${base}/${projectId}/milestones`, data),
+  update: (projectId: string, milestoneId: string, data: any) => api.put(`${base}/${projectId}/milestones/${milestoneId}`, data),
+  delete: (projectId: string, milestoneId: string) => api.delete(`${base}/${projectId}/milestones/${milestoneId}`),
+  generatePlan: (projectId: string) => api.post(`${base}/${projectId}/milestones/generate`),
+  exportReport: (projectId: string, lang?: string) => api.get(`${base}/${projectId}/report`, { responseType: 'blob', params: { lang } }),
+});
+
+export const milestonesApi = milestonesFor('/projects');
 
 // ---- Technical Card ----
-export const technicalCardApi = {
-  get:    (projectId: string)            => api.get(`/projects/${projectId}/technical-card`),
-  save:   (projectId: string, data: any) => api.put(`/projects/${projectId}/technical-card`, data),
-  exportPdf: (projectId: string)         => api.get(`/projects/${projectId}/technical-card/pdf`, { responseType: 'blob' }),
+const technicalCardFor = (base: string) => ({
+  get:    (projectId: string)            => api.get(`${base}/${projectId}/technical-card`),
+  save:   (projectId: string, data: any) => api.put(`${base}/${projectId}/technical-card`, data),
+  exportPdf: (projectId: string)         => api.get(`${base}/${projectId}/technical-card/pdf`, { responseType: 'blob' }),
   uploadLogo: (projectId: string, file: File) => {
     const fd = new FormData();
     fd.append('logo', file);
-    return api.post(`/projects/${projectId}/technical-card/logo`, fd);
+    return api.post(`${base}/${projectId}/technical-card/logo`, fd);
   },
-};
+});
+export const technicalCardApi = technicalCardFor('/projects');
 
 // ---- Funding ----
 export const fundingApi = {
@@ -555,6 +558,18 @@ export const sportsApi = {
 };
 
 // ---- Cooperatives ----
+// Cooperative projects: same tools as association projects, open to every cooperative
+export const coopProjectTools = {
+  milestones: milestonesFor('/coop/projects'),
+  technicalCard: technicalCardFor('/coop/projects'),
+  funding: {
+    get: (projectId: string) => api.get(`/coop/projects/${projectId}/funding`),
+    updateBudget: (projectId: string, budget: number) => api.put(`/coop/projects/${projectId}`, { budget }),
+    addEntry: (projectId: string, data: any) => api.post(`/coop/projects/${projectId}/funding`, data),
+    deleteEntry: (projectId: string, entryId: string) => api.delete(`/coop/projects/${projectId}/funding/${entryId}`),
+  },
+};
+
 export const coopApi = {
   getStats:    ()                              => api.get('/coop/stats'),
   accountingExport: (year: number)             => api.get('/coop/accounting-export', { params: { year }, responseType: 'blob' }),

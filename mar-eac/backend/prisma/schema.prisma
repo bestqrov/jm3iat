@@ -1171,6 +1171,10 @@ model CoopStockProduct {
   unit           String   @default("unité")
   category       String?
   description    String?
+  shelfLifeDays     Int?    // durée de péremption, from the deposit date
+  maxStorageDays    Int?    // longest storage time before an alert
+  storageConditions String?
+  storageTreatment  String? // treatment during storage, if needed
   isActive       Boolean  @default(true)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -1190,7 +1194,8 @@ model CoopStockMovement {
   type           String   // IN | OUT | ADJUST
   quantity       Float
   unitPrice      Float?
-  date           DateTime @default(now())
+  date           DateTime @default(now()) // deposit (IN) or withdrawal (OUT) date
+  expiryDate     DateTime? // IN only; overrides the product's shelfLifeDays
   reference      String?
   notes          String?
   supplierId     String?  @db.ObjectId // CoopClient of kind SUPPLIER/BOTH, for stock entries (IN)

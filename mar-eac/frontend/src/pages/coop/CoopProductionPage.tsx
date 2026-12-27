@@ -124,7 +124,7 @@ export const CoopProductionPage: React.FC = () => {
   const [pickerOpen, setPickerOpen]   = useState(false);
   const [pickerSearch, setPickerSearch] = useState('');
   const [movModal, setMovModal]         = useState(false);
-  const [movForm, setMovForm]           = useState({ productId: '', type: 'IN', quantity: '', unitPrice: '', reference: '', notes: '' });
+  const [movForm, setMovForm]           = useState({ productId: '', type: 'IN', quantity: '', unitPrice: '', reference: '', notes: '', date: '' });
   const [movFilter, setMovFilter]       = useState('');
   const [editItem, setEditItem]         = useState<CoopProduction | null>(null);
   const [filterStatus, setFilterStatus] = useState('ALL');
@@ -243,11 +243,12 @@ export const CoopProductionPage: React.FC = () => {
         type: movForm.type,
         quantity: parseFloat(movForm.quantity),
         unitPrice: movForm.unitPrice ? parseFloat(movForm.unitPrice) : undefined,
+        date: movForm.date || undefined,
         reference: movForm.reference || undefined,
         notes: movForm.notes || undefined,
       });
       setMovModal(false);
-      setMovForm({ productId: '', type: 'IN', quantity: '', unitPrice: '', reference: '', notes: '' });
+      setMovForm({ productId: '', type: 'IN', quantity: '', unitPrice: '', reference: '', notes: '', date: '' });
       load();
     } catch (e: any) { setError(e.response?.data?.message || 'Erreur'); }
   };
@@ -487,7 +488,7 @@ export const CoopProductionPage: React.FC = () => {
             </div>
           </div>
           <button
-            onClick={() => { setMovForm({ productId: '', type: 'IN', quantity: '', unitPrice: '', reference: '', notes: '' }); setMovModal(true); }}
+            onClick={() => { setMovForm({ productId: '', type: 'IN', quantity: '', unitPrice: '', reference: '', notes: '', date: '' }); setMovModal(true); }}
             className="flex items-center gap-2 px-3 py-2 bg-teal-600 text-white rounded-xl text-sm font-medium hover:bg-teal-700"
           >
             <Plus size={15} />{ar ? 'إضافة حركة' : 'Ajouter mouvement'}
@@ -636,7 +637,7 @@ export const CoopProductionPage: React.FC = () => {
                   </div>
                   <div className="flex flex-col gap-1 flex-shrink-0">
                     <button
-                      onClick={() => { setMovForm({ productId: p.id, type: 'IN', quantity: '', unitPrice: '', reference: '', notes: '' }); setMovModal(true); }}
+                      onClick={() => { setMovForm({ productId: p.id, type: 'IN', quantity: '', unitPrice: '', reference: '', notes: '', date: '' }); setMovModal(true); }}
                       className="flex flex-col items-center gap-0.5 px-2 py-1.5 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-600 dark:text-gray-300 rounded-lg text-[10px] font-medium transition-colors"
                     >
                       <Plus size={13} />
@@ -888,7 +889,7 @@ export const CoopProductionPage: React.FC = () => {
                             <span className="flex-1 text-sm font-semibold text-gray-800 dark:text-gray-200 truncate">{inp.description}</span>
                           ) : (
                             <input
-                              placeholder={ar ? 'اسم المادة الأولية' : 'Nom de la matière'}
+                              placeholder={ar ? 'البيان' : 'Désignation'}
                               value={inp.description}
                               onChange={e => { const next = [...form.inputs]; next[i] = { ...next[i], description: e.target.value }; updateInputs(next); }}
                               className={`${inputField} flex-1`}
@@ -1050,6 +1051,10 @@ export const CoopProductionPage: React.FC = () => {
                 <label className={label}>{ar ? 'المرجع' : 'Référence'}</label>
                 <input placeholder={ar ? 'رقم طلب، فاتورة...' : 'N° bon, facture...'} value={movForm.reference} onChange={e => setMovForm(f => ({ ...f, reference: e.target.value }))} className={field} />
               </div>
+            </div>
+            <div>
+              <label className={label}>{movForm.type === 'OUT' ? (ar ? 'تاريخ السحب' : 'Date du prélèvement') : movForm.type === 'IN' ? (ar ? 'تاريخ الإيداع' : 'Date du dépôt') : (ar ? 'تاريخ الجرد' : "Date de l'inventaire")}</label>
+              <input type="date" value={movForm.date} onChange={e => setMovForm(f => ({ ...f, date: e.target.value }))} className={field} />
             </div>
             <div>
               <label className={label}>{ar ? 'ملاحظات' : 'Notes'}</label>

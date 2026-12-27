@@ -6,7 +6,7 @@ import {
   LogOut, Sun, Moon, X, Globe, UserCog, ShoppingBag,
   Building2, FolderKanban, Layers, CreditCard, Bus,
   Activity, RefreshCw, Trophy, Landmark, Wallet, ClipboardList,
-  Send, BookOpen, Store, ShoppingCart, Factory, TrendingUp, CalendarDays, Contact,
+  Send, BookOpen, Store, ShoppingCart, Factory, TrendingUp, CalendarDays, Contact, Warehouse,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -215,9 +215,10 @@ export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ is
         { to: '/administratifs',  icon: <UserCog size={18} />,        label: isAr ? 'المكتب الإداري' : 'Bureau administratif' },
         { to: '/members',         icon: <Users size={18} />,          label: isAr ? 'المنخرطون'    : 'Adhérents' },
         { to: '/coop/production', icon: <Factory size={18} />,        label: isAr ? 'الإنتاج'      : 'Production' },
+        { to: '/coop/stock',      icon: <Warehouse size={18} />,      label: isAr ? 'المخزون'      : 'Stock' },
         { to: '/coop/ventes',     icon: <TrendingUp size={18} />,     label: isAr ? 'المبيعات'     : 'Ventes' },
         { to: '/coop?tab=contacts', icon: <Contact size={18} />,      label: isAr ? 'الزبناء والموردون' : 'Clients & Fournisseurs', tab: 'contacts' },
-        { to: '/coop/board',      icon: <CalendarDays size={18} />,   label: isAr ? 'مجلس الإدارة' : 'Conseil d\'admin' },
+        { to: '/coop/board',      icon: <CalendarDays size={18} />,   label: isAr ? 'أعضاء مجلس الإدارة' : 'Membres du conseil administratif' },
         { to: '/coop/projects',   icon: <Briefcase size={18} />,      label: isAr ? 'المشاريع'     : 'Projets' },
         { to: '/finance',         icon: <DollarSign size={18} />,     label: t('nav.finance') },
         { to: '/coop-creation',   icon: <Sprout size={18} />,         label: isAr ? 'مسار التأسيس' : 'Création' },
@@ -305,9 +306,10 @@ export const Sidebar: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ is
         ...(hasModule('SPORTS')     ? [{ to: '/sports',    icon: <Trophy size={18} />,      label: isAr ? 'الرياضة' : 'Sports' }]               : []),
         ...(hasModule('COOP')       ? [{ to: '/coop',             icon: <Store size={18} />,        label: t('nav.coop') }]                           : []),
         ...(hasModule('COOP')       ? [{ to: '/coop/production', icon: <Factory size={18} />,      label: isAr ? 'الإنتاج'      : 'Production' }]      : []),
+        ...(hasModule('COOP')       ? [{ to: '/coop/stock',      icon: <Warehouse size={18} />,    label: isAr ? 'المخزون'      : 'Stock' }]           : []),
         ...(hasModule('COOP')       ? [{ to: '/coop/ventes',     icon: <TrendingUp size={18} />,   label: isAr ? 'المبيعات'     : 'Ventes' }]           : []),
         ...(hasModule('COOP')       ? [{ to: '/coop?tab=contacts', icon: <Contact size={18} />,    label: isAr ? 'الزبناء والموردون' : 'Clients & Fournisseurs', tab: 'contacts' }] : []),
-        ...(hasModule('COOP')       ? [{ to: '/coop/board',      icon: <CalendarDays size={18} />,   label: isAr ? 'مجلس الإدارة' : 'Conseil d\'admin' }] : []),
+        ...(hasModule('COOP')       ? [{ to: '/coop/board',      icon: <CalendarDays size={18} />,   label: isAr ? 'أعضاء مجلس الإدارة' : 'Membres du conseil administratif' }] : []),
         ...(hasModule('COOP')       ? [{ to: '/coop/projects',   icon: <Briefcase size={18} />,      label: isAr ? 'المشاريع'     : 'Projets' }]           : []),
         ...(hasModule('COOP')       ? [{ to: '/coop/control',    icon: <LayoutDashboard size={18} />, label: isAr ? 'لوحة التحكم'  : 'Tableau de bord' }]  : []),
       ],

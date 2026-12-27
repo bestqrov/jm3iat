@@ -22,6 +22,7 @@ async function refsOwned(model, ids, req) {
 }
 const badRef = (res) => res.status(400).json({ message: 'Invalid reference' });
 
+const { withStorage } = require('../../utils/stockStorage');
 const { nextNumber } = require('../../utils/sequence');
 const { nameKey, phoneKey, conflict, findDuplicate, duplicateResponse } = require('../../utils/duplicates');
 const { deleteMeetingCascade } = require('../../utils/meetingCleanup');
@@ -176,7 +177,12 @@ exports.getStats = async (req, res) => {
       invoiceCount: invoices.length,
       lowStockThreshold: LOW_STOCK_THRESHOLD,
       lowStockProducts: products.filter(p => (stockMap[p.id] || 0) <= LOW_STOCK_THRESHOLD).length,
-      stockSummary: products.map(p => ({ id: p.id, name: p.name, stock: stockMap[p.id] || 0, unit: p.unit })),
+      stockSummary: withStorage(products, movements).map(p => ({
+        id: p.id, name: p.name, stock: stockMap[p.id] || 0, unit: p.unit,
+        storageConditions: p.storageConditions, storageTreatment: p.storageTreatment,
+        lastDepositAt: p.lastDepositAt, lastWithdrawalAt: p.lastWithdrawalAt,
+        daysStored: p.daysStored, nextExpiryAt: p.nextExpiryAt, alerts: p.alerts,
+      })),
     });
   } catch (err) {
     serverError(res, err);
@@ -191,21 +197,33 @@ exports.getProducts = async (req, res) => {
       where: { organizationId: orgId(req) },
       orderBy: { createdAt: 'desc' },
     });
-    const stockMap = await computeStock(orgId(req));
-    res.json(products.map(p => ({ ...p, currentStock: stockMap[p.id] || 0 })));
+    const movements = await prisma.coopStockMovement.findMany({ where: { organizationId: orgId(req) } });
+    const stockMap = stockFromMovements(movements);
+    res.json(withStorage(products, movements).map(p => ({ ...p, currentStock: stockMap[p.id] || 0 })));
   } catch (err) {
     serverError(res, err);
   }
 };
 
+const STORAGE_DAYS = ['shelfLifeDays', 'maxStorageDays'];
+const invalidStorage = (body) => STORAGE_DAYS.some(k => body[k] !== undefined && body[k] !== null && body[k] !== ''
+  && !(Number.isInteger(num(body[k])) && num(body[k]) >= 1 && num(body[k]) <= 36500));
+const storageResponse = (res) => bad(res, 'Les durées doivent être un nombre de jours entier (1 ou plus)', 'المدد يجب أن تكون عدداً صحيحاً من الأيام (1 أو أكثر)');
+// Fields missing from the body are left alone; empty ones are cleared
+const storageFields = (body) => Object.fromEntries([
+  ...STORAGE_DAYS.map(k => [k, Number(body[k]) || null]),
+  ...['storageConditions', 'storageTreatment'].map(k => [k, String(body[k] ?? '').trim() || null]),
+].filter(([k]) => body[k] !== undefined));
+
 exports.createProduct = async (req, res) => {
   try {
     const { name, nameAr, unit, category, description } = req.body;
     if (!name || !String(name).trim()) return bad(res, 'name required', 'اسم المنتوج مطلوب');
+    if (invalidStorage(req.body)) return storageResponse(res);
     const sameP = await prisma.coopStockProduct.findMany({ where: { organizationId: orgId(req) }, select: { name: true } });
     if (sameP.some((p) => nameKey(p.name) === nameKey(name))) return conflict(res, 'This product already exists', 'هذا المنتوج موجود مسبقاً في المخزون.', 'name');
     const product = await prisma.coopStockProduct.create({
-      data: { organizationId: orgId(req), name, nameAr, unit: unit || 'unité', category, description },
+      data: { organizationId: orgId(req), name, nameAr, unit: unit || 'unité', category, description, ...storageFields(req.body) },
     });
     res.status(201).json(product);
   } catch (err) {
@@ -217,9 +235,10 @@ exports.updateProduct = async (req, res) => {
   try {
     if (!(await owned('coopStockProduct', req, res))) return;
     const { name, nameAr, unit, category, description, isActive } = req.body;
+    if (invalidStorage(req.body)) return storageResponse(res);
     const product = await prisma.coopStockProduct.update({
       where: { id: req.params.id },
-      data: { name, nameAr, unit, category, description, isActive },
+      data: { name, nameAr, unit, category, description, isActive, ...storageFields(req.body) },
     });
     res.json(product);
   } catch (err) {
@@ -268,7 +287,7 @@ exports.getMovements = async (req, res) => {
 
 exports.createMovement = async (req, res) => {
   try {
-    const { productId, type, quantity, unitPrice, date, reference, notes, supplierId } = req.body;
+    const { productId, type, quantity, unitPrice, date, expiryDate, reference, notes, supplierId } = req.body;
     if (!productId || !type) return bad(res, 'productId and type required', 'المنتوج والنوع مطلوبان');
     if (!['IN', 'OUT', 'ADJUST'].includes(type)) return bad(res, 'Invalid type');
     const q = num(quantity);
@@ -276,6 +295,9 @@ exports.createMovement = async (req, res) => {
       return bad(res, type === 'ADJUST' ? 'quantity must be ≥ 0' : 'quantity must be > 0', 'الكمية غير صالحة');
     }
     if (date && isNaN(new Date(date))) return bad(res, 'Invalid date', 'التاريخ غير صالح');
+    if (type === 'IN' && expiryDate && !(new Date(expiryDate) >= new Date(date || new Date().toISOString().slice(0, 10)))) {
+      return bad(res, 'La date de péremption doit suivre la date de dépôt', 'تاريخ انتهاء الصلاحية يجب أن يكون بعد تاريخ الإيداع');
+    }
     if (!(await refsOwned('coopStockProduct', [productId], req))) return badRef(res);
     if (supplierId && !(await refsOwned('coopClient', [supplierId], req))) return badRef(res);
     if (type === 'OUT') {
@@ -290,6 +312,7 @@ exports.createMovement = async (req, res) => {
         quantity: parseFloat(quantity),
         unitPrice: unitPrice ? parseFloat(unitPrice) : null,
         date: date ? new Date(date) : new Date(),
+        expiryDate: type === 'IN' && expiryDate ? new Date(expiryDate) : null,
         reference,
         notes,
         supplierId: type === 'IN' && supplierId ? supplierId : null,
@@ -699,11 +722,25 @@ async function ownedCoopProject(req, res) {
   res.status(404).json({ message: 'Not found' }); return false;
 }
 
+// Guard for the follow-up routes (milestones, funding, technical card)
+exports.requireCoopProject = async (req, res, next) => {
+  try {
+    if (!(await ownedCoopProject(req, res))) return;
+    req.coopProject = true; // words the technical card for a cooperative
+    req.params.projectId = req.params.id; // name used by the funding controller
+    next();
+  } catch (err) { serverError(res, err); }
+};
+
 exports.getCoopProjects = async (req, res) => {
   try {
     const where = { organizationId: orgId(req), type: { in: COOP_PROJECT_TYPES } };
     if (req.query.status) where.status = req.query.status;
-    const projects = await prisma.project.findMany({ where, orderBy: { createdAt: 'desc' } });
+    const projects = await prisma.project.findMany({
+      where,
+      include: { funding: { select: { fundedAmount: true, totalBudget: true } }, milestones: { select: { status: true } } },
+      orderBy: { createdAt: 'desc' },
+    });
     res.json(projects);
   } catch (err) { serverError(res, err); }
 };
@@ -749,6 +786,7 @@ exports.createCoopProject = async (req, res) => {
         startDate: startDate ? new Date(startDate) : null,
         endDate: endDate ? new Date(endDate) : null,
         technicalCard,
+        funding: { create: { totalBudget: parsedBudget || 0 } },
       },
     });
     res.json(project);
@@ -780,6 +818,11 @@ exports.updateCoopProject = async (req, res) => {
         ...(endDate      !== undefined && { endDate: endDate ? new Date(endDate) : null }),
       },
     });
+    // The funding follow-up uses the project's budget
+    if (budget !== undefined) {
+      const totalBudget = project.budget || 0;
+      await prisma.funding.upsert({ where: { projectId: project.id }, update: { totalBudget }, create: { projectId: project.id, totalBudget } });
+    }
     res.json(project);
   } catch (err) { serverError(res, err); }
 };
@@ -787,7 +830,16 @@ exports.updateCoopProject = async (req, res) => {
 exports.deleteCoopProject = async (req, res) => {
   try {
     if (!(await ownedCoopProject(req, res))) return;
-    await prisma.project.delete({ where: { id: req.params.id } });
+    const projectId = req.params.id;
+    // Requests and documents are kept, without their link to the project
+    await prisma.$transaction([
+      prisma.fundingEntry.deleteMany({ where: { funding: { projectId } } }),
+      prisma.funding.deleteMany({ where: { projectId } }),
+      prisma.projectMilestone.deleteMany({ where: { projectId } }),
+      prisma.request.updateMany({ where: { projectId }, data: { projectId: null } }),
+      prisma.document.updateMany({ where: { projectId }, data: { projectId: null } }),
+      prisma.project.delete({ where: { id: projectId } }),
+    ]);
     res.json({ ok: true });
   } catch (err) { serverError(res, err); }
 };

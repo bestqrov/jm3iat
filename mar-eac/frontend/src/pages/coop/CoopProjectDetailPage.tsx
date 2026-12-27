@@ -6,7 +6,8 @@ import {
   Save, FileDown, Loader2, Plus,
 } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { coopApi, technicalCardApi } from '../../lib/api';
+import { coopApi, coopProjectTools } from '../../lib/api';
+import { ProjectDetailPage } from '../projects/ProjectDetailPage';
 import { notifyError } from '../../lib/notify';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -51,7 +52,7 @@ export const CoopProjectDetailPage: React.FC = () => {
   const [project, setProject] = useState<CoopProject | null>(null);
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState('');
-  const [activeTab, setActiveTab] = useState('details');
+  const [version, setVersion] = useState(0); // reloads the shared page after an edit
 
   // Edit / delete
   const [editModal, setEditModal]     = useState(false);
@@ -70,7 +71,7 @@ export const CoopProjectDetailPage: React.FC = () => {
     try {
       const [proj, tcRes] = await Promise.allSettled([
         coopApi.getCoopProject(id),
-        technicalCardApi.get(id),
+        coopProjectTools.technicalCard.get(id),
       ]);
       if (proj.status === 'fulfilled') setProject(proj.value.data);
       if (tcRes.status === 'fulfilled') setTc(tcRes.value.data.technicalCard || {});
@@ -97,10 +98,10 @@ export const CoopProjectDetailPage: React.FC = () => {
     if (!project) return;
     setSaving(true);
     try {
-      const payload = { ...form, budget: form.budget ? parseFloat(form.budget) : undefined };
+      const payload = { ...form, budget: form.budget ? parseFloat(form.budget) : null };
       await coopApi.updateCoopProject(project.id, payload);
       setEditModal(false);
-      load();
+      load(); setVersion(v => v + 1);
     } catch (e: any) { setError(e.response?.data?.message || 'Erreur'); }
     setSaving(false);
   };
@@ -117,7 +118,7 @@ export const CoopProjectDetailPage: React.FC = () => {
     if (!id) return;
     setTcSaving(true);
     try {
-      await technicalCardApi.save(id, tc);
+      await coopProjectTools.technicalCard.save(id, tc);
       setTcSaved(true);
       setTimeout(() => setTcSaved(false), 2000);
     } catch (e) { notifyError(e); }
@@ -128,7 +129,7 @@ export const CoopProjectDetailPage: React.FC = () => {
     if (!id || !project) return;
     setTcExporting(true);
     try {
-      const res = await technicalCardApi.exportPdf(id);
+      const res = await coopProjectTools.technicalCard.exportPdf(id);
       const url = URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
       const a = document.createElement('a'); a.href = url;
       a.download = `fiche-technique-${project.title}.pdf`; a.click();
@@ -158,14 +159,8 @@ export const CoopProjectDetailPage: React.FC = () => {
   const sMap = statusMap(ar);
   const st = sMap[project.status] || sMap.PLANNED;
 
-  const TABS = [
-    { key: 'details',       label: ar ? 'التفاصيل'       : 'Détails' },
-    { key: 'technicalCard', label: ar ? 'البطاقة التقنية' : 'Fiche Technique' },
-  ];
-
-  return (
-    <div className="p-4 space-y-5 max-w-4xl mx-auto" dir={ar ? 'rtl' : 'ltr'}>
-
+  const header = (
+    <>
       {/* Back + actions bar */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <Link to="/coop/projects" className="flex items-center gap-2 text-sm text-gray-500 hover:text-teal-600 transition-colors">
@@ -232,22 +227,10 @@ export const CoopProjectDetailPage: React.FC = () => {
           </div>
         )}
       </div>
+    </>
+  );
 
-      {/* Tabs */}
-      <div className="flex gap-1 border-b border-gray-200 dark:border-gray-700 overflow-x-auto">
-        {TABS.map(tab => (
-          <button
-            key={tab.key}
-            onClick={() => setActiveTab(tab.key)}
-            className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px whitespace-nowrap ${activeTab === tab.key ? 'border-teal-600 text-teal-600' : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {/* ── DETAILS TAB ───────────────────────────────────────────────────── */}
-      {activeTab === 'details' && (
+  const details = (
         <div className="space-y-4">
           {[
             { icon: <Target size={16} />, title: ar ? 'الهدف العام' : 'Objectif général', content: project.generalGoal, color: 'text-teal-500' },
@@ -271,10 +254,9 @@ export const CoopProjectDetailPage: React.FC = () => {
             </div>
           )}
         </div>
-      )}
+  );
 
-      {/* ── TECHNICAL CARD TAB ───────────────────────────────────────────── */}
-      {activeTab === 'technicalCard' && (
+  const technicalCard = (
         <div className="space-y-5" dir="rtl">
 
           {/* Actions bar */}
@@ -433,7 +415,11 @@ export const CoopProjectDetailPage: React.FC = () => {
             </button>
           </div>
         </div>
-      )}
+  );
+
+  return (
+    <div className="p-4 space-y-5 max-w-4xl mx-auto" dir={ar ? 'rtl' : 'ltr'}>
+      <ProjectDetailPage coop={{ header, details, technicalCard, version, onChange: load }} />
 
       {/* Edit Modal */}
       {editModal && (

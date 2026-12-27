@@ -439,7 +439,7 @@ export const CoopVentesPage: React.FC = () => {
                   </select>
                 </div>
                 <div className="col-span-3">
-                  <input placeholder={ar ? 'وصف *' : 'Description *'} value={newItem.description} onChange={e => setNewItem(f => ({ ...f, description: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1.5 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-xs" />
+                  <input placeholder={ar ? 'العنوان *' : 'Intitulé *'} value={newItem.description} onChange={e => setNewItem(f => ({ ...f, description: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1.5 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-xs" />
                 </div>
                 <div className="col-span-2">
                   <input type="number" placeholder={ar ? 'كمية' : 'Qté'} value={newItem.quantity} onChange={e => setNewItem(f => ({ ...f, quantity: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1.5 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-xs" />
