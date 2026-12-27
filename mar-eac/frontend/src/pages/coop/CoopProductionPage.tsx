@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Factory, Plus, Edit2, Trash2, X, AlertCircle, Package, CheckCircle, Clock, PlayCircle, Warehouse, Info, Search } from 'lucide-react';
+import { Factory, Plus, Edit2, Trash2, X, AlertCircle, Package, CheckCircle, Clock, PlayCircle, Warehouse, Info, Search, ShieldAlert } from 'lucide-react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { coopApi } from '../../lib/api';
@@ -16,11 +16,16 @@ interface ProductionInput {
   quantity: number;
   unit: string;
   unitPrice?: number;
+  quality?: string;
   product?: { name: string }
+}
+interface ProductionRisk {
+  type: string; level: string; description?: string; support: string[]; action?: string;
 }
 interface CoopProduction {
   id: string; batchNumber: string; productId?: string; productName: string;
   status: string; plannedQty: number; actualQty?: number; productionCost: number;
+  sector?: string; campaign?: string; year?: number; quality?: string; risks?: ProductionRisk[];
   startDate?: string; endDate?: string; notes?: string;
   product?: { name: string; unit: string };
   inputs: ProductionInput[];
@@ -29,6 +34,50 @@ interface StockMovement {
   id: string; productId: string; type: string; quantity: number; unitPrice?: number;
   reference?: string; notes?: string; date: string;
 }
+
+// ── Agricultural campaign, sectors, quality, risks ────────────────────────────
+
+type Option = { k: string; fr: string; ar: string };
+const SECTORS = [
+  { fr: 'Oléicole (olivier)', ar: 'الزيتون' }, { fr: 'Apicole (miel)', ar: 'تربية النحل (العسل)' },
+  { fr: 'Céréales', ar: 'الحبوب' }, { fr: 'Légumineuses', ar: 'القطاني' },
+  { fr: 'Maraîchage', ar: 'الخضروات' }, { fr: 'Arboriculture fruitière', ar: 'الأشجار المثمرة' },
+  { fr: 'Agrumes', ar: 'الحوامض' }, { fr: 'Palmier dattier', ar: 'النخيل (التمور)' },
+  { fr: 'Arganier', ar: 'الأركان' }, { fr: 'Safran', ar: 'الزعفران' },
+  { fr: 'Plantes aromatiques et médicinales', ar: 'النباتات العطرية والطبية' },
+  { fr: 'Laitière', ar: 'الحليب' }, { fr: 'Viandes rouges', ar: 'اللحوم الحمراء' }, { fr: 'Avicole', ar: 'الدواجن' },
+];
+const QUALITIES = [
+  { fr: 'Extra', ar: 'ممتازة' }, { fr: '1ère qualité', ar: 'جودة أولى' },
+  { fr: '2ème qualité', ar: 'جودة ثانية' }, { fr: 'Biologique', ar: 'بيولوجية' }, { fr: 'Labellisée (IGP, AOP…)', ar: 'علامة مميزة (IGP، AOP...)' },
+];
+const RISK_TYPES: Option[] = [
+  { k: 'CLIMATE', fr: 'Climat (sécheresse, gel, grêle)', ar: 'المناخ (جفاف، صقيع، برد)' },
+  { k: 'WATER', fr: "Manque d'eau", ar: 'نقص الماء' },
+  { k: 'PESTS', fr: 'Maladies et ravageurs', ar: 'الأمراض والآفات' },
+  { k: 'QUALITY', fr: 'Baisse de qualité', ar: 'تراجع الجودة' },
+  { k: 'MARKET', fr: 'Marché et prix', ar: 'السوق والأسعار' },
+  { k: 'FINANCIAL', fr: 'Financement', ar: 'التمويل' },
+  { k: 'LABOR', fr: "Main-d'œuvre", ar: 'اليد العاملة' },
+  { k: 'OTHER', fr: 'Autre', ar: 'أخرى' },
+];
+const RISK_LEVELS: Option[] = [
+  { k: 'LOW', fr: 'Faible', ar: 'ضعيف' }, { k: 'MEDIUM', fr: 'Moyen', ar: 'متوسط' }, { k: 'HIGH', fr: 'Élevé', ar: 'مرتفع' },
+];
+const RISK_SUPPORT: Option[] = [
+  { k: 'ACCOMPAGNEMENT', fr: 'Accompagnement', ar: 'مواكبة' }, { k: 'INFORMATION', fr: 'Information', ar: 'معلومات' },
+  { k: 'ASSISTANCE', fr: 'Assistance', ar: 'مساعدة' }, { k: 'ORIENTATION', fr: 'Orientation', ar: 'توجيه' },
+];
+const RISK_CLS: Record<string, string> = {
+  LOW: 'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-300',
+  MEDIUM: 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-300',
+  HIGH: 'bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-300',
+};
+const optLabel = (opts: Option[], k: string, ar: boolean) => { const o = opts.find(x => x.k === k); return o ? (ar ? o.ar : o.fr) : k; };
+
+// The Moroccan agricultural campaign runs from September to August.
+const campaignOf = (d: Date) => { const y = d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1; return `${y}/${y + 1}`; };
+const campaignYears = (c: string) => c.split('/').map(Number);
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -80,13 +129,25 @@ export const CoopProductionPage: React.FC = () => {
   const [editItem, setEditItem]         = useState<CoopProduction | null>(null);
   const [filterStatus, setFilterStatus] = useState('ALL');
 
-  type InputRow = { description: string; productId: string; quantity: string; unit: string; unitPrice: string };
+  type InputRow = { description: string; productId: string; quantity: string; unit: string; unitPrice: string; quality: string };
+  type RiskRow = { type: string; level: string; description: string; support: string[]; action: string };
 
-  const [form, setForm] = useState({
+  const emptyForm = () => ({
     productId: '', productName: '', plannedQty: '', productionCost: '',
+    sector: '', campaign: campaignOf(new Date()), year: String(new Date().getFullYear()), quality: '',
     startDate: '', endDate: '', notes: '',
     inputs: [] as InputRow[],
+    risks: [] as RiskRow[],
   });
+  const [form, setForm] = useState(emptyForm);
+  const [filterCampaign, setFilterCampaign] = useState('ALL');
+
+  const setCampaign = (campaign: string) => setForm(f => {
+    const years = campaign ? campaignYears(campaign) : [];
+    return { ...f, campaign, year: !campaign ? '' : years.includes(Number(f.year)) ? f.year : String(years[0]) };
+  });
+  const updateRisk = (i: number, patch: Partial<RiskRow>) =>
+    setForm(f => ({ ...f, risks: f.risks.map((r, j) => (j === i ? { ...r, ...patch } : r)) }));
 
   // Auto-calculate production cost from inputs
   const calcInputsTotal = (inputs: InputRow[]) =>
@@ -94,6 +155,9 @@ export const CoopProductionPage: React.FC = () => {
 
   const inputsAutoTotal = calcInputsTotal(form.inputs);
   const costIsAuto = inputsAutoTotal > 0;
+  // Once completed, the batch's unit cost is based on what was really produced
+  const formQty = editItem?.actualQty ?? (parseFloat(form.plannedQty) || 0);
+  const formUnitCost = formQty > 0 ? (costIsAuto ? inputsAutoTotal : parseFloat(form.productionCost) || 0) / formQty : 0;
 
   // Sync cost when inputs change
   const updateInputs = (inputs: InputRow[]) => {
@@ -125,6 +189,7 @@ export const CoopProductionPage: React.FC = () => {
   }, [products]);
 
   const openModal = (p?: CoopProduction) => {
+    setError('');
     if (p) {
       setEditItem(p);
       setForm({
@@ -132,14 +197,16 @@ export const CoopProductionPage: React.FC = () => {
         plannedQty: String(p.plannedQty), productionCost: String(p.productionCost),
         startDate: p.startDate?.slice(0, 10) || '', endDate: p.endDate?.slice(0, 10) || '',
         notes: p.notes || '',
+        sector: p.sector || '', campaign: p.campaign || '', year: p.year ? String(p.year) : '', quality: p.quality || '',
+        risks: (p.risks || []).map(r => ({ type: r.type, level: r.level, description: r.description || '', support: r.support || [], action: r.action || '' })),
         inputs: p.inputs.map(i => ({
           description: i.description, productId: i.productId || '',
-          quantity: String(i.quantity), unit: i.unit, unitPrice: String(i.unitPrice || 0),
+          quantity: String(i.quantity), unit: i.unit, unitPrice: String(i.unitPrice || 0), quality: i.quality || '',
         })),
       });
     } else {
       setEditItem(null);
-      setForm({ productId: '', productName: '', plannedQty: '', productionCost: '', startDate: '', endDate: '', notes: '', inputs: [] });
+      setForm(emptyForm());
     }
     setModal(true);
   };
@@ -150,7 +217,7 @@ export const CoopProductionPage: React.FC = () => {
       if (editItem) await coopApi.updateProduction(editItem.id, payload);
       else await coopApi.createProduction(payload);
       setModal(false); load();
-    } catch (e: any) { setError(e.response?.data?.message || 'Erreur'); }
+    } catch (e: any) { setError((ar && e.response?.data?.messageAr) || e.response?.data?.message || 'Erreur'); }
   };
 
   const updateStatus = async (id: string, status: string, actualQty?: string) => {
@@ -185,10 +252,19 @@ export const CoopProductionPage: React.FC = () => {
     } catch (e: any) { setError(e.response?.data?.message || 'Erreur'); }
   };
 
-  const filtered = filterStatus === 'ALL' ? productions : productions.filter(p => p.status === filterStatus);
-  const countByStatus = (s: string) => productions.filter(p => p.status === s).length;
-  const totalCost = productions.filter(p => p.status === 'COMPLETED').reduce((a, p) => a + p.productionCost, 0);
-  const totalProduced = productions.filter(p => p.status === 'COMPLETED').reduce((a, p) => a + (p.actualQty ?? p.plannedQty), 0);
+  // The campaign filter applies to the KPIs, the list and the summary
+  const inCampaign = filterCampaign === 'ALL' ? productions : productions.filter(p => p.campaign === filterCampaign);
+  const usedCampaigns = [...new Set(productions.map(p => p.campaign).filter((c): c is string => !!c))].sort().reverse();
+  const currentStart = campaignYears(campaignOf(new Date()))[0];
+  const campaignOptions = [...new Set([
+    ...[1, 0, -1, -2, -3, -4].map(n => `${currentStart + n}/${currentStart + n + 1}`),
+    ...usedCampaigns, ...(form.campaign ? [form.campaign] : []),
+  ])].sort().reverse();
+
+  const filtered = filterStatus === 'ALL' ? inCampaign : inCampaign.filter(p => p.status === filterStatus);
+  const countByStatus = (s: string) => inCampaign.filter(p => p.status === s).length;
+  const totalCost = inCampaign.filter(p => p.status === 'COMPLETED').reduce((a, p) => a + p.productionCost, 0);
+  const totalProduced = inCampaign.filter(p => p.status === 'COMPLETED').reduce((a, p) => a + (p.actualQty ?? p.plannedQty), 0);
 
   const inputField = 'w-full border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1.5 text-xs bg-white dark:bg-gray-700 text-gray-900 dark:text-white';
   const field = 'w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm';
@@ -244,7 +320,17 @@ export const CoopProductionPage: React.FC = () => {
         ))}
       </div>
 
-      {error && (
+      {usedCampaigns.length > 0 && (
+        <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 w-fit">
+          {ar ? 'الموسم الفلاحي' : 'Campagne agricole'}
+          <select value={filterCampaign} onChange={e => setFilterCampaign(e.target.value)} className={`${field} !w-auto`}>
+            <option value="ALL">{ar ? 'كل المواسم' : 'Toutes'}</option>
+            {usedCampaigns.map(c => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </label>
+      )}
+
+      {error && !modal && (
         <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-3 text-red-700 dark:text-red-400 text-sm flex items-center gap-2">
           <AlertCircle size={16} />{error}
           <button onClick={() => setError('')} className="ms-auto"><X size={14} /></button>
@@ -277,6 +363,15 @@ export const CoopProductionPage: React.FC = () => {
                       <StatusBadge status={prod.status} ar={ar} />
                     </div>
 
+                    {(prod.sector || prod.campaign || prod.year || prod.quality) && (
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-500">
+                        {prod.sector && <span>{ar ? 'السلسلة:' : 'Filière:'} <strong className="text-gray-800 dark:text-gray-200">{prod.sector}</strong></span>}
+                        {prod.campaign && <span>{ar ? 'الموسم:' : 'Campagne:'} <strong className="text-gray-800 dark:text-gray-200">{prod.campaign}</strong></span>}
+                        {prod.year && <span>{ar ? 'السنة:' : 'Année:'} <strong className="text-gray-800 dark:text-gray-200">{prod.year}</strong></span>}
+                        {prod.quality && <span>{ar ? 'الجودة:' : 'Qualité:'} <strong className="text-gray-800 dark:text-gray-200">{prod.quality}</strong></span>}
+                      </div>
+                    )}
+
                     <div className="flex flex-wrap gap-4 text-sm">
                       <span className="text-gray-500">{ar ? 'مخطط:' : 'Prévu:'} <strong className="text-gray-800 dark:text-gray-200">{fmt(prod.plannedQty)} {prod.product?.unit || ''}</strong></span>
                       {prod.actualQty != null && <span className="text-gray-500">{ar ? 'فعلي:' : 'Réel:'} <strong className="text-emerald-600">{fmt(prod.actualQty)} {prod.product?.unit || ''}</strong></span>}
@@ -285,6 +380,9 @@ export const CoopProductionPage: React.FC = () => {
                           {ar ? 'التكلفة:' : 'Coût:'} <strong className="text-violet-600">{fmt(prod.productionCost)} MAD</strong>
                           {hasInputPrices && <span className="ms-1 text-xs text-gray-400">({ar ? 'محسوب' : 'calculé'})</span>}
                         </span>
+                      )}
+                      {prod.productionCost > 0 && (prod.actualQty ?? prod.plannedQty) > 0 && (
+                        <span className="text-gray-500">{ar ? 'تكلفة الوحدة:' : 'Coût unitaire:'} <strong className="text-violet-600">{fmt(prod.productionCost / (prod.actualQty ?? prod.plannedQty))} MAD{prod.product?.unit ? ` / ${prod.product.unit}` : ''}</strong></span>
                       )}
                       {prod.startDate && <span className="text-gray-400">{ar ? 'من' : 'Du'} {fmtDate(prod.startDate)}{prod.endDate ? ` ${ar ? 'إلى' : 'au'} ${fmtDate(prod.endDate)}` : ''}</span>}
                     </div>
@@ -305,7 +403,7 @@ export const CoopProductionPage: React.FC = () => {
                         <div className="flex flex-wrap gap-1.5">
                           {prod.inputs.map((inp, i) => (
                             <span key={i} className="text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 px-2 py-1 rounded-full">
-                              {inp.product?.name || inp.description} — {fmt(inp.quantity)} {inp.unit}
+                              {inp.product?.name || inp.description} — {fmt(inp.quantity)} {inp.unit}{inp.quality ? ` (${inp.quality})` : ''}
                               {(inp.unitPrice ?? 0) > 0 && <span className="text-violet-500 ms-1">× {fmt(inp.unitPrice!)} MAD</span>}
                             </span>
                           ))}
@@ -315,6 +413,19 @@ export const CoopProductionPage: React.FC = () => {
                             = {fmt(prod.inputs.reduce((s, i) => s + i.quantity * (i.unitPrice || 0), 0))} MAD
                           </div>
                         )}
+                      </div>
+                    )}
+
+                    {(prod.risks || []).length > 0 && (
+                      <div className="space-y-1.5 pt-1">
+                        <span className="text-xs text-gray-400 font-medium">{ar ? 'المخاطر:' : 'Risques:'}</span>
+                        {prod.risks!.map((r, i) => (
+                          <div key={i} className={`text-xs rounded-lg px-3 py-2 space-y-0.5 ${RISK_CLS[r.level] || RISK_CLS.MEDIUM}`}>
+                            <div><strong>{optLabel(RISK_TYPES, r.type, ar)}</strong> ({optLabel(RISK_LEVELS, r.level, ar)}){r.description ? `: ${r.description}` : ''}</div>
+                            {r.support.length > 0 && <div>{ar ? 'الدعم المطلوب:' : 'Besoin:'} {r.support.map(x => optLabel(RISK_SUPPORT, x, ar)).join(ar ? '، ' : ', ')}</div>}
+                            {r.action && <div>{ar ? 'التحسين المقترح:' : 'Amélioration:'} {r.action}</div>}
+                          </div>
+                        ))}
                       </div>
                     )}
 
@@ -353,7 +464,7 @@ export const CoopProductionPage: React.FC = () => {
       {/* Summary bar */}
       {productions.length > 0 && (
         <Card className="flex flex-wrap gap-6">
-          <div><div className="text-xs text-gray-400 mb-0.5">{ar ? 'إجمالي الدورات' : 'Total productions'}</div><div className="font-bold text-gray-900 dark:text-white">{productions.length}</div></div>
+          <div><div className="text-xs text-gray-400 mb-0.5">{ar ? 'إجمالي الدورات' : 'Total productions'}</div><div className="font-bold text-gray-900 dark:text-white">{inCampaign.length}</div></div>
           <div><div className="text-xs text-gray-400 mb-0.5">{ar ? 'الكمية المنتجة' : 'Quantité produite'}</div><div className="font-bold text-emerald-600">{fmt(totalProduced)}</div></div>
           <div><div className="text-xs text-gray-400 mb-0.5">{ar ? 'إجمالي التكاليف' : 'Coût total'}</div><div className="font-bold text-violet-600">{fmt(totalCost)} MAD</div></div>
         </Card>
@@ -658,6 +769,28 @@ export const CoopProductionPage: React.FC = () => {
           wide
         >
           <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className={label}>{ar ? 'سلسلة الإنتاج' : 'Filière'}</label>
+                <input list="coop-sectors" value={form.sector} onChange={e => setForm(f => ({ ...f, sector: e.target.value }))} placeholder={ar ? 'اختر أو اكتب' : 'Choisir ou saisir'} className={field} />
+                <datalist id="coop-sectors">{SECTORS.map(s => <option key={s.fr} value={ar ? s.ar : s.fr} />)}</datalist>
+              </div>
+              <div>
+                <label className={label}>{ar ? 'الموسم الفلاحي' : 'Campagne agricole'}</label>
+                <select value={form.campaign} onChange={e => setCampaign(e.target.value)} className={field}>
+                  <option value="">{ar ? '-- غير محدد --' : '-- Non précisée --'}</option>
+                  {campaignOptions.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className={label}>{ar ? 'السنة' : 'Année'}</label>
+                <select value={form.year} disabled={!form.campaign} onChange={e => setForm(f => ({ ...f, year: e.target.value }))} className={`${field} disabled:opacity-50`}>
+                  {(!form.campaign || !form.year) && <option value="">—</option>}
+                  {form.campaign && campaignYears(form.campaign).map(y => <option key={y} value={y}>{y}</option>)}
+                </select>
+              </div>
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className={label}>{ar ? 'المنتج (من المخزون)' : 'Produit (du stock)'}</label>
@@ -702,6 +835,19 @@ export const CoopProductionPage: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
+                <label className={label}>{ar ? 'جودة المنتج' : 'Qualité du produit'}</label>
+                <input list="coop-qualities" value={form.quality} onChange={e => setForm(f => ({ ...f, quality: e.target.value }))} placeholder={ar ? 'اختر أو اكتب' : 'Choisir ou saisir'} className={field} />
+                <datalist id="coop-qualities">{QUALITIES.map(q => <option key={q.fr} value={ar ? q.ar : q.fr} />)}</datalist>
+              </div>
+              <div>
+                <label className={label}>{ar ? 'تكلفة الوحدة (MAD)' : 'Coût unitaire (MAD)'}</label>
+                <div className={`${field} !bg-gray-50 dark:!bg-gray-700/50`}>{formUnitCost > 0 ? fmt(formUnitCost) : '—'}</div>
+                <p className="text-xs text-gray-400 mt-0.5">{ar ? 'التكلفة ÷ الكمية، محسوبة تلقائياً' : 'Coût ÷ quantité, calculé automatiquement'}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
                 <label className={label}>{ar ? 'تاريخ البداية' : 'Date début'}</label>
                 <input type="date" value={form.startDate} onChange={e => setForm(f => ({ ...f, startDate: e.target.value }))} className={field} />
               </div>
@@ -715,7 +861,7 @@ export const CoopProductionPage: React.FC = () => {
             <div className="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
               <div className="flex items-center justify-between px-4 py-3 bg-gray-50 dark:bg-gray-700/50">
                 <span className="font-semibold text-sm text-gray-700 dark:text-gray-300">
-                  {ar ? 'المواد الأولية المستخدمة' : 'Matières premières utilisées'}
+                  {ar ? 'المدخلات (المواد الأولية)' : 'Intrants (matières premières)'}
                 </span>
                 <button
                   onClick={() => { setPickerSearch(''); setPickerOpen(true); }}
@@ -750,8 +896,17 @@ export const CoopProductionPage: React.FC = () => {
                           )}
                           <button onClick={() => updateInputs(form.inputs.filter((_, j) => j !== i))} className="p-1 text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg flex-shrink-0"><X size={14} /></button>
                         </div>
-                        {/* Row 2: qty + unit + price + total */}
-                        <div className="grid grid-cols-4 gap-2">
+                        {/* Row 2: quality + qty + unit + unit cost + total */}
+                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                          <div className="space-y-1 col-span-2 sm:col-span-1">
+                            <div className="text-[10px] font-semibold text-gray-400 uppercase">{ar ? 'الجودة' : 'Qualité'}</div>
+                            <input
+                              list="coop-qualities"
+                              value={inp.quality}
+                              onChange={e => { const next = [...form.inputs]; next[i] = { ...next[i], quality: e.target.value }; updateInputs(next); }}
+                              className={inputField}
+                            />
+                          </div>
                           <div className="space-y-1">
                             <div className="text-[10px] font-semibold text-gray-400 uppercase">{ar ? 'الكمية' : 'Quantité'}</div>
                             <input
@@ -771,7 +926,7 @@ export const CoopProductionPage: React.FC = () => {
                             />
                           </div>
                           <div className="space-y-1">
-                            <div className="text-[10px] font-semibold text-amber-500 uppercase">{ar ? 'السعر (MAD)' : 'Prix (MAD)'}</div>
+                            <div className="text-[10px] font-semibold text-amber-500 uppercase">{ar ? 'تكلفة الوحدة (MAD)' : 'Coût unitaire (MAD)'}</div>
                             <div className="relative">
                               <input
                                 type="number" min="0" placeholder="0.00"
@@ -802,11 +957,57 @@ export const CoopProductionPage: React.FC = () => {
               )}
             </div>
 
+            {/* Risks and support needed */}
+            <div className="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden">
+              <div className="flex items-center justify-between px-4 py-3 bg-gray-50 dark:bg-gray-700/50">
+                <span className="flex items-center gap-2 font-semibold text-sm text-gray-700 dark:text-gray-300">
+                  <ShieldAlert size={16} className="text-amber-500" />{ar ? 'المخاطر والمواكبة' : 'Risques et accompagnement'}
+                </span>
+                <button
+                  onClick={() => setForm(f => ({ ...f, risks: [...f.risks, { type: 'CLIMATE', level: 'MEDIUM', description: '', support: [], action: '' }] }))}
+                  className="flex items-center gap-1 px-2.5 py-1 text-xs bg-teal-600 text-white rounded-lg hover:bg-teal-700"
+                >
+                  <Plus size={12} />{ar ? 'إضافة خطر' : 'Ajouter un risque'}
+                </button>
+              </div>
+              {form.risks.length === 0 ? (
+                <div className="text-center py-6 px-4 text-gray-400 text-xs">{ar ? 'لا توجد مخاطر — أضف خطراً وحدد الدعم الذي تحتاجه' : 'Aucun risque — ajoutez-en un et précisez le soutien nécessaire'}</div>
+              ) : (
+                <div className="divide-y divide-gray-100 dark:divide-gray-700">
+                  {form.risks.map((r, i) => (
+                    <div key={i} className="px-4 py-3 space-y-2">
+                      <div className="flex items-center gap-2">
+                        <select aria-label={ar ? 'نوع الخطر' : 'Type de risque'} value={r.type} onChange={e => updateRisk(i, { type: e.target.value })} className={`${inputField} flex-1 min-w-0`}>
+                          {RISK_TYPES.map(o => <option key={o.k} value={o.k}>{ar ? o.ar : o.fr}</option>)}
+                        </select>
+                        <select aria-label={ar ? 'مستوى الخطر' : 'Niveau de risque'} value={r.level} onChange={e => updateRisk(i, { level: e.target.value })} className={`${inputField} !w-28`}>
+                          {RISK_LEVELS.map(o => <option key={o.k} value={o.k}>{ar ? o.ar : o.fr}</option>)}
+                        </select>
+                        <button aria-label={ar ? 'حذف' : 'Supprimer'} onClick={() => setForm(f => ({ ...f, risks: f.risks.filter((_, j) => j !== i) }))} className="p-1 text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg flex-shrink-0"><X size={14} /></button>
+                      </div>
+                      <input value={r.description} onChange={e => updateRisk(i, { description: e.target.value })} placeholder={ar ? 'وصف الخطر' : 'Description du risque'} className={inputField} />
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-gray-600 dark:text-gray-300">
+                        <span className="font-medium">{ar ? 'الدعم المطلوب:' : 'Besoin de:'}</span>
+                        {RISK_SUPPORT.map(o => (
+                          <label key={o.k} className="flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" className="accent-teal-600" checked={r.support.includes(o.k)} onChange={e => updateRisk(i, { support: e.target.checked ? [...r.support, o.k] : r.support.filter(x => x !== o.k) })} />
+                            {ar ? o.ar : o.fr}
+                          </label>
+                        ))}
+                      </div>
+                      <input value={r.action} onChange={e => updateRisk(i, { action: e.target.value })} placeholder={ar ? 'التحسين المقترح' : 'Amélioration proposée'} className={inputField} />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
             <div>
               <label className={label}>{ar ? 'ملاحظات' : 'Notes'}</label>
               <textarea value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} rows={2} className={field} />
             </div>
 
+            {error && <p role="alert" className="flex items-center gap-2 text-sm text-red-600 dark:text-red-400"><AlertCircle size={16} />{error}</p>}
             <button onClick={save} className="w-full py-2.5 bg-teal-600 text-white rounded-xl font-medium text-sm hover:bg-teal-700 transition-colors">
               {ar ? 'حفظ' : 'Enregistrer'}
             </button>
@@ -909,7 +1110,7 @@ export const CoopProductionPage: React.FC = () => {
                         key={p.id}
                         onClick={() => {
                           if (!alreadyAdded) {
-                            updateInputs([...form.inputs, { description: p.name, productId: p.id, quantity: '1', unit: p.unit, unitPrice: '' }]);
+                            updateInputs([...form.inputs, { description: p.name, productId: p.id, quantity: '1', unit: p.unit, unitPrice: '', quality: '' }]);
                           }
                           setPickerOpen(false);
                         }}
@@ -937,7 +1138,7 @@ export const CoopProductionPage: React.FC = () => {
             <div className="p-3 border-t border-gray-100 dark:border-gray-700">
               <button
                 onClick={() => {
-                  updateInputs([...form.inputs, { description: pickerSearch, productId: '', quantity: '1', unit: 'kg', unitPrice: '' }]);
+                  updateInputs([...form.inputs, { description: pickerSearch, productId: '', quantity: '1', unit: 'kg', unitPrice: '', quality: '' }]);
                   setPickerOpen(false);
                 }}
                 className="w-full flex items-center gap-2 p-2.5 rounded-xl border border-dashed border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 hover:border-teal-400 hover:text-teal-600 text-sm transition-colors"

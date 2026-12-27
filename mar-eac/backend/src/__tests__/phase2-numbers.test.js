@@ -90,6 +90,38 @@ describe('Coop stock', () => {
     expect(await stockOf(A, raw.id)).toBe(100);
   });
 
+  it('production: keeps sector, campaign, quality and risks through a status change', async () => {
+    const A = await coopOrg();
+    const send = (body) => request(app).post('/api/coop/productions').set(A.h).send({ productName: 'زيت', plannedQty: 10, ...body });
+    const risk = { type: 'WATER', level: 'HIGH', description: 'جفاف', support: ['ASSISTANCE', 'ORIENTATION'], action: 'ري بالتنقيط' };
+    const created = await send({
+      sector: 'Oléicole', campaign: '2026/2027', year: '2026', quality: 'Extra', risks: [risk],
+      inputs: [{ description: 'زيتون', quantity: 40, unitPrice: 2, quality: 'Bio' }],
+    });
+    expect(created.status).toBe(200);
+    const url = `/api/coop/productions/${created.body.id}`;
+    expect((await request(app).put(url).set(A.h).send({ status: 'IN_PROGRESS' })).status).toBe(200);
+    const [p] = (await request(app).get('/api/coop/productions').set(A.h)).body;
+    expect(p).toMatchObject({ status: 'IN_PROGRESS', sector: 'Oléicole', campaign: '2026/2027', year: 2026, quality: 'Extra', risks: [risk] });
+    expect(p.inputs[0].quality).toBe('Bio');
+
+    expect((await request(app).put(url).set(A.h).send({ year: 2030 })).status).toBe(400); // checked against the saved campaign
+    expect((await request(app).put(url).set(A.h).send({ campaign: '', year: '', risks: [] })).body).toMatchObject({ campaign: null, year: null, risks: [] });
+    expect((await send({ campaign: '2026/2028' })).status).toBe(400);
+    expect((await send({ risks: [{ type: 'NOPE' }] })).status).toBe(400);
+  });
+
+  it('production: batches saved before the campaign fields existed still load and complete', async () => {
+    const A = await coopOrg();
+    await prisma.$runCommandRaw({ insert: 'CoopProduction', documents: [{
+      organizationId: { $oid: A.org.id }, batchNumber: 'PROD-OLD', productName: 'قديم', status: 'PLANNED', plannedQty: 5, productionCost: 10,
+      createdAt: { $date: '2025-01-01T00:00:00Z' }, updatedAt: { $date: '2025-01-01T00:00:00Z' },
+    }] });
+    const [old] = (await request(app).get('/api/coop/productions').set(A.h)).body;
+    expect(old).toMatchObject({ campaign: null, risks: [] });
+    expect((await request(app).put(`/api/coop/productions/${old.id}`).set(A.h).send({ status: 'COMPLETED', actualQty: 5 })).status).toBe(200);
+  });
+
   it('dashboard revenue includes completed sales and paid invoices', async () => {
     const A = await coopOrg();
     const s = (await request(app).post('/api/coop/sales').set(A.h).send({ clientName: 'c', items: [{ description: 'a', quantity: 1, unitPrice: 100 }] })).body;

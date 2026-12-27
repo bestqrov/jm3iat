@@ -1380,6 +1380,11 @@ model CoopProduction {
   plannedQty     Float    @default(0)
   actualQty      Float?
   productionCost Float    @default(0)
+  sector         String?  // filière (oléicole, apicole…)
+  campaign       String?  // campagne agricole "2026/2027" (septembre → août)
+  year           Int?     // one of the two calendar years of the campaign
+  quality        String?
+  risks          CoopProductionRisk[]
   startDate      DateTime?
   endDate        DateTime?
   notes          String?
@@ -1391,6 +1396,15 @@ model CoopProduction {
   inputs       CoopProductionInput[]
 }
 
+// Embedded in CoopProduction
+type CoopProductionRisk {
+  type        String   // CLIMATE | WATER | PESTS | QUALITY | MARKET | FINANCIAL | LABOR | OTHER
+  level       String   @default("MEDIUM") // LOW | MEDIUM | HIGH
+  description String?
+  support     String[] // ACCOMPAGNEMENT | INFORMATION | ASSISTANCE | ORIENTATION
+  action      String?  // improvement planned
+}
+
 model CoopProductionInput {
   id           String  @id @default(auto()) @map("_id") @db.ObjectId
   productionId String  @db.ObjectId
@@ -1399,6 +1413,7 @@ model CoopProductionInput {
   quantity     Float
   unit         String  @default("unité")
   unitPrice    Float?  @default(0)
+  quality      String?
 
   production CoopProduction    @relation(fields: [productionId], references: [id], onDelete: Cascade)
   product    CoopStockProduct? @relation(fields: [productId], references: [id], onDelete: NoAction, onUpdate: NoAction)
