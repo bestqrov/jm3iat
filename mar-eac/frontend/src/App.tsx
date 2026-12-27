@@ -32,6 +32,7 @@ import { SportsPage } from './pages/sports/SportsPage';
 import { CoopPage } from './pages/coop/CoopPage';
 import { CoopCreationPage } from './pages/coop/CoopCreationPage';
 import { CoopProductionPage } from './pages/coop/CoopProductionPage';
+import { CoopStockPage } from './pages/coop/CoopStockPage';
 import { CoopVentesPage } from './pages/coop/CoopVentesPage';
 import { CoopBoardPage } from './pages/coop/CoopBoardPage';
 import { CoopProjectsPage } from './pages/coop/CoopProjectsPage';
@@ -105,6 +106,7 @@ const App: React.FC = () => {
                 <Route path="/coop-creation"   element={<WaterReaderRoute><CoopCreationPage /></WaterReaderRoute>} />
                 <Route path="/coop"            element={<WaterReaderRoute><CoopPage /></WaterReaderRoute>} />
                 <Route path="/coop/production" element={<WaterReaderRoute><CoopProductionPage /></WaterReaderRoute>} />
+                <Route path="/coop/stock"      element={<WaterReaderRoute><CoopStockPage /></WaterReaderRoute>} />
                 <Route path="/coop/ventes"     element={<WaterReaderRoute><CoopVentesPage /></WaterReaderRoute>} />
                 <Route path="/coop/board"      element={<WaterReaderRoute><CoopBoardPage /></WaterReaderRoute>} />
                 <Route path="/coop/projects"    element={<WaterReaderRoute><CoopProjectsPage /></WaterReaderRoute>} />

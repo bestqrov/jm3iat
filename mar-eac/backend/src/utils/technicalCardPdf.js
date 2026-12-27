@@ -1,7 +1,7 @@
 const PDFDocument    = require('pdfkit');
 const path           = require('path');
 const fs             = require('fs');
-const arabicReshaper = require('arabic-reshaper');
+const { arabicPdfText: ar } = require('./arabicPdfText');
 
 const FONT_DIR = path.join(__dirname, '../assets/fonts');
 
@@ -13,51 +13,15 @@ const FONTS = {
   accent:  path.join(FONT_DIR, 'Line.ttf'),             // sub-headers accent
 };
 
-// ── Arabic text processor ─────────────────────────────────────────────────
-// Handles: Arabic letter shaping + proper RTL word/segment ordering
-// Segments are split into Arabic runs vs Latin/numeric runs, then reversed
-// Mirror map for bracket/parenthesis characters in RTL context
-const MIRROR = { '(': ')', ')': '(', '[': ']', ']': '[', '{': '}', '}': '{', '<': '>', '>': '<' };
-
-const ar = (text) => {
-  if (!text) return '';
-  const input = String(text);
-
-  // Shape Arabic letters so they connect properly
-  const shaped = arabicReshaper.convertArabic(input);
-
-  // Split into runs: Arabic vs non-Arabic (numbers, Latin, punctuation)
-  const runs = [];
-  let buf = '';
-  let mode = null; // 'ar' | 'other'
-
-  for (const ch of shaped) {
-    const isArChar = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿‌‍]/.test(ch);
-    const m = isArChar ? 'ar' : 'other';
-    if (m !== mode) {
-      if (buf) runs.push({ text: buf, ar: mode === 'ar' });
-      buf = ch;
-      mode = m;
-    } else {
-      buf += ch;
-    }
-  }
-  if (buf) runs.push({ text: buf, ar: mode === 'ar' });
-
-  // Reverse the run order for RTL display
-  runs.reverse();
-
-  // Mirror brackets/parentheses so they face the correct direction after reversal
-  return runs.map(r => r.text.split('').map(ch => MIRROR[ch] ?? ch).join('')).join('');
-};
-
 const fmtDate = (d) => {
   if (!d) return '';
   try { return new Date(d).toLocaleDateString('ar-MA'); } catch { return ''; }
 };
 
 // ── PDF generator ─────────────────────────────────────────────────────────
-const generateTechnicalCardPdf = (project, org, res) => {
+const generateTechnicalCardPdf = (project, org, res, { coop = false } = {}) => {
+  // Cooperatives use the same card, worded for a cooperative
+  const orgWord = (label) => coop ? label.replace(/الجمعية/g, 'التعاونية') : label;
   const doc = new PDFDocument({ size: 'A4', margin: 0, info: { Title: `بطاقة تقنية — ${project.title}` } });
 
   res.setHeader('Content-Type', 'application/pdf');
@@ -167,8 +131,8 @@ const generateTechnicalCardPdf = (project, org, res) => {
   // SECTION 1 — معلومات خاصة بالجمعية
   // ══════════════════════════════════════════════════════════════════════════
 
-  y = sectionRow('معلومات خاصة بالجمعية', y, 24);
-  y = subRow('تقديم الجمعية', y, 19);
+  y = sectionRow(orgWord('معلومات خاصة بالجمعية'), y, 24);
+  y = subRow(orgWord('تقديم الجمعية'), y, 19);
 
   const presidentName   = tc.presidentName || '';
   const mandateDuration = org?.mandateDuration ? `${org.mandateDuration} سنوات` : (tc.mandateDuration || '');
@@ -182,7 +146,7 @@ const generateTechnicalCardPdf = (project, org, res) => {
     ['اسم رئيس(ة) الجمعية',            presidentName],
     ['مدة صالحية مكتب الجمعية',        mandateDuration],
     ['آخر تاريخ لتجديد مكتب الجمعية', lastRenewal],
-  ].forEach(([label, value]) => { y = dataRow(label, value, y, 23); });
+  ].forEach(([label, value]) => { y = dataRow(orgWord(label), value, y, 23); });
 
   y += 10;
 
@@ -308,7 +272,7 @@ const generateTechnicalCardPdf = (project, org, res) => {
   // ══════════════════════════════════════════════════════════════════════════
 
   doc.font(F_BOLD).fontSize(10.5).fillColor(DARK_GREEN);
-  doc.text(ar('امضـاء : رئيس )ة( الجمعية'), ML, y, {
+  doc.text(ar(orgWord('امضـاء : رئيس(ة) الجمعية')), ML, y, {
     width: CW * 0.45, align: 'right', lineBreak: false,
   });
 

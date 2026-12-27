@@ -5,7 +5,7 @@ import {
   Clock, AlertCircle, Circle, Pencil, Sparkles, FileDown, ChevronRight,
   FileText, Save, Loader2,
 } from 'lucide-react';
-import { projectsApi, fundingApi, requestsApi, documentsApi, milestonesApi, technicalCardApi } from '../../lib/api';
+import { projectsApi, fundingApi, requestsApi, documentsApi, milestonesApi, technicalCardApi, coopApi, coopProjectTools } from '../../lib/api';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useToast } from '../../hooks/useToast';
 import { Modal } from '../../components/ui/Modal';
@@ -22,10 +22,16 @@ const MS_STATUS_CONFIG: Record<string, { color: string; bg: string; icon: React.
   DELAYED:     { color: 'text-red-500',     bg: 'bg-red-50 dark:bg-red-900/20',      icon: <AlertCircle size={14} />,  label: { fr: 'Retardé',   ar: 'متأخر' } },
 };
 
-export const ProjectDetailPage: React.FC = () => {
+// The cooperative project page reuses this one with its own header, details and technical card.
+interface CoopParts { header: React.ReactNode; details: React.ReactNode; technicalCard: React.ReactNode; version: number; onChange: () => void; }
+
+export const ProjectDetailPage: React.FC<{ coop?: CoopParts }> = ({ coop }) => {
   const { id } = useParams<{ id: string }>();
   const { t, lang } = useLanguage();
   const { toast } = useToast();
+
+  const msApi = coop ? coopProjectTools.milestones : milestonesApi;
+  const moneyApi = coop ? coopProjectTools.funding : { ...fundingApi, deleteEntry: (_projectId: string, entryId: string) => fundingApi.deleteEntry(entryId) };
 
   const [project, setProject] = useState<any>(null);
   const [funding, setFunding] = useState<any>(null);
@@ -62,12 +68,12 @@ export const ProjectDetailPage: React.FC = () => {
     if (!id) return;
     try {
       const [p, f, r, d, m, tcRes] = await Promise.allSettled([
-        projectsApi.getById(id),
-        fundingApi.get(id),
+        coop ? coopApi.getCoopProject(id) : projectsApi.getById(id),
+        moneyApi.get(id),
         requestsApi.getAll(),
         documentsApi.getAll({ projectId: id }),
-        milestonesApi.getAll(id),
-        technicalCardApi.get(id),
+        msApi.getAll(id),
+        coop ? Promise.reject() : technicalCardApi.get(id), // the cooperative page loads its own card
       ]);
       if (p.status === 'fulfilled') setProject(p.value.data);
       if (f.status === 'fulfilled') setFunding(f.value.data);
@@ -78,14 +84,14 @@ export const ProjectDetailPage: React.FC = () => {
     } finally { setLoading(false); }
   };
 
-  useEffect(() => { load(); }, [id]);
+  useEffect(() => { load(); }, [id, coop?.version]);
 
   // ── Funding handlers ─────────────────────────────────────────────────────
   const handleAddFunding = async () => {
     if (!id || !fundingForm.amount) return;
     setSaving(true); setSaveError(null);
     try {
-      await fundingApi.addEntry(id, fundingForm);
+      await moneyApi.addEntry(id, fundingForm);
       setShowFundingModal(false);
       setFundingForm({ source: 'COMMUNE', amount: '', donor: '', notes: '' });
       load();
@@ -97,10 +103,33 @@ export const ProjectDetailPage: React.FC = () => {
     if (!id || !budgetForm.totalBudget) return;
     setSaving(true); setSaveError(null);
     try {
-      await fundingApi.updateBudget(id, parseFloat(budgetForm.totalBudget));
-      setShowBudgetModal(false); load();
+      await moneyApi.updateBudget(id, parseFloat(budgetForm.totalBudget));
+      setShowBudgetModal(false); load(); coop?.onChange();
     } catch (err: any) { setSaveError(err?.response?.data?.message || 'Erreur'); }
     finally { setSaving(false); }
+  };
+
+  // ── Requests and documents (cooperatives) ────────────────────────────────
+  const [requestForm, setRequestForm] = useState({ title: '', type: 'COMMUNE' });
+  const attach = async (action: () => Promise<unknown>) => {
+    setSaving(true);
+    try { await action(); await load(); return true; }
+    catch (e) { notifyError(e); return false; }
+    finally { setSaving(false); }
+  };
+  const handleAddRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (await attach(() => requestsApi.create({ ...requestForm, projectId: id }))) setRequestForm({ title: '', type: 'COMMUNE' });
+  };
+  const handleRequestStatus = (requestId: string, status: string) => attach(() => requestsApi.update(requestId, { status }));
+  const handleAddDocument = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file) attach(() => documentsApi.upload(file, { title: file.name, projectId: id }));
+  };
+  const handleDownload = async (doc: any) => {
+    try { downloadBlob(new Blob([(await documentsApi.download(doc.id)).data]), doc.filename || doc.title); }
+    catch (e) { notifyError(e); }
   };
 
   // ── Milestone handlers ────────────────────────────────────────────────────
@@ -126,9 +155,9 @@ export const ProjectDetailPage: React.FC = () => {
     setSaving(true);
     try {
       if (editingMilestone) {
-        await milestonesApi.update(id, editingMilestone.id, msForm);
+        await msApi.update(id, editingMilestone.id, msForm);
       } else {
-        await milestonesApi.create(id, msForm);
+        await msApi.create(id, msForm);
       }
       setShowMilestoneModal(false);
       load();
@@ -146,7 +175,7 @@ export const ProjectDetailPage: React.FC = () => {
     if (!confirmed) return;
     setGenerating(true);
     try {
-      const res = await milestonesApi.generatePlan(id);
+      const res = await msApi.generatePlan(id);
       setMilestones(res.data);
     } catch { toast({ type: 'error', message: lang === 'ar' ? 'خطأ في توليد الخطة' : 'Erreur lors de la génération' }); }
     finally { setGenerating(false); }
@@ -156,7 +185,7 @@ export const ProjectDetailPage: React.FC = () => {
     if (!id) return;
     setExporting(true);
     try {
-      const res = await milestonesApi.exportReport(id, lang);
+      const res = await msApi.exportReport(id, lang);
       const url = URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }));
       const a = document.createElement('a');
       a.href = url;
@@ -171,8 +200,8 @@ export const ProjectDetailPage: React.FC = () => {
     if (!deleteTarget || !id) return;
     setDeleting(true);
     try {
-      if (deleteTarget.type === 'funding') await fundingApi.deleteEntry(deleteTarget.id);
-      else await milestonesApi.delete(id, deleteTarget.id);
+      if (deleteTarget.type === 'funding') await moneyApi.deleteEntry(id, deleteTarget.id);
+      else await msApi.delete(id, deleteTarget.id);
       setDeleteTarget(null);
       load();
     } catch (e) { notifyError(e); } finally { setDeleting(false); }
@@ -180,15 +209,17 @@ export const ProjectDetailPage: React.FC = () => {
 
   const handleStatusChange = async (status: string) => {
     if (!id) return;
-    await projectsApi.update(id, { status });
-    load();
+    try {
+      await (coop ? coopApi.updateCoopProject(id, { status }) : projectsApi.update(id, { status }));
+      load(); coop?.onChange();
+    } catch (e) { notifyError(e); }
   };
 
   const handleMilestoneStatusCycle = async (ms: any) => {
     if (!id) return;
     const next: Record<string, string> = { PENDING: 'IN_PROGRESS', IN_PROGRESS: 'COMPLETED', COMPLETED: 'PENDING', DELAYED: 'IN_PROGRESS' };
     const actualDate = next[ms.status] === 'COMPLETED' ? new Date().toISOString().split('T')[0] : ms.actualDate?.split('T')[0] || '';
-    await milestonesApi.update(id, ms.id, { status: next[ms.status], actualDate });
+    await msApi.update(id, ms.id, { status: next[ms.status], actualDate });
     load();
   };
 
@@ -196,7 +227,7 @@ export const ProjectDetailPage: React.FC = () => {
   if (!project) return <div className="text-center py-16 text-gray-500">{t('common.noData')}</div>;
 
   const funded = funding?.fundedAmount || 0;
-  const total = funding?.totalBudget || 0;
+  const total = funding?.totalBudget || (coop && project.budget) || 0;
   const pct = total > 0 ? Math.min(100, (funded / total) * 100) : 0;
   const completedMs = milestones.filter((m) => m.status === 'COMPLETED').length;
   const msPct = milestones.length > 0 ? Math.round((completedMs / milestones.length) * 100) : 0;
@@ -244,13 +275,14 @@ export const ProjectDetailPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {coop?.header}
       {/* Back + header */}
       <div>
-        <Link to="/projects" className="flex items-center gap-2 text-sm text-gray-500 hover:text-primary-600 mb-4">
+        {!coop && <Link to="/projects" className="flex items-center gap-2 text-sm text-gray-500 hover:text-primary-600 mb-4">
           <ArrowLeft size={16} />{t('common.back')}
-        </Link>
-        <div className="flex items-start justify-between flex-wrap gap-3">
-          <div>
+        </Link>}
+        <div className={`flex items-start flex-wrap gap-3 ${coop ? 'justify-end' : 'justify-between'}`}>
+          {!coop && <div>
             <h2 className="page-title">{project.title}</h2>
             <div className="flex items-center gap-3 mt-1 flex-wrap">
               <span className="badge badge-blue">{t(`projects.types.${project.type}`)}</span>
@@ -259,7 +291,7 @@ export const ProjectDetailPage: React.FC = () => {
               {project.startDate && <span className="flex items-center gap-1 text-sm text-gray-500"><Calendar size={13} />{formatDate(project.startDate, lang)}</span>}
               {project.endDate && <span className="flex items-center gap-1 text-sm text-gray-500"><ChevronRight size={13} />{formatDate(project.endDate, lang)}</span>}
             </div>
-          </div>
+          </div>}
           <div className="flex gap-2 flex-wrap">
             <button onClick={handleExportReport} disabled={exporting}
               className="btn-secondary text-sm">
@@ -452,7 +484,8 @@ export const ProjectDetailPage: React.FC = () => {
       )}
 
       {/* ── DETAILS TAB ───────────────────────────────────────────────────── */}
-      {activeTab === 'details' && (
+      {coop && activeTab === 'details' && coop.details}
+      {!coop && activeTab === 'details' && (
         <div className="card p-5 space-y-4">
           {project.description && (
             <div>
@@ -523,6 +556,16 @@ export const ProjectDetailPage: React.FC = () => {
       {/* ── REQUESTS TAB ──────────────────────────────────────────────────── */}
       {activeTab === 'requests' && (
         <div className="card p-4">
+          {/* Cooperatives have no separate Requests and Documents menus: they add them here */}
+          {coop && (
+            <form onSubmit={handleAddRequest} className="flex flex-wrap gap-2 mb-4">
+              <input className="input flex-1 min-w-[180px]" aria-label={t('requests.requestTitle')} placeholder={t('requests.requestTitle')} value={requestForm.title} onChange={(e) => setRequestForm({ ...requestForm, title: e.target.value })} />
+              <select className="input !w-auto" aria-label={t('requests.type')} value={requestForm.type} onChange={(e) => setRequestForm({ ...requestForm, type: e.target.value })}>
+                {['COMMUNE', 'DONOR', 'MINISTRY', 'OTHER'].map((r) => <option key={r} value={r}>{t(`requests.types.${r}`)}</option>)}
+              </select>
+              <button type="submit" disabled={saving || !requestForm.title.trim()} className="btn-primary text-sm"><Plus size={14} />{t('requests.createRequest')}</button>
+            </form>
+          )}
           {requests.length === 0 ? (
             <p className="text-center text-gray-400 text-sm py-8">{lang === 'ar' ? 'لا توجد طلبات مرتبطة' : 'Aucune demande liée'}</p>
           ) : (
@@ -533,9 +576,13 @@ export const ProjectDetailPage: React.FC = () => {
                     <div className="font-medium text-gray-900 dark:text-white text-sm">{req.title}</div>
                     <div className="text-xs text-gray-500">{t(`requests.types.${req.type}`)} • {formatDate(req.createdAt, lang)}</div>
                   </div>
-                  <span className={`badge ${req.status === 'APPROVED' ? 'badge-green' : req.status === 'REJECTED' ? 'badge-red' : 'badge-yellow'}`}>
+                  {coop ? (
+                    <select className="input !w-auto text-xs" aria-label={t('requests.status')} value={req.status} onChange={(e) => handleRequestStatus(req.id, e.target.value)}>
+                      {['PENDING', 'APPROVED', 'REJECTED'].map((s) => <option key={s} value={s}>{t(`requests.statuses.${s}`)}</option>)}
+                    </select>
+                  ) : <span className={`badge ${req.status === 'APPROVED' ? 'badge-green' : req.status === 'REJECTED' ? 'badge-red' : 'badge-yellow'}`}>
                     {t(`requests.statuses.${req.status}`)}
-                  </span>
+                  </span>}
                 </div>
               ))}
             </div>
@@ -546,6 +593,12 @@ export const ProjectDetailPage: React.FC = () => {
       {/* ── DOCUMENTS TAB ─────────────────────────────────────────────────── */}
       {activeTab === 'documents' && (
         <div className="card p-4">
+          {coop && (
+            <label className={`btn-primary text-sm w-fit mb-4 cursor-pointer ${saving ? 'opacity-60 pointer-events-none' : ''}`}>
+              <Plus size={14} />{lang === 'ar' ? 'إضافة وثيقة' : 'Ajouter un document'}
+              <input type="file" className="sr-only" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.xlsx,.xls,.txt" onChange={handleAddDocument} />
+            </label>
+          )}
           {documents.length === 0 ? (
             <p className="text-center text-gray-400 text-sm py-8">{lang === 'ar' ? 'لا توجد وثائق مرتبطة' : 'Aucun document lié'}</p>
           ) : (
@@ -554,6 +607,7 @@ export const ProjectDetailPage: React.FC = () => {
                 <div key={doc.id} className="p-3 border border-gray-200 dark:border-gray-700 rounded-lg">
                   <div className="text-sm font-medium text-gray-900 dark:text-white">{doc.title}</div>
                   <div className="text-xs text-gray-500">{formatDate(doc.createdAt, lang)}</div>
+                  {coop && <button onClick={() => handleDownload(doc)} className="flex items-center gap-1 mt-1 text-xs text-primary-600 hover:underline"><FileDown size={12} />{lang === 'ar' ? 'تحميل' : 'Télécharger'}</button>}
                 </div>
               ))}
             </div>
@@ -562,7 +616,8 @@ export const ProjectDetailPage: React.FC = () => {
       )}
 
       {/* ── TECHNICAL CARD TAB ───────────────────────────────────────────── */}
-      {activeTab === 'technicalCard' && (
+      {coop && activeTab === 'technicalCard' && coop.technicalCard}
+      {!coop && activeTab === 'technicalCard' && (
         <div className="space-y-5" dir="rtl">
           {/* Actions bar */}
           <div className="flex items-center justify-between flex-wrap gap-3">
@@ -587,9 +642,9 @@ export const ProjectDetailPage: React.FC = () => {
           {/* ── SECTION 1: معلومات الجمعية (auto from profile + overrides) ── */}
           <div className="card p-5 space-y-4" dir="rtl">
             <h4 className="font-bold text-sm text-gray-700 dark:text-gray-300 border-b pb-2 border-gray-200 dark:border-gray-700 text-right">
-              📋 معلومات خاصة بالجمعية
+              📋 معلومات خاصة {coop ? 'بالتعاونية' : 'بالجمعية'}
             </h4>
-            <p className="text-xs text-gray-500 text-right">البيانات التالية تُجلب تلقائياً من ملف الجمعية. يمكنك تجاوز بعضها هنا إن لزم.</p>
+            <p className="text-xs text-gray-500 text-right">البيانات التالية تُجلب تلقائياً من ملف {coop ? 'التعاونية' : 'الجمعية'}. يمكنك تجاوز بعضها هنا إن لزم.</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1 text-right">الحي / الدوار (ب)</label>
@@ -607,7 +662,7 @@ export const ProjectDetailPage: React.FC = () => {
                   placeholder="تجاوز اسم الإقليم..." className="input w-full text-right" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1 text-right">اسم رئيس(ة) الجمعية</label>
+                <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1 text-right">اسم رئيس(ة) {coop ? 'التعاونية' : 'الجمعية'}</label>
                 <input value={tc.presidentName || ''} onChange={e => setTc((p: any) => ({ ...p, presidentName: e.target.value }))}
                   placeholder="اسم الرئيس/ة..." className="input w-full text-right" />
               </div>

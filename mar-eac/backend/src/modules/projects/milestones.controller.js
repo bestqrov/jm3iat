@@ -75,6 +75,22 @@ const PLAN_TEMPLATES = {
     { title: 'Récolte et évaluation / الحصاد والتقييم', pct: 0.88 },
     { title: 'Rapport et capitalisation / التقرير والتوثيق', pct: 1.0 },
   ],
+  PARTENARIAT: [
+    { title: 'Identification du partenaire / تحديد الشريك', pct: 0.10 },
+    { title: 'Négociation de la convention / التفاوض حول الاتفاقية', pct: 0.25 },
+    { title: 'Signature de la convention / توقيع الاتفاقية', pct: 0.35 },
+    { title: 'Réalisation des engagements / تنفيذ الالتزامات', pct: 0.70 },
+    { title: 'Suivi et évaluation / المتابعة والتقييم', pct: 0.88 },
+    { title: 'Bilan du partenariat / حصيلة الشراكة', pct: 1.0 },
+  ],
+  FINANCEMENT: [
+    { title: 'Étude de faisabilité / دراسة الجدوى', pct: 0.12 },
+    { title: 'Préparation du dossier de financement / إعداد ملف التمويل', pct: 0.25 },
+    { title: 'Dépôt de la demande / إيداع الطلب', pct: 0.35 },
+    { title: 'Accord et déblocage des fonds / الموافقة وصرف الأموال', pct: 0.50 },
+    { title: 'Utilisation des fonds / استعمال الأموال', pct: 0.85 },
+    { title: 'Rapport financier et clôture / التقرير المالي والإغلاق', pct: 1.0 },
+  ],
   OTHER: [
     { title: 'Lancement et cadrage / الانطلاق والإطار', pct: 0.08 },
     { title: 'Planification détaillée / التخطيط التفصيلي', pct: 0.18 },

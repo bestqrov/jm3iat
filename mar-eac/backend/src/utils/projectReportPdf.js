@@ -1,7 +1,7 @@
 const PDFDocument = require('pdfkit');
 const path = require('path');
 const fs = require('fs');
-const arabicReshaper = require('arabic-reshaper');
+const { arabicPdfText: reshape } = require('./arabicPdfText');
 
 // ── Fonts ─────────────────────────────────────────────────────────────────────
 const FONT_AR      = path.join(__dirname, '../assets/fonts/Amiri-Regular.ttf');
@@ -30,12 +30,14 @@ const STATUS_COLOR = {
   IN_PROGRESS: C.amber,
   COMPLETED:   C.green,
   CANCELLED:   C.red,
+  SUSPENDED:   C.red,
 };
 const STATUS_LABEL = {
   PLANNED:     { fr: 'Planifié',    ar: 'مُخطَّط' },
   IN_PROGRESS: { fr: 'En cours',    ar: 'جاري التنفيذ' },
   COMPLETED:   { fr: 'Terminé',     ar: 'مكتمل' },
   CANCELLED:   { fr: 'Annulé',      ar: 'ملغى' },
+  SUSPENDED:   { fr: 'Suspendu',    ar: 'موقوف' },
 };
 const MS_STATUS_LABEL = {
   PENDING:     { fr: 'En attente',  ar: 'قيد الانتظار' },
@@ -60,6 +62,9 @@ const TYPE_LABEL = {
   ENVIRONMENT:       { fr: 'Environnement',          ar: 'البيئة' },
   AGRICULTURE:       { fr: 'Agriculture',            ar: 'الفلاحة' },
   INFRASTRUCTURE:    { fr: 'Infrastructure',         ar: 'البنية التحتية' },
+  INTERNE:           { fr: 'Projet interne',         ar: 'مشروع داخلي' },
+  PARTENARIAT:       { fr: 'Partenariat',            ar: 'شراكة' },
+  FINANCEMENT:       { fr: 'Financement',            ar: 'تمويل' },
   OTHER:             { fr: 'Autre',                  ar: 'أخرى' },
 };
 
@@ -75,10 +80,12 @@ const fmtDate = (d) => {
 const fmtMoney = (n) =>
   `${(n || 0).toLocaleString('fr-MA', { minimumFractionDigits: 2 })} MAD`;
 
-const reshape = (text) => {
-  if (!text) return '';
-  const shaped = arabicReshaper.convertArabic(String(text));
-  return shaped.split(' ').reverse().join(' ');
+// Generated plan titles are stored as "français / عربي": print only the half in the
+// report's language (Helvetica cannot draw Arabic, and both halves overflow the column).
+const milestoneTitle = (title, isAr) => {
+  const m = String(title || '').match(/^([^\u0600-\u06FF]+) \/ ([\u0600-\u06FF].*)$/);
+  if (!m) return title;
+  return isAr ? m[2] : m[1];
 };
 
 // ── Main generator ────────────────────────────────────────────────────────────
@@ -323,7 +330,9 @@ async function generateProjectReportPDF(req, res) {
 
     project.milestones.forEach((ms, idx) => {
       if (y > 720) { doc.addPage(); y = M; }
-      const rh  = 24;
+      const title  = t(milestoneTitle(ms.title, isAr));
+      const titleH = doc.font(fBold).fontSize(8.5).heightOfString(title, { width: W * 0.38 - 10 });
+      const rh  = Math.max(24, titleH + 14); // long titles wrap inside a taller row
       const bg  = idx % 2 === 0 ? C.light : C.white;
       doc.rect(M, y, W, rh).fill(bg);
       // Left border stripe
@@ -336,7 +345,7 @@ async function generateProjectReportPDF(req, res) {
         },
         title:   (x, w) => {
           doc.font(fBold).fontSize(8.5).fillColor(C.dark)
-             .text(t(ms.title), x + 5, y + 8, { width: w - 10, align: al });
+             .text(title, x + 5, y + 8, { width: w - 10, align: al });
         },
         planned: (x, w) => {
           doc.font(fReg).fontSize(8).fillColor(C.slate)

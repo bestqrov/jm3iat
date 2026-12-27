@@ -228,7 +228,7 @@ export const CoopBoardPage: React.FC = () => {
           <Users size={26} className="text-white" />
         </div>
         <div className="flex-1 min-w-0">
-          <h1 className="text-xl font-bold text-white">{ar ? 'مجلس الإدارة' : 'Conseil d\'Administration'}</h1>
+          <h1 className="text-xl font-bold text-white">{ar ? 'أعضاء مجلس الإدارة' : 'Membres du conseil administratif'}</h1>
           <p className="text-sm text-teal-100 mt-0.5">{organization?.name}</p>
         </div>
       </div>

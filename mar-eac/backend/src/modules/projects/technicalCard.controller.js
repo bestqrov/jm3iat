@@ -79,7 +79,7 @@ const exportTechnicalCardPdf = async (req, res) => {
     if (!tc.presidentName && president?.name) tc.presidentName = president.name;
     project.technicalCard = tc;
 
-    generateTechnicalCardPdf(project, org, res);
+    generateTechnicalCardPdf(project, org, res, { coop: !!req.coopProject });
   } catch (err) {
     if (!res.headersSent) res.status(500).json({ message: 'Error generating PDF' });
   }

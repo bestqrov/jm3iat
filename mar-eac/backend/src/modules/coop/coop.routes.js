@@ -1,6 +1,9 @@
 const router = require('express').Router();
 const { requireOrgRoleForWrites } = require('../../middleware/permission');
 const ctrl = require('./coop.controller');
+const ms = require('../projects/milestones.controller');
+const tc = require('../projects/technicalCard.controller');
+const funding = require('../funding/funding.controller');
 const { auth }          = require('../../middleware/auth');
 const { tenant }        = require('../../middleware/tenant');
 const { requireModule } = require('../../middleware/module');
@@ -50,6 +53,21 @@ router.post('/projects',         ctrl.createCoopProject);
 router.get('/projects/:id',      ctrl.getCoopProject);
 router.put('/projects/:id',      ctrl.updateCoopProject);
 router.delete('/projects/:id',   ctrl.deleteCoopProject);
+
+// Follow-up of a cooperative project: same tools as association projects
+const own = ctrl.requireCoopProject;
+router.get('/projects/:id/milestones',                 own, ms.getMilestones);
+router.post('/projects/:id/milestones',                own, ms.createMilestone);
+router.post('/projects/:id/milestones/generate',       own, ms.generatePlan);
+router.put('/projects/:id/milestones/:milestoneId',    own, ms.updateMilestone);
+router.delete('/projects/:id/milestones/:milestoneId', own, ms.deleteMilestone);
+router.get('/projects/:id/report',                     own, ms.exportReport);
+router.get('/projects/:id/technical-card',             own, tc.getTechnicalCard);
+router.put('/projects/:id/technical-card',             own, tc.saveTechnicalCard);
+router.get('/projects/:id/technical-card/pdf',         own, tc.exportTechnicalCardPdf);
+router.get('/projects/:id/funding',                    own, funding.getFunding);
+router.post('/projects/:id/funding',                   own, funding.addEntry);
+router.delete('/projects/:id/funding/:entryId',        own, funding.deleteEntry);
 
 // Production (دورات الإنتاج)
 router.get('/productions',        ctrl.getProductions);

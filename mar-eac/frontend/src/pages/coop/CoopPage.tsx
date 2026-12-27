@@ -13,6 +13,7 @@ import { coopApi, membersApi, authApi } from '../../lib/api';
 import { translations } from '../../i18n';
 import { SkeletonStats, SkeletonList } from '../../components/ui/Skeleton';
 import { QuantityDialog } from '../../components/ui/QuantityDialog';
+import { CoopStockPage, StockAlerts, StorageSummary, isUrgent } from './CoopStockPage';
 import { InvoicePreviewModal, printInvoice } from '../../components/coop/InvoiceDocument';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -22,7 +23,7 @@ interface Movement { id: string; productId: string; type: 'IN'|'OUT'|'ADJUST'; q
 interface Share { id: string; memberId: string; memberName: string; sharesCount: number; sharesPaid: number; paidAt?: string; notes?: string; }
 interface InvoiceItem { id?: string; productId?: string; description: string; quantity: number; unitPrice: number; subtotal: number; }
 interface Invoice { id: string; type: 'DEVIS'|'FACTURE'|'BL'; number: string; clientName: string; clientPhone?: string; clientAddress?: string; status: string; totalAmount: number; date: string; dueDate?: string; notes?: string; items: InvoiceItem[]; }
-interface Stats { activeProducts: number; membersWithShares: number; totalShares: number; paidShares: number; shareValue: number; capitalSocial: number; totalRevenue: number; pendingRevenue: number; lowStockProducts: number; invoiceCount: number; stockSummary: {id:string;name:string;stock:number;unit:string}[]; }
+interface Stats { activeProducts: number; membersWithShares: number; totalShares: number; paidShares: number; shareValue: number; capitalSocial: number; totalRevenue: number; pendingRevenue: number; lowStockProducts: number; invoiceCount: number; stockSummary: ({id:string;name:string;stock:number;unit:string} & StorageSummary)[]; }
 interface Member { id: string; name: string; role?: string; }
 
 const BOARD_ROLES = ['PRESIDENT', 'VICE_PRESIDENT', 'TREASURER', 'VICE_TREASURER', 'SECRETARY', 'VICE_SECRETARY', 'ADMINISTRATOR', 'VICE_ADMINISTRATOR', 'BOARD_MEMBER', 'ADVISOR', 'OFFICE_STAFF'];
@@ -162,8 +163,7 @@ export const CoopPage: React.FC = () => {
   const [ventesSubTab, setVentesSubTab]     = useState<'sales'|'clients'>('sales');
 
   // Modal states
-  const [productModal, setProductModal]         = useState(false);
-  const [movementModal, setMovementModal]       = useState(false);
+  const [stockForm, setStockForm]               = useState<'product' | 'movement' | undefined>(); // form the stock tab opens with
   const [shareModal, setShareModal]             = useState(false);
   const [invoiceModal, setInvoiceModal]         = useState(false);
   const [boardModal, setBoardModal]             = useState(false);
@@ -173,7 +173,6 @@ export const CoopPage: React.FC = () => {
   const [saleModal, setSaleModal]               = useState(false);
   const [decisionModal, setDecisionModal]       = useState<string | null>(null);
   const [editInvoice, setEditInvoice]           = useState<Invoice | null>(null);
-  const [editProduct, setEditProduct]           = useState<Product | null>(null);
   const [editShare, setEditShare]               = useState<Share | null>(null);
   const [editMeeting, setEditMeeting]           = useState<BoardMeeting | null>(null);
   const [editProject, setEditProject]           = useState<CoopProject | null>(null);
@@ -182,13 +181,10 @@ export const CoopPage: React.FC = () => {
   const [editSale, setEditSale]                 = useState<CoopSale | null>(null);
 
   // Form states
-  const [productForm, setProductForm] = useState({ name: '', nameAr: '', unit: 'unité', category: '', description: '' });
-  const [movementForm, setMovementForm] = useState({ productId: '', type: 'IN', quantity: '', unitPrice: '', date: '', reference: '', notes: '', supplierId: '' });
   const [shareForm, setShareForm] = useState({ memberId: '', memberName: '', sharesCount: '', sharesPaid: '', paidAt: '', notes: '' });
   const [previewInvoice, setPreviewInvoice] = useState<Invoice | null>(null);
   const [invoiceForm, setInvoiceForm] = useState({ type: 'FACTURE', clientName: '', clientPhone: '', clientAddress: '', date: '', dueDate: '', notes: '', saleId: '', items: [] as InvoiceItem[] });
   const [newItem, setNewItem] = useState({ productId: '', description: '', quantity: '1', unitPrice: '' });
-  const [stockFilter, setStockFilter] = useState('');
   const [invoiceTypeFilter, setInvoiceTypeFilter] = useState('');
   const [error, setError] = useState('');
   // Server message in the current language
@@ -201,7 +197,7 @@ export const CoopPage: React.FC = () => {
   const [boardForm, setBoardForm] = useState({ title: '', sessionType: 'ORDINARY', date: '', location: '', agenda: '', pvContent: '' });
   const [projectForm, setProjectForm] = useState({ title: '', type: 'INTERNE', description: '', partnerName: '', budget: '', startDate: '', endDate: '', status: 'PLANNED' });
   const [decisionForm, setDecisionForm] = useState({ description: '', assignedTo: '', dueDate: '' });
-  const [productionForm, setProductionForm] = useState({ productId: '', productName: '', plannedQty: '', productionCost: '', startDate: '', endDate: '', notes: '', inputs: [] as {description:string;productId:string;quantity:string;unit:string;unitPrice:string}[] });
+  const [productionForm, setProductionForm] = useState({ productId: '', productName: '', plannedQty: '', productionCost: '', startDate: '', endDate: '', notes: '', inputs: [] as {description:string;productId:string;quantity:string;unit:string;unitPrice:string;quality?:string}[] });
   const [clientForm, setClientForm] = useState({ kind: 'CLIENT' as ContactKind, name: '', ice: '', phone: '', email: '', address: '', city: '', notes: '' });
   const [contactFilter, setContactFilter] = useState<'ALL' | 'CLIENT' | 'SUPPLIER'>('ALL');
   const isClient = (c: CoopClient) => (c.kind || 'CLIENT') !== 'SUPPLIER';
@@ -271,41 +267,6 @@ export const CoopPage: React.FC = () => {
       membersApi.getAll().then(r => setMembers(r.data || [])).catch(() => {});
     }
   }, [shareModal]);
-
-  // ── Product handlers ─────────────────────────────────────────────────────
-
-  const openProductModal = (p?: Product) => {
-    if (p) { setEditProduct(p); setProductForm({ name: p.name, nameAr: p.nameAr || '', unit: p.unit, category: p.category || '', description: p.description || '' }); }
-    else   { setEditProduct(null); setProductForm({ name: '', nameAr: '', unit: 'unité', category: '', description: '' }); }
-    setProductModal(true);
-  };
-
-  const saveProduct = async () => {
-    try {
-      if (editProduct) await coopApi.updateProduct(editProduct.id, productForm);
-      else await coopApi.createProduct(productForm);
-      setProductModal(false); reload();
-    } catch (e: any) { setError(e.response?.data?.message || 'Error'); }
-  };
-
-  const deleteProduct = async (id: string) => {
-    if (!confirm(ar ? 'حذف المنتج؟' : 'Supprimer ce produit ?')) return;
-    await coopApi.deleteProduct(id); reload();
-  };
-
-  // ── Movement handlers ────────────────────────────────────────────────────
-
-  const saveMovement = async () => {
-    try {
-      await coopApi.createMovement(movementForm);
-      setMovementModal(false); setMovementForm({ productId: '', type: 'IN', quantity: '', unitPrice: '', date: '', reference: '', notes: '', supplierId: '' }); reload();
-    } catch (e: any) { setError(e.response?.data?.message || 'Error'); }
-  };
-
-  const deleteMovement = async (id: string) => {
-    if (!confirm(ar ? 'حذف الحركة؟' : 'Supprimer ce mouvement ?')) return;
-    await coopApi.deleteMovement(id); reload();
-  };
 
   // ── Share handlers ───────────────────────────────────────────────────────
 
@@ -471,7 +432,7 @@ export const CoopPage: React.FC = () => {
     { key: 'production', label: ar ? 'الإنتاج'        : 'Production',        icon: <Package size={16} /> },
     { key: 'ventes',     label: ar ? 'المبيعات'       : 'Ventes',            icon: <Store size={16} /> },
     { key: 'contacts',   label: ar ? 'الزبناء والموردون' : 'Clients & Fournisseurs', icon: <Users size={16} /> },
-    { key: 'board',      label: ar ? 'مجلس الإدارة'  : 'Conseil d\'Admin',  icon: <CalendarDays size={16} /> },
+    { key: 'board',      label: ar ? 'أعضاء مجلس الإدارة'  : 'Membres du conseil administratif',  icon: <CalendarDays size={16} /> },
     { key: 'projects',   label: ar ? 'المشاريع'       : 'Projets',           icon: <Briefcase size={16} /> },
     { key: 'shares',     label: t('coop.tabs.shares'),    icon: <Users size={16} /> },
     { key: 'stock',      label: t('coop.tabs.stock'),     icon: <Package size={16} /> },
@@ -485,7 +446,7 @@ export const CoopPage: React.FC = () => {
   // ── Production handlers ───────────────────────────────────────────────────
 
   const openProductionModal = (p?: CoopProduction) => {
-    if (p) { setEditProduction(p); setProductionForm({ productId: p.productId || '', productName: p.productName, plannedQty: String(p.plannedQty), productionCost: String(p.productionCost), startDate: p.startDate?.slice(0,10) || '', endDate: p.endDate?.slice(0,10) || '', notes: p.notes || '', inputs: p.inputs.map(i => ({ description: i.description, productId: i.productId || '', quantity: String(i.quantity), unit: i.unit, unitPrice: String((i as any).unitPrice ?? '') })) }); }
+    if (p) { setEditProduction(p); setProductionForm({ productId: p.productId || '', productName: p.productName, plannedQty: String(p.plannedQty), productionCost: String(p.productionCost), startDate: p.startDate?.slice(0,10) || '', endDate: p.endDate?.slice(0,10) || '', notes: p.notes || '', inputs: p.inputs.map(i => ({ description: i.description, productId: i.productId || '', quantity: String(i.quantity), unit: i.unit, unitPrice: String((i as any).unitPrice ?? ''), quality: (i as any).quality || '' })) }); }
     else   { setEditProduction(null); setProductionForm({ productId: '', productName: '', plannedQty: '', productionCost: '0', startDate: '', endDate: '', notes: '', inputs: [] }); }
     setProductionModal(true);
   };
@@ -677,7 +638,7 @@ export const CoopPage: React.FC = () => {
         {tabs.map(tb => (
           <button
             key={tb.key}
-            onClick={() => setTab(tb.key)}
+            onClick={() => { setStockForm(undefined); setTab(tb.key); }}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
               tab === tb.key
                 ? 'bg-white dark:bg-gray-700 text-teal-600 dark:text-teal-400 shadow-sm'
@@ -719,7 +680,7 @@ export const CoopPage: React.FC = () => {
                   : 'Commencez par ajouter des produits, enregistrer des parts sociales et créer des factures'}
               </p>
               <div className="flex flex-wrap gap-2 justify-center">
-                <button onClick={() => setTab('stock')} className="px-4 py-2 bg-teal-600 text-white rounded-xl text-sm font-medium hover:bg-teal-700">
+                <button onClick={() => { setStockForm(undefined); setTab('stock'); }} className="px-4 py-2 bg-teal-600 text-white rounded-xl text-sm font-medium hover:bg-teal-700">
                   {ar ? '+ إضافة منتج' : '+ Ajouter un produit'}
                 </button>
                 <button onClick={() => setTab('shares')} className="px-4 py-2 bg-white dark:bg-gray-800 border border-teal-300 text-teal-700 dark:text-teal-300 rounded-xl text-sm font-medium hover:bg-teal-50">
@@ -736,8 +697,8 @@ export const CoopPage: React.FC = () => {
               {/* ── Quick Actions ── */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {[
-                  { label: ar ? 'منتج جديد' : 'Nouveau produit', icon: <Package size={18} />, color: 'bg-indigo-500 hover:bg-indigo-600', action: () => { setTab('stock'); setTimeout(() => openProductModal(), 50); } },
-                  { label: ar ? 'حركة مخزون' : 'Mouvement stock', icon: <ArrowDownUp size={18} />, color: 'bg-emerald-500 hover:bg-emerald-600', action: () => setMovementModal(true) },
+                  { label: ar ? 'منتج جديد' : 'Nouveau produit', icon: <Package size={18} />, color: 'bg-indigo-500 hover:bg-indigo-600', action: () => { setStockForm('product'); setTab('stock'); } },
+                  { label: ar ? 'حركة مخزون' : 'Mouvement stock', icon: <ArrowDownUp size={18} />, color: 'bg-emerald-500 hover:bg-emerald-600', action: () => { setStockForm('movement'); setTab('stock'); } },
                   { label: ar ? 'حصة اجتماعية' : 'Part sociale', icon: <Users size={18} />, color: 'bg-violet-500 hover:bg-violet-600', action: () => { setTab('shares'); setTimeout(() => openShareModal(), 50); } },
                   { label: ar ? 'فاتورة جديدة' : 'Nouvelle facture', icon: <FileText size={18} />, color: 'bg-amber-500 hover:bg-amber-600', action: () => { setTab('invoices'); setTimeout(() => openInvoiceModal(), 50); } },
                 ].map((a, i) => (
@@ -750,7 +711,7 @@ export const CoopPage: React.FC = () => {
 
               {/* ── KPI Cards ── */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <button onClick={() => setTab('stock')} className="text-start w-full">
+                <button onClick={() => { setStockForm(undefined); setTab('stock'); }} className="text-start w-full">
                   <StatCard label={t('coop.stats.activeProducts')} value={stats.activeProducts} icon={<Package size={18} />} color="bg-indigo-100 text-indigo-600 dark:bg-indigo-900/30 dark:text-indigo-400" />
                 </button>
                 <button onClick={() => setTab('shares')} className="text-start w-full">
@@ -775,14 +736,25 @@ export const CoopPage: React.FC = () => {
               </div>
 
               {/* ── Smart Alerts ── */}
-              {(stats.lowStockProducts > 0 || invoices.some(i => i.status === 'SENT')) && (
+              {(stats.lowStockProducts > 0 || stats.stockSummary.some(p => p.alerts?.length) || invoices.some(i => i.status === 'SENT')) && (
                 <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 space-y-2">
                   <h3 className="font-semibold text-gray-900 dark:text-white text-sm flex items-center gap-2">
                     <AlertCircle size={16} className="text-amber-500" />
                     {ar ? 'تنبيهات' : 'Alertes'}
                   </h3>
+                  {stats.stockSummary.filter(p => p.alerts?.length).map(p => (
+                    <button key={`storage-${p.id}`} onClick={() => { setStockForm(undefined); setTab('stock'); }}
+                      className={`w-full flex items-center gap-3 p-2.5 rounded-lg border transition-colors text-start ${isUrgent(p.alerts) ? 'bg-red-50 dark:bg-red-900/10 border-red-100 dark:border-red-800' : 'bg-amber-50 dark:bg-amber-900/10 border-amber-100 dark:border-amber-800'}`}>
+                      <Clock size={16} className={`flex-shrink-0 ${isUrgent(p.alerts) ? 'text-red-600' : 'text-amber-600'}`} />
+                      <div className="flex-1 min-w-0">
+                        <div className="text-xs font-medium text-gray-900 dark:text-white truncate">{p.name}</div>
+                        <StockAlerts alerts={p.alerts} unit={p.unit} ar={ar} />
+                      </div>
+                      <ChevronRight size={14} className="text-gray-400 flex-shrink-0" />
+                    </button>
+                  ))}
                   {stats.stockSummary.filter(p => p.stock <= 5).map(p => (
-                    <button key={p.id} onClick={() => setTab('stock')}
+                    <button key={p.id} onClick={() => { setStockForm(undefined); setTab('stock'); }}
                       className="w-full flex items-center gap-3 p-2.5 rounded-lg bg-red-50 dark:bg-red-900/10 border border-red-100 dark:border-red-800 hover:bg-red-100 dark:hover:bg-red-900/20 transition-colors text-start">
                       <div className="w-7 h-7 rounded-lg bg-red-100 dark:bg-red-900/30 flex items-center justify-center flex-shrink-0">
                         <Package size={14} className="text-red-600 dark:text-red-400" />
@@ -807,6 +779,36 @@ export const CoopPage: React.FC = () => {
                       <ChevronRight size={14} className="text-amber-400 flex-shrink-0" />
                     </button>
                   ))}
+                </div>
+              )}
+
+              {/* ── Stock indicators ── */}
+              {stats.stockSummary.length > 0 && (
+                <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+                  <h3 className="font-semibold text-gray-900 dark:text-white text-sm p-4">{ar ? 'مؤشرات المخزون' : 'Indicateurs du stock'}</h3>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs">
+                      <thead className="bg-gray-50 dark:bg-gray-900 text-gray-500 dark:text-gray-400">
+                        <tr>{(ar
+                          ? ['المنتج', 'المخزون', 'آخر إيداع', 'آخر سحب', 'مدة التخزين', 'انتهاء الصلاحية', 'ظروف التخزين']
+                          : ['Produit', 'En stock', 'Dernier dépôt', 'Dernier prélèvement', 'Durée de stockage', 'Péremption', 'Conditions de stockage']
+                        ).map(h => <th key={h} className="text-start px-4 py-2.5 font-semibold whitespace-nowrap">{h}</th>)}</tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100 dark:divide-gray-700 text-gray-600 dark:text-gray-300">
+                        {stats.stockSummary.map(p => (
+                          <tr key={p.id}>
+                            <td className="px-4 py-2.5 font-medium text-gray-900 dark:text-white">{p.name}</td>
+                            <td className="px-4 py-2.5 whitespace-nowrap">{fmt(p.stock)} {p.unit}</td>
+                            <td className="px-4 py-2.5 whitespace-nowrap">{fmtDate(p.lastDepositAt)}</td>
+                            <td className="px-4 py-2.5 whitespace-nowrap">{fmtDate(p.lastWithdrawalAt)}</td>
+                            <td className="px-4 py-2.5 whitespace-nowrap">{p.daysStored == null ? '—' : `${fmt(p.daysStored)} ${ar ? 'يوم' : 'j'}`}</td>
+                            <td className="px-4 py-2.5 whitespace-nowrap">{fmtDate(p.nextExpiryAt)}</td>
+                            <td className="px-4 py-2.5">{[p.storageConditions, p.storageTreatment].filter(Boolean).join(ar ? '، ' : ', ') || '—'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
 
@@ -893,7 +895,7 @@ export const CoopPage: React.FC = () => {
                 <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="font-semibold text-gray-900 dark:text-white text-sm">{t('coop.products.title')}</h3>
-                    <button onClick={() => setTab('stock')} className="text-xs text-teal-600 hover:underline">{ar ? 'إدارة' : 'Gérer'}</button>
+                    <button onClick={() => { setStockForm(undefined); setTab('stock'); }} className="text-xs text-teal-600 hover:underline">{ar ? 'إدارة' : 'Gérer'}</button>
                   </div>
                   {stats.stockSummary.length === 0 ? (
                     <div className="text-center py-6 text-gray-400 text-sm">{t('coop.products.noProducts')}</div>
@@ -926,7 +928,7 @@ export const CoopPage: React.FC = () => {
                 <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="font-semibold text-gray-900 dark:text-white text-sm">{ar ? 'آخر الحركات' : 'Derniers mouvements'}</h3>
-                    <button onClick={() => setTab('stock')} className="text-xs text-teal-600 hover:underline">{ar ? 'الكل' : 'Voir tout'}</button>
+                    <button onClick={() => { setStockForm(undefined); setTab('stock'); }} className="text-xs text-teal-600 hover:underline">{ar ? 'الكل' : 'Voir tout'}</button>
                   </div>
                   {movements.length === 0 ? (
                     <div className="text-center py-6 text-gray-400 text-sm">{ar ? 'لا توجد حركات بعد' : 'Aucun mouvement'}</div>
@@ -1301,107 +1303,7 @@ export const CoopPage: React.FC = () => {
       )}
 
       {/* ── STOCK ──────────────────────────────────────────────────────── */}
-      {tab === 'stock' && (
-        <div className="space-y-4">
-          <div className="flex gap-2 justify-end flex-wrap">
-            <button onClick={() => openProductModal()} className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-medium hover:bg-indigo-700">
-              <Plus size={16} />{t('coop.products.add')}
-            </button>
-            <button onClick={() => setMovementModal(true)} className="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-xl text-sm font-medium hover:bg-emerald-700">
-              <ArrowDownUp size={16} />{t('coop.movements.add')}
-            </button>
-          </div>
-
-          {/* Products */}
-          <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-            <div className="p-4 border-b border-gray-100 dark:border-gray-700">
-              <h3 className="font-semibold text-gray-900 dark:text-white">{t('coop.products.title')}</h3>
-            </div>
-            {products.length === 0 ? (
-              <div className="text-center py-10 text-gray-400">{t('coop.products.noProducts')}</div>
-            ) : (
-              <table className="w-full text-sm">
-                <thead className="bg-gray-50 dark:bg-gray-900">
-                  <tr>
-                    <th className="text-start p-3 text-gray-600 dark:text-gray-400 font-medium">{t('coop.products.name')}</th>
-                    <th className="text-center p-3 text-gray-600 dark:text-gray-400 font-medium">{t('coop.products.unit')}</th>
-                    <th className="text-center p-3 text-gray-600 dark:text-gray-400 font-medium">{t('coop.products.category')}</th>
-                    <th className="text-center p-3 text-gray-600 dark:text-gray-400 font-medium">{t('coop.products.currentStock')}</th>
-                    <th className="p-3"></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                  {products.map(p => (
-                    <tr key={p.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/30">
-                      <td className="p-3">
-                        <div className="font-medium text-gray-900 dark:text-white">{p.name}</div>
-                        {p.nameAr && <div className="text-xs text-gray-400">{p.nameAr}</div>}
-                      </td>
-                      <td className="p-3 text-center text-gray-600 dark:text-gray-400">{p.unit}</td>
-                      <td className="p-3 text-center text-gray-600 dark:text-gray-400">{p.category || '—'}</td>
-                      <td className="p-3 text-center">
-                        <span className={`font-semibold ${p.currentStock <= 0 ? 'text-red-600' : p.currentStock < 10 ? 'text-amber-600' : 'text-emerald-600'}`}>
-                          {fmt(p.currentStock)}
-                        </span>
-                      </td>
-                      <td className="p-3 flex gap-1 justify-end">
-                        <button onClick={() => openProductModal(p)} className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-500"><Edit2 size={14} /></button>
-                        <button onClick={() => deleteProduct(p.id)} className="p-1 rounded hover:bg-red-100 dark:hover:bg-red-900/20 text-red-500"><Trash2 size={14} /></button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-
-          {/* Movements */}
-          <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-            <div className="p-4 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between">
-              <h3 className="font-semibold text-gray-900 dark:text-white">{t('coop.movements.title')}</h3>
-              <select value={stockFilter} onChange={e => setStockFilter(e.target.value)} className="text-xs border border-gray-200 dark:border-gray-600 rounded-lg px-2 py-1 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300">
-                <option value="">{ar ? 'كل المنتجات' : 'Tous les produits'}</option>
-                {products.map(p => <option key={p.id} value={p.id}>{p.name} — {ar ? 'المتوفر' : 'dispo'}: {p.currentStock} {p.unit}</option>)}
-              </select>
-            </div>
-            {movements.filter(m => !stockFilter || m.productId === stockFilter).length === 0 ? (
-              <div className="text-center py-10 text-gray-400">{t('coop.movements.noMovements')}</div>
-            ) : (
-              <table className="w-full text-sm">
-                <thead className="bg-gray-50 dark:bg-gray-900">
-                  <tr>
-                    <th className="text-start p-3 text-gray-600 dark:text-gray-400 font-medium">{t('coop.movements.date')}</th>
-                    <th className="text-start p-3 text-gray-600 dark:text-gray-400 font-medium">{ar ? 'المنتج' : 'Produit'}</th>
-                    <th className="text-center p-3 text-gray-600 dark:text-gray-400 font-medium">{t('coop.movements.type')}</th>
-                    <th className="text-center p-3 text-gray-600 dark:text-gray-400 font-medium">{t('coop.movements.quantity')}</th>
-                    <th className="text-center p-3 text-gray-600 dark:text-gray-400 font-medium">{t('coop.movements.reference')}</th>
-                    <th className="p-3"></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                  {movements.filter(m => !stockFilter || m.productId === stockFilter).map(m => (
-                    <tr key={m.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/30">
-                      <td className="p-3 text-gray-600 dark:text-gray-400">{fmtDate(m.date)}</td>
-                      <td className="p-3 text-gray-900 dark:text-white">{m.product?.name}</td>
-                      <td className="p-3 text-center">
-                        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                          m.type === 'IN'  ? 'bg-emerald-100 text-emerald-700' :
-                          m.type === 'OUT' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'
-                        }`}>{m.type === 'IN' ? (ar ? 'دخول' : 'Entrée') : m.type === 'OUT' ? (ar ? 'خروج' : 'Sortie') : (ar ? 'تسوية' : 'Ajustement')}</span>
-                      </td>
-                      <td className="p-3 text-center font-semibold text-gray-900 dark:text-white">{fmt(m.quantity)} {m.product?.unit}</td>
-                      <td className="p-3 text-center text-gray-500">{m.reference || '—'}{m.supplierId && <div className="text-xs text-indigo-600">{clients.find(c => c.id === m.supplierId)?.name}</div>}</td>
-                      <td className="p-3">
-                        <button onClick={() => deleteMovement(m.id)} className="p-1 rounded hover:bg-red-100 dark:hover:bg-red-900/20 text-red-500"><Trash2 size={14} /></button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-        </div>
-      )}
+      {tab === 'stock' && <CoopStockPage embedded open={stockForm} onChange={reload} />}
 
       {/* ── INVOICES ───────────────────────────────────────────────────── */}
       {tab === 'invoices' && (
@@ -2028,93 +1930,6 @@ export const CoopPage: React.FC = () => {
 
       {/* ── MODALS ─────────────────────────────────────────────────────── */}
 
-      {/* Product modal */}
-      {productModal && (
-        <Modal title={editProduct ? (ar ? 'تعديل المنتج' : 'Modifier le produit') : t('coop.products.add')} onClose={() => setProductModal(false)}>
-          <div className="space-y-3">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('coop.products.name')} *</label>
-              <input value={productForm.name} onChange={e => setProductForm(f => ({ ...f, name: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('coop.products.nameAr')}</label>
-              <input value={productForm.nameAr} onChange={e => setProductForm(f => ({ ...f, nameAr: e.target.value }))} dir="rtl" className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('coop.products.unit')}</label>
-                <input value={productForm.unit} onChange={e => setProductForm(f => ({ ...f, unit: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('coop.products.category')}</label>
-                <input value={productForm.category} onChange={e => setProductForm(f => ({ ...f, category: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
-              </div>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{ar ? 'الوصف' : 'Description'}</label>
-              <textarea rows={2} value={productForm.description} onChange={e => setProductForm(f => ({ ...f, description: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
-            </div>
-            <button onClick={saveProduct} className="w-full py-2 bg-indigo-600 text-white rounded-xl font-medium text-sm hover:bg-indigo-700">{ar ? 'حفظ' : 'Enregistrer'}</button>
-          </div>
-        </Modal>
-      )}
-
-      {/* Movement modal */}
-      {movementModal && (
-        <Modal title={t('coop.movements.add')} onClose={() => setMovementModal(false)}>
-          <div className="space-y-3">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{ar ? 'المنتج' : 'Produit'} *</label>
-              <select value={movementForm.productId} onChange={e => setMovementForm(f => ({ ...f, productId: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm">
-                <option value="">{ar ? 'اختر منتج' : 'Choisir un produit'}</option>
-                {products.map(p => <option key={p.id} value={p.id}>{p.name} — {ar ? 'المتوفر' : 'dispo'}: {p.currentStock} {p.unit}</option>)}
-              </select>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('coop.movements.type')} *</label>
-                <select value={movementForm.type} onChange={e => setMovementForm(f => ({ ...f, type: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm">
-                  <option value="IN">{t('coop.movements.IN')}</option>
-                  <option value="OUT">{t('coop.movements.OUT')}</option>
-                  <option value="ADJUST">{t('coop.movements.ADJUST')}</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('coop.movements.quantity')} *</label>
-                <input type="number" value={movementForm.quantity} onChange={e => setMovementForm(f => ({ ...f, quantity: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('coop.movements.unitPrice')}</label>
-                <input type="number" value={movementForm.unitPrice} onChange={e => setMovementForm(f => ({ ...f, unitPrice: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('coop.movements.date')}</label>
-                <input type="date" value={movementForm.date} onChange={e => setMovementForm(f => ({ ...f, date: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
-              </div>
-            </div>
-            {movementForm.type === 'IN' && (
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{ar ? 'المورد' : 'Fournisseur'}</label>
-                <div className="flex gap-2">
-                  <select value={movementForm.supplierId} onChange={e => setMovementForm(f => ({ ...f, supplierId: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm">
-                    <option value="">{ar ? '-- بدون مورد --' : '-- Aucun --'}</option>
-                    {clients.filter(isSupplier).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  </select>
-                  <button type="button" onClick={() => openClientModal(undefined, 'SUPPLIER')} title={ar ? 'مورد جديد' : 'Nouveau fournisseur'} className="px-3 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100"><Plus size={16} /></button>
-                </div>
-              </div>
-            )}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{t('coop.movements.reference')}</label>
-              <input value={movementForm.reference} onChange={e => setMovementForm(f => ({ ...f, reference: e.target.value }))} className="w-full border border-gray-300 dark:border-gray-600 rounded-xl px-3 py-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-sm" />
-            </div>
-            <button onClick={saveMovement} className="w-full py-2 bg-emerald-600 text-white rounded-xl font-medium text-sm hover:bg-emerald-700">{ar ? 'تسجيل' : 'Enregistrer'}</button>
-          </div>
-        </Modal>
-      )}
-
       {/* Share modal */}
       {shareModal && (
         <Modal title={t('coop.shares.add')} onClose={() => setShareModal(false)}>
@@ -2281,7 +2096,7 @@ export const CoopPage: React.FC = () => {
               </div>
               {productionForm.inputs.map((inp, i) => (
                 <div key={i} className="grid grid-cols-4 gap-2 items-end">
-                  <input placeholder={ar ? 'المادة' : 'Matière'} value={inp.description} onChange={e => { const ins = [...productionForm.inputs]; ins[i] = { ...ins[i], description: e.target.value }; setProductionForm(f => ({ ...f, inputs: ins })); }} className="col-span-2 border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1.5 text-xs bg-white dark:bg-gray-700 text-gray-900 dark:text-white" />
+                  <input placeholder={ar ? 'البيان' : 'Désignation'} value={inp.description} onChange={e => { const ins = [...productionForm.inputs]; ins[i] = { ...ins[i], description: e.target.value }; setProductionForm(f => ({ ...f, inputs: ins })); }} className="col-span-2 border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1.5 text-xs bg-white dark:bg-gray-700 text-gray-900 dark:text-white" />
                   <input type="number" placeholder={ar ? 'الكمية' : 'Qté'} value={inp.quantity} onChange={e => { const ins = [...productionForm.inputs]; ins[i] = { ...ins[i], quantity: e.target.value }; setProductionForm(f => ({ ...f, inputs: ins })); }} className="border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1.5 text-xs bg-white dark:bg-gray-700 text-gray-900 dark:text-white" />
                   <div className="flex gap-1">
                     <input placeholder={ar ? 'الوحدة' : 'Unité'} value={inp.unit} onChange={e => { const ins = [...productionForm.inputs]; ins[i] = { ...ins[i], unit: e.target.value }; setProductionForm(f => ({ ...f, inputs: ins })); }} className="flex-1 border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1.5 text-xs bg-white dark:bg-gray-700 text-gray-900 dark:text-white" />
@@ -2392,7 +2207,7 @@ export const CoopPage: React.FC = () => {
                   <option value="">{ar ? '-- منتج أو وصف --' : '-- Produit ou description --'}</option>
                   {products.map(p => <option key={p.id} value={p.id}>{p.name} — {ar ? 'المتوفر' : 'dispo'}: {p.currentStock} {p.unit}</option>)}
                 </select>
-                <input placeholder={ar ? 'وصف' : 'Description'} value={newSaleItem.description} onChange={e => setNewSaleItem(f => ({ ...f, description: e.target.value }))} className="border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1.5 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-xs" style={{ display: newSaleItem.productId ? 'none' : undefined }} />
+                <input placeholder={ar ? 'العنوان' : 'Intitulé'} value={newSaleItem.description} onChange={e => setNewSaleItem(f => ({ ...f, description: e.target.value }))} className="border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1.5 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-xs" style={{ display: newSaleItem.productId ? 'none' : undefined }} />
                 <input type="number" placeholder={ar ? 'الكمية' : 'Qté'} value={newSaleItem.quantity} onChange={e => setNewSaleItem(f => ({ ...f, quantity: e.target.value }))} className="border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1.5 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-xs" />
                 <div className="flex gap-1">
                   <input type="number" placeholder={ar ? 'السعر' : 'Prix'} value={newSaleItem.unitPrice} onChange={e => setNewSaleItem(f => ({ ...f, unitPrice: e.target.value }))} className="flex-1 border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1.5 bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-xs" />
